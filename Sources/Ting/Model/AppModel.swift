@@ -589,6 +589,25 @@ final class AppModel {
         schedule.refresh()
     }
 
+    @discardableResult
+    func addScheduleMeetingHost(_ raw: String, platform: ScheduleMeetingPlatform) -> Bool {
+        guard let entry = ScheduleMeetingHost(host: raw, platform: platform) else { return false }
+        update { config in
+            var hosts = config.schedule.meetingHosts
+            hosts.append(entry)
+            config.schedule.meetingHosts = hosts
+        }
+        schedule.refresh()
+        return true
+    }
+
+    func removeScheduleMeetingHost(_ host: String) {
+        update { config in
+            config.schedule.meetingHosts = config.schedule.meetingHosts.filter { $0.host != host }
+        }
+        schedule.refresh()
+    }
+
     func replaceConfig(_ imported: Config) {
         update { $0 = imported }
     }

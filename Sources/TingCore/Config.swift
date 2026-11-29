@@ -311,20 +311,36 @@ public struct ChattaSettings: Equatable, Sendable, Codable {
     }
 }
 
-/// Schedule settings: nil means every current and future calendar; an array is an explicit selection.
-/// JSON: {"calendars": [EventKit calendar identifiers] or null}.
+/// Schedule settings: nil calendars means every current and future calendar; an array is an explicit selection.
+/// `meetingHosts` lists custom or self-hosted server domains mapped to a meeting platform.
+/// JSON: {"calendars": [EventKit calendar identifiers] or null, "meetingHosts": [{"host": "vc.company.com", "platform": "trueConf"}]}.
 public struct ScheduleSettings: Equatable, Sendable, Codable {
     private var calendarIDs: [String]?
+    private var normalizedMeetingHosts: [ScheduleMeetingHost]
+
     public var calendars: [String]? {
         get { calendarIDs }
         set { calendarIDs = newValue.map(Self.normalized) }
     }
 
-    public init(calendars: [String]? = nil) {
-        calendarIDs = calendars.map(Self.normalized)
+    public var meetingHosts: [ScheduleMeetingHost] {
+        get { normalizedMeetingHosts }
+        set { normalizedMeetingHosts = Self.normalizedHosts(newValue) }
     }
 
-    private enum CodingKeys: String, CodingKey { case calendars }
+    public init(calendars: [String]? = nil, meetingHosts: [ScheduleMeetingHost] = []) {
+        calendarIDs = calendars.map(Self.normalized)
+        normalizedMeetingHosts = Self.normalizedHosts(meetingHosts)
+    }
+
+    private enum CodingKeys: String, CodingKey { case calendars, meetingHosts }
+
+    private struct LossyMeetingHost: Decodable {
+        let value: ScheduleMeetingHost?
+        init(from decoder: Decoder) throws {
+            value = try? ScheduleMeetingHost(from: decoder)
+        }
+    }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -333,6 +349,8 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
         } else {
             calendarIDs = nil
         }
+        let decodedHosts = try container.decodeIfPresent([LossyMeetingHost].self, forKey: .meetingHosts) ?? []
+        normalizedMeetingHosts = Self.normalizedHosts(decodedHosts.compactMap(\.value))
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -342,9 +360,38 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
         } else {
             try container.encodeNil(forKey: .calendars)
         }
+        try container.encode(normalizedMeetingHosts, forKey: .meetingHosts)
+    }
+
+    /// Normalizes a hostname, optional `*.` wildcard domain, or HTTP(S) URL to a lowercased host
+    /// without port, path, or trailing dots.
+    public static func normalizeHost(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let hasScheme = trimmed.contains("://")
+        let candidate = hasScheme ? trimmed : "https://\(trimmed)"
+        guard let components = URLComponents(string: candidate),
+              let scheme = components.scheme?.lowercased(),
+              ["http", "https"].contains(scheme),
+              components.user == nil, components.password == nil,
+              let rawHost = components.host else { return nil }
+        var host = rawHost.lowercased()
+        if host.hasPrefix("*.") { host.removeFirst(2) }
+        host = host.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        guard !host.isEmpty,
+              !host.contains("*"),
+              host.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+              !host.contains("/") else { return nil }
+        return host
     }
 
     private static func normalized(_ ids: [String]) -> [String] { Array(Set(ids)).sorted() }
+    private static func normalizedHosts(_ hosts: [ScheduleMeetingHost]) -> [ScheduleMeetingHost] {
+        var byHost: [String: ScheduleMeetingPlatform] = [:]
+        for entry in hosts { byHost[entry.host] = entry.platform }
+        return byHost.sorted { $0.key < $1.key }
+            .map { ScheduleMeetingHost(normalizedHost: $0.key, platform: $0.value) }
+    }
 }
 
 /// The whole config file (`~/.config/ting/config.json`).

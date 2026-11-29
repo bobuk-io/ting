@@ -97,8 +97,13 @@ nothing needs a restart. **Never** write the approvals and remembered values in
   60–86400 seconds and caps the `timeout` a micro-app file may ask for, while each file still defaults
   to 60s and may set any smaller or larger value up to that limit; `resultWidth` is 480–1200 points
   for the result panel card; `resultTextSize` is 11–24 points for result panel body text),
-  `schedule` (`{"calendars": null}`; `null` includes every current and future EventKit calendar,
-  while an array of calendar identifiers is an explicit selection managed in **Settings › My Schedule**),
+  `schedule` (`{"calendars": null, "meetingHosts": []}`; `null` `calendars` includes every current and
+  future EventKit calendar, while an array of calendar identifiers is an explicit selection managed in
+  **Settings › My Schedule**; `meetingHosts` lists optional custom or self-hosted server objects such as
+  `{"host": "vc.company.com", "platform": "trueConf"}` (also manageable in **Settings › My Schedule ›
+  Meeting servers**) so links on custom domains are recognized for that platform. Joining a TrueConf
+  `/c/<id>` link opens the installed TrueConf app directly, falling back to the browser when the app is
+  not installed or for `/webrtc/<id>` links),
   `chatta` (`{"hotkey": null, "agent": null, "model": null, "effort": null, "idleTimeoutMinutes": 15, "allowTools": false, "textScale": 1, "sendKey": "commandReturn"}`;
   `hotkey` opens the Chatta agent chat window; `agent` picks a built-in ACP preset id
   (`antigravity`, `codex`, `claude`, `pi`, `kimi`, `gemini`, `opencode`, or `null` to auto-detect);
