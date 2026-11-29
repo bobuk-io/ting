@@ -191,8 +191,15 @@ import Testing
     @Test func scheduleCompatibilityAndSelection() throws {
         #expect(try decode(#"{"schedule":{}}"#).schedule == ScheduleSettings())
         #expect(try decode(#"{"schedule":{"calendars":null}}"#).schedule.calendars == nil)
-        let selected = try decode(#"{"schedule":{"calendars":["work","home","work"]}}"#)
+        #expect(try decode(#"{"schedule":{"calendars":null}}"#).schedule.meetingHosts.isEmpty)
+        let selected = try decode(
+            #"{"schedule":{"calendars":["work","home","work"],"meetingHosts":[{"host":"https://VC.Company.com:8443/c/123","platform":"jitsi"},{"host":"vcs.corp.ru.","platform":"trueConf"},{"host":"*.corp.example","platform":"jitsi"},{"host":"vc.company.com","platform":"trueConf"},{"host":"tc*.corp.example","platform":"trueConf"},{"host":"not a host","platform":"trueConf"},{"host":"meet.company.com","platform":"unknownPlatform"},"wrong-shape"]}}"#)
         #expect(selected.schedule.calendars == ["home", "work"])
+        #expect(selected.schedule.meetingHosts == [
+            try #require(ScheduleMeetingHost(host: "corp.example", platform: .jitsi)),
+            try #require(ScheduleMeetingHost(host: "vc.company.com", platform: .trueConf)),
+            try #require(ScheduleMeetingHost(host: "vcs.corp.ru", platform: .trueConf)),
+        ])
         #expect(try ConfigCodec.decode(ConfigCodec.encode(selected)) == selected)
         let panel = try JSONDecoder().decode(Item.self, from: Data(#"{"key":"s","label":"Schedule","open":"schedule"}"#.utf8))
         #expect(panel == .open("s", "Schedule", .schedule))
@@ -214,6 +221,7 @@ import Testing
         full.launcha.doubleTap = false
         full.launcha.doubleTapWindow = 0.5
         full.schedule.calendars = ["work", "home"]
+        full.schedule.meetingHosts = [try #require(ScheduleMeetingHost(host: "vc.company.com", platform: .trueConf))]
         full.items = [.group("w", "Web", [.url("g", "GitHub", "https://github.com")]), .app("t", "Terminal", "com.apple.Terminal")]
         for c in [Config(), Config.sample, full] {
             let data = ConfigCodec.encode(c)

@@ -48,6 +48,7 @@ final class SchedulePanel: BobukPanel {
 
 @MainActor
 final class ScheduleController: NSObject {
+    typealias CanOpenAppURL = (URL) -> Bool
     typealias OpenMeeting = (URL) -> Bool
 
     let model: ScheduleModel
@@ -55,14 +56,17 @@ final class ScheduleController: NSObject {
     private var observers: [NSObjectProtocol] = []
     private var refreshLoop: Task<Void, Never>?
     private let presentsWindow: Bool
+    private let canOpenAppURL: CanOpenAppURL
     private let openMeeting: OpenMeeting
     var onOpenSettings: (() -> Void)?
 
     var isOpen: Bool { model.isOpen }
 
-    init(model: ScheduleModel, presentsWindow: Bool = true, openMeeting: OpenMeeting? = nil) {
+    init(model: ScheduleModel, presentsWindow: Bool = true,
+         canOpenAppURL: CanOpenAppURL? = nil, openMeeting: OpenMeeting? = nil) {
         self.model = model
         self.presentsWindow = presentsWindow
+        self.canOpenAppURL = canOpenAppURL ?? { NSWorkspace.shared.urlForApplication(toOpen: $0) != nil }
         self.openMeeting = openMeeting ?? { NSWorkspace.shared.open($0) }
         super.init()
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
@@ -134,7 +138,13 @@ final class ScheduleController: NSObject {
             model.showMessage("No meeting link found in \(event.title).")
             return
         }
-        guard openMeeting(meeting.url) else {
+        let opened: Bool
+        if let appURL = meeting.nativeAppURL, canOpenAppURL(appURL) {
+            opened = openMeeting(appURL) || openMeeting(meeting.url)
+        } else {
+            opened = openMeeting(meeting.url)
+        }
+        guard opened else {
             model.showMessage("Could not open the \(meeting.platform.title) meeting.")
             return
         }
