@@ -751,6 +751,7 @@ public struct AgentChatView: View {
     @State private var installingAdapterForID: String?
     @State private var adapterInstallError: String?
     @State private var copiedInstallCommand = false
+    @State private var imagePasteMonitor: Any?
     private let emptyTitle: String
     private let agent: String
     private let intro: String
@@ -917,6 +918,11 @@ public struct AgentChatView: View {
             if hostWindow.window?.isVisible != false {
                 focusComposer()
             }
+            installImagePaste()
+        }
+        .onDisappear {
+            if let monitor = imagePasteMonitor { NSEvent.removeMonitor(monitor) }
+            imagePasteMonitor = nil
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
             guard let win = note.object as? NSWindow, win === hostWindow.window else { return }
@@ -935,6 +941,18 @@ public struct AgentChatView: View {
         }
         .onChange(of: session.draft) { _, _ in
             session.noteActivity()
+        }
+    }
+
+    /// ⌘V with an image and no text on the clipboard attaches the image: the composer's text field
+    /// pastes only text and would drop it.
+    private func installImagePaste() {
+        guard imagePasteMonitor == nil else { return }
+        imagePasteMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.window === hostWindow.window, KeyEquivalent.isCommand(event, latin: "v"),
+                  NSPasteboard.general.string(forType: .string) == nil,
+                  session.pasteImageFromPasteboard() else { return event }
+            return nil
         }
     }
 
