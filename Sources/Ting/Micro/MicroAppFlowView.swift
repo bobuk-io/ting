@@ -42,7 +42,7 @@ struct MicroAppFlowView: View {
                     let cardWidth = model.isPreview || model.showsDetails
                         ? session.effectiveCardWidth : CGFloat(MicroAppPanelLayout.defaultCardWidth)
                     Card(title: app.shownName, showHeader: session.showHeader, width: cardWidth,
-                         footer: model.isChoice ? ["↑↓ choose", "↩ continue", "esc cancel"] :
+                         footer: model.isChoice ? ["↑↓ choose", "↩ continue"] + (model.selectedChoice?.copy == nil ? [] : ["⌘↩ copy"]) + ["esc cancel"] :
                             [model.multiline ? "⌘↩ continue" : "↩ continue", "esc cancel"]) {
                         MicroAppInteractionBody(model: model, textSize: session.resultTextSize, cardWidth: cardWidth,
                                                 onSubmit: onSubmitAnswer)
