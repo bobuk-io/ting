@@ -4,7 +4,7 @@ import TingCore
 
 @MainActor
 protocol WindowManaging: AnyObject {
-    func run(_ command: WindowCommand, gap: Double) async throws
+    func run(_ command: WindowCommand, gap: Double, respectStageManager: Bool) async throws
 }
 
 enum WindowManagementError: LocalizedError, Equatable {
@@ -62,13 +62,17 @@ final class WindowManager: WindowManaging {
         pid == ProcessInfo.processInfo.processIdentifier
     }
 
-    func run(_ command: WindowCommand, gap: Double) async throws {
+    func run(_ command: WindowCommand, gap: Double, respectStageManager: Bool) async throws {
         guard AXIsProcessTrusted() else { throw WindowManagementError.accessibility }
         guard let app = NSWorkspace.shared.frontmostApplication else {
             throw WindowManagementError.noFocusedApplication
         }
         let pid = app.processIdentifier
-        let displays = NSScreen.screens.map { WindowDisplay(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        let stageManager = respectStageManager && command != .restore ? StageManagerLayout.current : nil
+        let displays = NSScreen.screens.map { screen in
+            WindowDisplay(frame: screen.frame, visibleFrame: screen.visibleFrame)
+                .reservingStageManager(stageManager)
+        }
         if Self.runsOnMainThread(pid: pid) {
             try worker.run(command, gap: gap, pid: pid, displays: displays)
             return
@@ -83,6 +87,11 @@ final class WindowManager: WindowManaging {
 struct WindowDisplay: Sendable {
     var frame: CGRect
     var visibleFrame: CGRect
+
+    func reservingStageManager(_ layout: StageManagerLayout?) -> WindowDisplay {
+        guard let layout else { return self }
+        return WindowDisplay(frame: frame, visibleFrame: layout.usableFrame(in: self))
+    }
 }
 
 /// Runs the Accessibility calls of window commands on the thread it is called from, and keeps the

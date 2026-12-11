@@ -145,9 +145,12 @@ import Testing
     @Test func oldConfigDefaultsAndNewConfigRoundTrips() throws {
         let old = try ConfigCodec.decode(Data("{}".utf8))
         #expect(old.windowManagement == WindowManagementSettings())
+        let oldWindowSettings = try ConfigCodec.decode(Data(#"{"windowManagement":{"gap":12}}"#.utf8))
+        #expect(!oldWindowSettings.windowManagement.respectStageManager)
 
         var config = Config()
         config.windowManagement.gap = 14
+        config.windowManagement.respectStageManager = true
         config.windowManagement.shortcuts = [
             WindowShortcut(command: .leftHalf, hotkey: key("option+cmd+left")),
             WindowShortcut(command: .rightHalf, hotkey: key("option+cmd+right")),

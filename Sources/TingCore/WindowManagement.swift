@@ -102,19 +102,23 @@ public struct WindowManagementSettings: Equatable, Codable, Sendable {
 
     /// Space in points at screen edges and between adjacent tiles.
     public var gap: Double = 0
+    /// Keep the Stage Manager recent-apps strip clear when macOS is set to show it.
+    public var respectStageManager = false
     public var shortcuts: [WindowShortcut] = []
     /// Entries of "shortcuts" with a command from a newer Ting; written after `shortcuts`.
     public var unsupportedShortcuts: [UnsupportedWindowShortcut] = []
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case gap, shortcuts }
+    private enum CodingKeys: String, CodingKey { case gap, respectStageManager, shortcuts }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = WindowManagementSettings()
         let gap = try container.decodeIfPresent(Double.self, forKey: .gap) ?? defaults.gap
         self.gap = min(max(gap, Self.gapRange.lowerBound), Self.gapRange.upperBound)
+        respectStageManager = try container.decodeIfPresent(Bool.self, forKey: .respectStageManager)
+            ?? defaults.respectStageManager
         shortcuts = defaults.shortcuts
         for entry in try container.decodeIfPresent([UnsupportedWindowShortcut].self, forKey: .shortcuts) ?? [] {
             if let command = WindowCommand(rawValue: entry.command) {
@@ -128,6 +132,7 @@ public struct WindowManagementSettings: Equatable, Codable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(gap, forKey: .gap)
+        try container.encode(respectStageManager, forKey: .respectStageManager)
         let kept = shortcuts.map { UnsupportedWindowShortcut(command: $0.command.rawValue, hotkey: $0.hotkey) }
         try container.encode(kept + unsupportedShortcuts, forKey: .shortcuts)
     }
