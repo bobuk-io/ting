@@ -36,6 +36,30 @@ final class ConfigStoreTests: XCTestCase {
         XCTAssertEqual(try ConfigCodec.decode(Data(contentsOf: target)).showDelay, 1.5)
     }
 
+    /// `..` in a relative link counts from the link's real folder, as the kernel resolves it, not
+    /// from the path that reached the link through a symlinked folder.
+    func testWriteResolvesARelativeSymlinkFromItsRealFolder() throws {
+        let root = try temporaryFolder()
+        let target = root.appendingPathComponent("dotfiles/ting/config.json")
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try ConfigCodec.encode(.sample).write(to: target)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("linked/ting"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("home"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(atPath: root.appendingPathComponent("home/.config").path,
+                                                   withDestinationPath: "../linked")
+        let link = root.appendingPathComponent("home/.config/ting/config.json")
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "../../dotfiles/ting/config.json")
+
+        let store = ConfigStore(url: link)
+        var changed = try store.load().get()
+        changed.showDelay = 1.5
+        try store.write(changed)
+
+        XCTAssertTrue(isSymlink(link))
+        XCTAssertEqual(try ConfigCodec.decode(Data(contentsOf: target)).showDelay, 1.5)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("home/dotfiles").path))
+    }
+
     func testWriteFollowsAChainOfAbsoluteSymlinks() throws {
         let root = try temporaryFolder()
         let target = root.appendingPathComponent("real.json")

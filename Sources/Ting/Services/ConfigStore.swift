@@ -101,6 +101,7 @@ final class ConfigStore {
             guard let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: target.path) else {
                 return target
             }
+            // standardizedFileURL resolves `..` from the real folder, symlinks included, as the kernel does.
             target = (destination.hasPrefix("/")
                 ? URL(fileURLWithPath: destination)
                 : target.deletingLastPathComponent().appendingPathComponent(destination)).standardizedFileURL
