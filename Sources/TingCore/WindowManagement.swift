@@ -296,6 +296,22 @@ public enum WindowGeometry {
             height: height)
     }
 
+    /// Keep a window inside the usable area when the app refuses the requested size. Do not
+    /// disturb an axis that fit its slot, and keep the leading/top edge reachable if the
+    /// smallest size the app accepts is larger than the whole usable area.
+    public static func fittedOrigin(for actual: WindowRect, requested: WindowRect,
+                                    visibleFrame: WindowRect, gap: Double) -> WindowRect {
+        let available = inset(visibleFrame, by: gap)
+        var fitted = actual
+        if actual.width > requested.width, actual.minX < available.minX || actual.maxX > available.maxX {
+            fitted.originX = max(available.minX, min(actual.minX, available.maxX - actual.width))
+        }
+        if actual.height > requested.height, actual.minY < available.minY || actual.maxY > available.maxY {
+            fitted.originY = min(available.maxY - actual.height, max(actual.minY, available.minY))
+        }
+        return fitted
+    }
+
     /// Changes only the width by `step`, between the minimum and `available`. A window touching one
     /// screen edge keeps that edge; touching both or neither, it keeps its center.
     private static func resizedWidth(_ current: WindowRect, by step: Double, in available: WindowRect) -> WindowRect {

@@ -403,6 +403,10 @@ is on and macOS is set to show them. That space is kept even when a window curre
 strip, so the next window command can uncover it. The window gap applies to the remaining area.
 This setting does not change macOS preferences or affect `restore`.
 
+If an app refuses to shrink to its tile, Ting shifts the resulting window to keep it within the
+usable area when possible. If the window is too large even for that area, Ting keeps its left or
+top edge reachable on the affected axis.
+
 To cycle through 1/2, 2/3, and 1/3 widths anchored to one
 edge, bind `cycle-left-width` or `cycle-right-width`. Neither cycle command is bound by default.
 `center` keeps the current size. `restore` returns to the frame saved before Ting first moved that
