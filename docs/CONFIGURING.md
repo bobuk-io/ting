@@ -27,6 +27,9 @@ The person asks in plain words, for example:
 With `TING_CONFIG=/path/x.json` set, the config is that file, the micro-apps are
 in `/path/x.json.micro/` and the log is `/path/x.json.micro-errors.log`.
 
+`config.json` may be a symlink, for example into a dotfiles repository: Settings
+saves into the file the link points to and leaves the link in place.
+
 Ting reloads `config.json` and the micro-apps folder by itself when they change;
 nothing needs a restart. **Never** write the approvals and remembered values in
 `~/Library/Application Support/Ting/`, and never change `Ting.app`.
