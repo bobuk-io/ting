@@ -1,15 +1,16 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-14T19:01:49.593Z",
+  "seq": 7,
+  "time": "2026-12-14T19:02:52.616Z",
   "session": "1b5962fb-bc1d-49f2-b9d5-9f67b0acce16",
   "agent": "claude-code",
   "branch": "main",
-  "type": "prompt",
-  "summary": "давай так, сначала мержи то что можно мержить",
+  "type": "message",
+  "summary": "Влил 9 PR. В #105 был конфликт в `ScheduleView.swift`, я его разрешил с сохранением обеих сторон. Продолжаю с оставшими…",
   "data": {
-    "prompt": "давай так, сначала мержи то что можно мержить",
-    "source": "transcript"
+    "text": "Влил 9 PR. В #105 был конфликт в `ScheduleView.swift`, я его разрешил с сохранением обеих сторон. Продолжаю с оставшимися.",
+    "model": "claude-opus-5-5",
+    "sidechain": false
   },
   "snapshot": null,
   "changed": false
