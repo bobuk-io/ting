@@ -1,14 +1,14 @@
 {
   "format": 1,
-  "seq": 7,
-  "time": "2026-12-14T19:02:52.616Z",
+  "seq": 8,
+  "time": "2026-12-14T19:02:57.139Z",
   "session": "1b5962fb-bc1d-49f2-b9d5-9f67b0acce16",
   "agent": "claude-code",
   "branch": "main",
   "type": "message",
-  "summary": "Влил 9 PR. В #105 был конфликт в `ScheduleView.swift`, я его разрешил с сохранением обеих сторон. Продолжаю с оставшими…",
+  "summary": "Now #93 (test conflict plus clickable `⌘↩ copy`) and #101.",
   "data": {
-    "text": "Влил 9 PR. В #105 был конфликт в `ScheduleView.swift`, я его разрешил с сохранением обеих сторон. Продолжаю с оставшимися.",
+    "text": "Now #93 (test conflict plus clickable `⌘↩ copy`) and #101.",
     "model": "claude-opus-5-5",
     "sidechain": false
   },
