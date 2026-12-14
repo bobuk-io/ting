@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "seq": 1,
+  "time": "2026-12-14T18:53:33.431Z",
+  "session": "1b5962fb-bc1d-49f2-b9d5-9f67b0acce16",
+  "agent": "claude-code",
+  "branch": "main",
+  "type": "prompt",
+  "summary": "запусти триаж, давай посмотрим что и где надо починить по PR/Issus",
+  "data": {
+    "prompt": "запусти триаж, давай посмотрим что и где надо починить по PR/Issus",
+    "source": "transcript"
+  },
+  "snapshot": null,
+  "changed": false
+}
