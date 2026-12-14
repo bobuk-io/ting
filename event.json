@@ -1,15 +1,16 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-14T19:11:39.788Z",
+  "seq": 14,
+  "time": "2026-12-14T19:11:43.780Z",
   "session": "1b5962fb-bc1d-49f2-b9d5-9f67b0acce16",
   "agent": "claude-code",
   "branch": "main",
-  "type": "prompt",
-  "summary": "так, теперь что еще можно влить?",
+  "type": "message",
+  "summary": "Из оставшегося влить можно только lowkey #2, но сначала его надо поправить: обработать коммит `about:blank` и обновить …",
   "data": {
-    "prompt": "так, теперь что еще можно влить?",
-    "source": "transcript"
+    "text": "Из оставшегося влить можно только lowkey #2, но сначала его надо поправить: обработать коммит `about:blank` и обновить два теста под macOS 26. Ting #108 и #90 ждут изменений от авторов. Берусь за lowkey #2.",
+    "model": "claude-opus-5-5",
+    "sidechain": false
   },
   "snapshot": null,
   "changed": false
