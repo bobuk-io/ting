@@ -1,15 +1,16 @@
 {
   "format": 1,
-  "seq": 1,
-  "time": "2026-12-14T18:53:33.431Z",
+  "seq": 2,
+  "time": "2026-12-14T18:54:52.723Z",
   "session": "1b5962fb-bc1d-49f2-b9d5-9f67b0acce16",
   "agent": "claude-code",
   "branch": "main",
-  "type": "prompt",
-  "summary": "запусти триаж, давай посмотрим что и где надо починить по PR/Issus",
+  "type": "message",
+  "summary": "Пока агенты разбирают крупные PR (lowkey #2 и шесть больших в ting), читаю мелкие диффы ting сам.",
   "data": {
-    "prompt": "запусти триаж, давай посмотрим что и где надо починить по PR/Issus",
-    "source": "transcript"
+    "text": "Пока агенты разбирают крупные PR (lowkey #2 и шесть больших в ting), читаю мелкие диффы ting сам.",
+    "model": "claude-opus-5-5",
+    "sidechain": false
   },
   "snapshot": null,
   "changed": false
