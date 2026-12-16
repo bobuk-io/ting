@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 7,
-  "time": "2026-12-16T23:41:31Z",
+  "seq": 8,
+  "time": "2026-12-16T23:43:00Z",
   "session": "ting0735-01-run-530",
   "agent": "cm",
   "branch": "cm/ting0735-01",
   "type": "tool",
-  "summary": "shell grep -c 'Bindings, Quicklinks, Windows' README.md; Scripts/release/doctor.sh 2>&1 | grep -i fail; echo ---; timeo…",
+  "summary": "shell swift test --filter sourceVersionMatchesVersionEnv 2>&1 | tail -4",
   "data": {
     "request": "ting0735",
     "ticket": "ting0735#01",
     "run": 530,
     "role": "work",
     "turn": 1,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "grep -c 'Bindings, Quicklinks, Windows' README.md; Scripts/release/doctor.sh 2>&1 | grep -i fail; echo ---; timeout 500 swift test --filter sourceVersionMatches…"
+    "args": "swift test --filter sourceVersionMatchesVersionEnv 2>&1 | tail -4"
   },
   "snapshot": null,
   "tree": "1c578ad40d475fe7cd303022bcbede6f935e463d",
