@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 7,
-  "time": "2026-12-16T22:51:59Z",
+  "seq": 8,
+  "time": "2026-12-16T22:52:16Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell sed -n 396,440p Sources/TingCore/Launcha.swift",
+  "summary": "shell set -e",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "sed -n 396,440p Sources/TingCore/Launcha.swift"
+    "args": "set -e"
   },
   "snapshot": null,
-  "tree": "466dcd8ba3d235c852c7031af10fafcb525c2d3c",
-  "changed": false
+  "tree": "f648b8ccd56432181be4d5339b7513f7a9d17944",
+  "changed": true
 }
