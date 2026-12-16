@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 16,
-  "time": "2026-12-16T22:55:55Z",
+  "seq": 17,
+  "time": "2026-12-16T22:58:18Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell sed -n 90,102p Tests/TingServiceTests/WindowManagerTests.swift; sed -n 40,85p Sources/Ting/Services/HotkeyService…",
+  "summary": "shell python3 - <<'EOF'",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 15,
+    "call": 16,
     "tool": "shell",
-    "args": "sed -n 90,102p Tests/TingServiceTests/WindowManagerTests.swift; sed -n 40,85p Sources/Ting/Services/HotkeyService.swift; git diff main -- Sources/Ting/Services/…"
+    "args": "python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "9e92cc23d67e22ebcc0d8b46f31450f003991c86",
-  "changed": false
+  "tree": "4261f5ccab6f0f45e74562df883e96864e3c5746",
+  "changed": true
 }
