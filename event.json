@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-16T22:51:58Z",
+  "seq": 7,
+  "time": "2026-12-16T22:51:59Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell grep -rn \"func ranked\" Sources/TingCore | head; sed -n 560,575p Sources/Ting/Model/AppModel.swift",
+  "summary": "shell sed -n 396,440p Sources/TingCore/Launcha.swift",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 5,
+    "call": 6,
     "tool": "shell",
-    "args": "grep -rn \"func ranked\" Sources/TingCore | head; sed -n 560,575p Sources/Ting/Model/AppModel.swift"
+    "args": "sed -n 396,440p Sources/TingCore/Launcha.swift"
   },
   "snapshot": null,
   "tree": "466dcd8ba3d235c852c7031af10fafcb525c2d3c",
