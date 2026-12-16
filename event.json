@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 3,
-  "time": "2026-12-16T23:18:34Z",
+  "seq": 4,
+  "time": "2026-12-16T23:18:35Z",
   "session": "qlinkfix-02-run-525",
   "agent": "cm",
   "branch": "cm/qlinkfix-02",
   "type": "tool",
-  "summary": "shell python3 - <<'EOF'",
+  "summary": "shell sed -n 1,90p Tests/TingCoreTests/LaunchaShortcutTests.swift",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#02",
     "run": 525,
     "role": "work",
     "turn": 1,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "python3 - <<'EOF'"
+    "args": "sed -n 1,90p Tests/TingCoreTests/LaunchaShortcutTests.swift"
   },
   "snapshot": null,
   "tree": "8af6b1e6f643b1a3c4590f3f564dc11f062c2481",
-  "changed": true
+  "changed": false
 }
