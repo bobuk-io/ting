@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-16T22:53:16Z",
+  "seq": 12,
+  "time": "2026-12-16T22:55:45Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell grep -n \"public struct Config\" Sources/TingCore/Config.swift; swift build 2>&1 | grep -E \"warning|error|Compiling…",
+  "summary": "shell swift test 2>&1 > /tmp/qlinkfix-test.log; echo exit=$?; grep -E \"warning:\" /tmp/qlinkfix-test.log | sort -u | hea…",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "grep -n \"public struct Config\" Sources/TingCore/Config.swift; swift build 2>&1 | grep -E \"warning|error|Compiling|Build\" | tail -15"
+    "args": "swift test 2>&1 > /tmp/qlinkfix-test.log; echo exit=$?; grep -E \"warning:\" /tmp/qlinkfix-test.log | sort -u | head; grep -E \"Executed|Test run with|error|failed…"
   },
   "snapshot": null,
   "tree": "9e92cc23d67e22ebcc0d8b46f31450f003991c86",
