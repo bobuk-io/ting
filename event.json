@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 14,
-  "time": "2026-12-16T22:55:49Z",
+  "seq": 15,
+  "time": "2026-12-16T22:55:52Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell grep -E \"with [1-9][0-9]* failures|failed \\(|issue|recorded\" /tmp/qlinkfix-test.log | head; tail -5 /tmp/qlinkfix…",
+  "summary": "shell grep -B2 -A6 \"testDirectWindowHotkeyRegistersAndDispatchesOncePerHold\" /tmp/qlinkfix-test.log | grep -v \"^\\[\" | h…",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 13,
+    "call": 14,
     "tool": "shell",
-    "args": "grep -E \"with [1-9][0-9]* failures|failed \\(|issue|recorded\" /tmp/qlinkfix-test.log | head; tail -5 /tmp/qlinkfix-test.log"
+    "args": "grep -B2 -A6 \"testDirectWindowHotkeyRegistersAndDispatchesOncePerHold\" /tmp/qlinkfix-test.log | grep -v \"^\\[\" | head -20; swift test --filter WindowManagerTests…"
   },
   "snapshot": null,
   "tree": "9e92cc23d67e22ebcc0d8b46f31450f003991c86",
