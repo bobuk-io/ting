@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-16T23:08:40Z",
+  "seq": 5,
+  "time": "2026-12-16T23:08:42Z",
   "session": "qlinkfix-01-run-523",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell swift test > /tmp/qlinkfix-test2.log 2>&1; echo exit=$?; grep -E \"warning:\" /tmp/qlinkfix-test2.log | sort -u; gr…",
+  "summary": "shell git add -A && git commit -qm \"Quicklinks: label the conflict-message case quicklink(name:)",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 523,
     "role": "fix",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "swift test > /tmp/qlinkfix-test2.log 2>&1; echo exit=$?; grep -E \"warning:\" /tmp/qlinkfix-test2.log | sort -u; grep -cE \"' failed \\(|✘\" /tmp/qlinkfix-test2.log;…"
+    "args": "git add -A && git commit -qm \"Quicklinks: label the conflict-message case quicklink(name:)"
   },
   "snapshot": null,
   "tree": "e37b113ca9ed218657169c14dfd118f3cbdd6dd8",
