@@ -5,4 +5,12 @@ created = "2026-12-16T22:51:43Z"
 base = "2f61dd7c73c8aa762cb6adee0a76a8ec8fe45951"
 status = "open"
 head = "2f61dd7c73c8aa762cb6adee0a76a8ec8fe45951"
+ready_head = "ad088cc2395510d70684e31621b697147a4d6d35"
 external_id = "qlinkfix#01"
+
+[[revisions]]
+n = 1
+head = "ad088cc2395510d70684e31621b697147a4d6d35"
+base = "2f61dd7c73c8aa762cb6adee0a76a8ec8fe45951"
+time = "2026-12-16T23:11:19Z"
+desc = "211b5a775dcabb5e"
