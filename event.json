@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-16T23:18:29Z",
+  "seq": 3,
+  "time": "2026-12-16T23:18:34Z",
   "session": "qlinkfix-02-run-525",
   "agent": "cm",
   "branch": "cm/qlinkfix-02",
   "type": "tool",
-  "summary": "shell cat -n Sources/TingCore/LaunchaShortcut.swift; grep -rn \"quicklink(\" Sources | grep -v \"^Sources/TingCore/Launcha…",
+  "summary": "shell python3 - <<'EOF'",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#02",
     "run": 525,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cat -n Sources/TingCore/LaunchaShortcut.swift; grep -rn \"quicklink(\" Sources | grep -v \"^Sources/TingCore/LaunchaShortcut.swift\" | head -30; ls Tests/*"
+    "args": "python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "e37b113ca9ed218657169c14dfd118f3cbdd6dd8",
-  "changed": false
+  "tree": "8af6b1e6f643b1a3c4590f3f564dc11f062c2481",
+  "changed": true
 }
