@@ -1,0 +1,8 @@
+format = 1
+name = "cm/qlinkfix-02"
+author = "CM"
+created = "2026-12-16T23:18:23Z"
+base = "dad99f31cebaa8ac6cfd77ca0599f7fbeb9b8b97"
+status = "open"
+head = "dad99f31cebaa8ac6cfd77ca0599f7fbeb9b8b97"
+external_id = "qlinkfix#02"

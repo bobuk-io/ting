@@ -1,0 +1,7 @@
+Хоткей несуществующей ссылки удаляет хоткей приложения
+
+Follow-up of qlinkfix#01 after its review in main (commit dad99f31cebaa8ac6cfd77ca0599f7fbeb9b8b97).
+
+Criteria:
+1. Fixed: [medium] Sources/TingCore/LaunchaShortcut.swift:74 — In LaunchaShortcuts.assign(_:to:in:), config.appHotkeys.removeAll { $0.hotkey == hotkey } runs at line 74 before checking guard config.quicklinks.indices.contains(index) else { return } at line 81. Passing a hotkey currently held by an app with an out-of-range .quicklink(index) removes the app's shortcut while assigning nothing, violating the requirement that assign does nothing for an out-of-range index (e.g. if config reloads with fewer quicklinks while launcha's shortcut editor is open). Guarding out-of-range .quicklink(index) before validating and removing appHotkeys fixes it.
+2. Fixed: criterion 1 not met: `LaunchaShortcutTarget.quicklink` holds an `Int`: the index in `Config.quicklinks`, the same way `QuicklinkRules` and `HotkeyService.Slot.quicklink(index)` address quicklinks. `LaunchaShortcuts.all`, `problem` and `assign` work by that index (`problem` skips only the entry at the target's own index; `assign` sets only that entry and does nothing for an index out of range). No `case quicklink(String)` and no `.quicklink(link.link)` remain in `Sources`.
