@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-16T22:52:16Z",
+  "seq": 9,
+  "time": "2026-12-16T22:52:21Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell set -e",
+  "summary": "shell python3 - <<'EOF'",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "set -e"
+    "args": "python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "f648b8ccd56432181be4d5339b7513f7a9d17944",
+  "tree": "9ed0d9315cd2960bbe46900c35dc2375afd23779",
   "changed": true
 }
