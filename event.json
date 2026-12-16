@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-16T23:43:01Z",
+  "seq": 10,
+  "time": "2026-12-16T23:43:26Z",
   "session": "ting0735-01-run-530",
   "agent": "cm",
   "branch": "cm/ting0735-01",
-  "type": "tool",
-  "summary": "shell git add -A && git commit -q -m \"release: Ting 0.7.35",
+  "type": "turn",
+  "summary": "Ting 0.7.35 is prepared and committed on `cm/ting0735-01` as `release: Ting 0.7.35` (273eab4). I did not run any releas…",
   "data": {
     "request": "ting0735",
     "ticket": "ting0735#01",
     "run": 530,
     "role": "work",
     "turn": 1,
-    "call": 8,
-    "tool": "shell",
-    "args": "git add -A && git commit -q -m \"release: Ting 0.7.35"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nTing 0.7.35 is prepared and committed on `cm/ting0735-01` as `release: Ting 0.7.35` (273eab4). I did not run any release, publish, install or deploy script, and I did not push.\n\n## Result\nopen: docs/releases/v0.7.35.md\n\n## Criteria\n- **Version files:** met. `version.env` has `MARKETING_VERSION=0.7.35` and `BUILD_NUMBER=50`, and `TingVersion.marketing` is `\"0.7.35\"`. `sourceVersionMatchesVersionEnv` passes.\n- **Release notes:** met. `docs/releases/v0.7.35.md` is in English and shaped like v0.7.34.\n  - It has one **Quicklinks** item marked (#110, Pavel Alay).\n  - The item covers the follow-ups, then `Thanks to Pavel Alay.` and the `BobukKit 0.17.3` line.\n  - The compatibility sentence says plainly that Ting 0.7.34 drops quicklinks when it saves settings. In v0.7.34, `Config.encode(to:)` writes a fixed list of keys and has no `quicklinks`.\n  - The notes mention no spruce or service commits.\n- **README:** met. There is a new **Quicklinks** item in Use, with Settings › Quicklinks, `⌘⇧K` and a link to `docs/CONFIGURING.md#quicklinks`. The Settings sidebar list now has Quicklinks after Bindings.\n- **CONTRIBUTORS.md:** met. The Pavel Alay row ends with `Quicklinks (#110)`.\n- **doctor.sh:** met. `Scripts/release/doctor.sh` printed no FAIL line at all.\n- **Commit:** met. The message is `release: Ting 0.7.35`.\n\n## Changes\n- `version.env`\n- `Sources/TingCore/TingVersion.swift`\n- `docs/releases/v0.7.35.md` (new)\n- `README.md`\n- `CONTRIBUTORS.md`\n\n## Verified\n- `swift test --filter sourceVersionMatchesVersionEnv` passed (1 test).\n- `Scripts/release/doctor.sh | grep -i fail` printed nothing.\n- `grep -c 'Bindings, Quicklinks, Windows' README.md` returned 1.\n\n## Gaps\nNone. The landing announcement is ting0735#02.\n\n## Questions\nNone."
   },
   "snapshot": null,
   "tree": "1c578ad40d475fe7cd303022bcbede6f935e463d",
