@@ -3,9 +3,11 @@ name = "cm/qlinkfix-01"
 author = "CM"
 created = "2026-12-16T22:51:43Z"
 base = "2f61dd7c73c8aa762cb6adee0a76a8ec8fe45951"
-status = "open"
+status = "merged"
 head = "2f61dd7c73c8aa762cb6adee0a76a8ec8fe45951"
 ready_head = "ad088cc2395510d70684e31621b697147a4d6d35"
+merged_as = "dad99f31cebaa8ac6cfd77ca0599f7fbeb9b8b97"
+merged_by = "CM"
 external_id = "qlinkfix#01"
 
 [[revisions]]
