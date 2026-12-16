@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-16T23:20:50Z",
+  "seq": 9,
+  "time": "2026-12-16T23:20:57Z",
   "session": "qlinkfix-02-run-525",
   "agent": "cm",
   "branch": "cm/qlinkfix-02",
-  "type": "tool",
-  "summary": "shell git commit -qam \"Quicklinks: an out-of-range quicklink index keeps the app's hotkey",
+  "type": "turn",
+  "summary": "Fixed the bug where giving a quicklink that no longer exists a hotkey removed that hotkey from an app. `LaunchaShortcut…",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#02",
     "run": 525,
     "role": "work",
     "turn": 1,
-    "call": 7,
-    "tool": "shell",
-    "args": "git commit -qam \"Quicklinks: an out-of-range quicklink index keeps the app's hotkey"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nFixed the bug where giving a quicklink that no longer exists a hotkey removed that hotkey from an app. `LaunchaShortcuts.assign` now checks the quicklink index before anything else. If the index is out of range, it returns without changing the config, so an app keeps its shortcut. Committed as `33ac4c1` on `cm/qlinkfix-02`.\n\n## Result\nopen: Sources/TingCore/LaunchaShortcut.swift\n\n## Criteria\n1. **Met.** The index check now runs first in `assign` (`Sources/TingCore/LaunchaShortcut.swift:73`), before the key is checked and before any app shortcut is removed. The new test `testOutOfRangeQuicklinkKeepsTheAppShortcut` gives an app's key to `.quicklink(1)` and clears `.quicklink(-1)`, then checks that the config is unchanged and the app still has its shortcut. It also checks that giving the key to a valid index still takes it from the app.\n2. **Met.** `LaunchaShortcutTarget.quicklink(Int)` is the index in `Config.quicklinks`. `all`, `problem` and `assign` all work by that index. A search for `case quicklink(String)` and `.quicklink(link.link)` in `Sources` finds nothing.\n\n## Changes\n- `Sources/TingCore/LaunchaShortcut.swift`: the out-of-range check moved to the top of `assign`, and the doc comment now says that an out-of-range index changes nothing. One side effect: assigning an invalid key to an out-of-range index now does nothing instead of throwing an error.\n- `Tests/TingCoreTests/LaunchaShortcutTests.swift`: added `testOutOfRangeQuicklinkKeepsTheAppShortcut`.\n\n## Verified\n- `swift test --filter 'LaunchaShortcut'`: 8 tests ran across the two LaunchaShortcut test targets, 0 failures.\n- `swift test --filter 'LaunchaShortcut|Quicklink'`: the 6 tests in `QuicklinkTests` passed.\n- `grep -rn 'case quicklink(String)\\|\\.quicklink(link\\.link)' Sources`: no matches.\n\n## Gaps\nNone. The fix is pure TingCore logic, so no live model or GUI check was needed. The landing site needed no change: this is an internal fix.\n\n## Questions\nNone."
   },
   "snapshot": null,
   "tree": "596f8165b28d0c60e8a5f20bb542e15c8b4e434e",
