@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 7,
-  "time": "2026-12-16T23:20:48Z",
+  "seq": 8,
+  "time": "2026-12-16T23:20:50Z",
   "session": "qlinkfix-02-run-525",
   "agent": "cm",
   "branch": "cm/qlinkfix-02",
   "type": "tool",
-  "summary": "shell swift test --filter 'LaunchaShortcut' 2>&1 | grep -E \"Executed|error|failed\" | head",
+  "summary": "shell git commit -qam \"Quicklinks: an out-of-range quicklink index keeps the app's hotkey",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#02",
     "run": 525,
     "role": "work",
     "turn": 1,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "swift test --filter 'LaunchaShortcut' 2>&1 | grep -E \"Executed|error|failed\" | head"
+    "args": "git commit -qam \"Quicklinks: an out-of-range quicklink index keeps the app's hotkey"
   },
   "snapshot": null,
   "tree": "596f8165b28d0c60e8a5f20bb542e15c8b4e434e",
