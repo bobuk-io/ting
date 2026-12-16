@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-16T23:18:42Z",
+  "seq": 6,
+  "time": "2026-12-16T23:20:45Z",
   "session": "qlinkfix-02-run-525",
   "agent": "cm",
   "branch": "cm/qlinkfix-02",
   "type": "tool",
-  "summary": "shell python3 - <<'EOF'",
+  "summary": "shell swift test --filter 'LaunchaShortcut|Quicklink' 2>&1 | tail -15; grep -rn 'case quicklink(String)\\|\\.quicklink(li…",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#02",
     "run": 525,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "python3 - <<'EOF'"
+    "args": "swift test --filter 'LaunchaShortcut|Quicklink' 2>&1 | tail -15; grep -rn 'case quicklink(String)\\|\\.quicklink(link\\.link)' Sources || echo \"none\""
   },
   "snapshot": null,
   "tree": "596f8165b28d0c60e8a5f20bb542e15c8b4e434e",
-  "changed": true
+  "changed": false
 }
