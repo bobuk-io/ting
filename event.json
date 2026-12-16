@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-16T23:02:45Z",
+  "seq": 3,
+  "time": "2026-12-16T23:05:48Z",
   "session": "qlinkfix-01-run-523",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell sed -n 155,210p Sources/TingCore/WindowManagement.swift; grep -rn \"quicklink(\" Sources/TingCore/AppShortcut.swift…",
+  "summary": "shell python3 - <<'EOF'",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 523,
     "role": "fix",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "sed -n 155,210p Sources/TingCore/WindowManagement.swift; grep -rn \"quicklink(\" Sources/TingCore/AppShortcut.swift Sources/TingCore/WindowManagement.swift Tests …"
+    "args": "python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "4261f5ccab6f0f45e74562df883e96864e3c5746",
-  "changed": false
+  "tree": "e37b113ca9ed218657169c14dfd118f3cbdd6dd8",
+  "changed": true
 }
