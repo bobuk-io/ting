@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-16T22:51:53Z",
+  "seq": 5,
+  "time": "2026-12-16T22:51:57Z",
   "session": "qlinkfix-01-run-521",
   "agent": "cm",
   "branch": "cm/qlinkfix-01",
   "type": "tool",
-  "summary": "shell grep -rn \"\\.quicklink(\" Sources Tests | grep -v \"^Sources/Ting/Launcha/LaunchaView\"; sed -n 20,60p Sources/Ting/L…",
+  "summary": "shell grep -n \"id\\b\\|seen\\|unique\" Sources/TingCore/LaunchaSearch*.swift | head -20; ls Sources/TingCore | grep -i laun…",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#01",
     "run": 521,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "grep -rn \"\\.quicklink(\" Sources Tests | grep -v \"^Sources/Ting/Launcha/LaunchaView\"; sed -n 20,60p Sources/Ting/Launcha/LaunchaModel.swift; sed -n 85,185p Sourc…"
+    "args": "grep -n \"id\\b\\|seen\\|unique\" Sources/TingCore/LaunchaSearch*.swift | head -20; ls Sources/TingCore | grep -i launcha; sed -n 88,110p Tests/TingCoreTests/Quickli…"
   },
   "snapshot": null,
   "tree": "466dcd8ba3d235c852c7031af10fafcb525c2d3c",
