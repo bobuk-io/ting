@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-16T23:20:45Z",
+  "seq": 7,
+  "time": "2026-12-16T23:20:48Z",
   "session": "qlinkfix-02-run-525",
   "agent": "cm",
   "branch": "cm/qlinkfix-02",
   "type": "tool",
-  "summary": "shell swift test --filter 'LaunchaShortcut|Quicklink' 2>&1 | tail -15; grep -rn 'case quicklink(String)\\|\\.quicklink(li…",
+  "summary": "shell swift test --filter 'LaunchaShortcut' 2>&1 | grep -E \"Executed|error|failed\" | head",
   "data": {
     "request": "qlinkfix",
     "ticket": "qlinkfix#02",
     "run": 525,
     "role": "work",
     "turn": 1,
-    "call": 5,
+    "call": 6,
     "tool": "shell",
-    "args": "swift test --filter 'LaunchaShortcut|Quicklink' 2>&1 | tail -15; grep -rn 'case quicklink(String)\\|\\.quicklink(link\\.link)' Sources || echo \"none\""
+    "args": "swift test --filter 'LaunchaShortcut' 2>&1 | grep -E \"Executed|error|failed\" | head"
   },
   "snapshot": null,
   "tree": "596f8165b28d0c60e8a5f20bb542e15c8b4e434e",
