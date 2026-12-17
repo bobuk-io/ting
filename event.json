@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-17T17:54:57Z",
+  "seq": 5,
+  "time": "2026-12-17T17:54:59Z",
   "session": "ting0736-01-run-574",
   "agent": "cm",
   "branch": "cm/ting0736-01",
   "type": "tool",
-  "summary": "shell sed -i '' 's/0\\.7\\.35/0.7.36/;s/BUILD_NUMBER=50/BUILD_NUMBER=51/' version.env",
+  "summary": "shell git add version.env Sources/TingCore/TingVersion.swift docs/releases/v0.7.36.md && git commit -qm \"Release Ting 0…",
   "data": {
     "request": "ting0736",
     "ticket": "ting0736#01",
     "run": 574,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "sed -i '' 's/0\\.7\\.35/0.7.36/;s/BUILD_NUMBER=50/BUILD_NUMBER=51/' version.env"
+    "args": "git add version.env Sources/TingCore/TingVersion.swift docs/releases/v0.7.36.md && git commit -qm \"Release Ting 0.7.36 (Add Reminder)"
   },
   "snapshot": null,
   "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
-  "changed": true
+  "changed": false
 }
