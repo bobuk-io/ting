@@ -5,4 +5,12 @@ created = "2026-12-17T12:56:58Z"
 base = "56825e17c3c3367037bdfe6af7537313de9b6efa"
 status = "open"
 head = "56825e17c3c3367037bdfe6af7537313de9b6efa"
+ready_head = "491aa97e83016db7a50dda1e30be81c4ef0c1311"
 external_id = "reminder#01"
+
+[[revisions]]
+n = 1
+head = "491aa97e83016db7a50dda1e30be81c4ef0c1311"
+base = "56825e17c3c3367037bdfe6af7537313de9b6efa"
+time = "2026-12-17T13:03:04Z"
+desc = "d1bfa153c4de7684"
