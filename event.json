@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-17T13:09:56Z",
+  "seq": 3,
+  "time": "2026-12-17T13:09:59Z",
   "session": "r249-01-run-572",
   "agent": "cm",
   "branch": "cm/r249-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -3 cm/reminder-01; git l…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git merge-base --is-ancestor gh/pr-111 HEA…",
   "data": {
     "request": "r249",
     "ticket": "r249#01",
     "run": 572,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -3 cm/reminder-01; git log --oneline -1 gh/pr-111 2>&1; git merge --no-…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git merge-base --is-ancestor gh/pr-111 HEAD && echo ANCESTOR_OK; python3 -c \""
   },
   "snapshot": null,
   "tree": "52dda8196b6dc3f537b92b5882a6e76dda690693",
