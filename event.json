@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 76,
-  "time": "2026-12-17T22:46:04Z",
+  "seq": 77,
+  "time": "2026-12-17T22:46:08Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"Window commands move\" Tests Sour…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 75,
+    "call": 76,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"Window commands move\" Tests Sources | head"
   },
   "snapshot": null,
   "tree": "cadc39580946a5ac5b50d87fb21dd484992db9e7",
-  "changed": true
+  "changed": false
 }
