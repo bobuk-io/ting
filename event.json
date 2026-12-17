@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 16,
-  "time": "2026-12-17T23:24:21Z",
+  "seq": 17,
+  "time": "2026-12-17T23:24:33Z",
   "session": "tingwindows-02-run-583",
   "agent": "cm",
   "branch": "cm/tingwindows-02",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; git diff Sources | head -120; git add -A && …",
+  "type": "turn",
+  "summary": "I fixed the bug: Switch Window and launcha now bring the chosen window forward, not just its app. Both used to close th…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#02",
     "run": 583,
     "role": "work",
     "turn": 1,
-    "call": 15,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; git diff Sources | head -120; git add -A && git commit -qm \"Resolve a window switch before …"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nI fixed the bug: Switch Window and launcha now bring the chosen window forward, not just its app. Both used to close the list first, and closing threw away the window references the switch needs. Now the switch picks up its window before the list closes. The change is committed on `cm/tingwindows-02` as `4ab7ee3`.\n\n## Result\nopen: Sources/Ting/Services/OpenWindowsSource.swift\n\n## Criteria\n1. **Met.**\n   - The window source now hands back a ready switch through a new `switcher(for:)` call, which grabs the window's Accessibility element right away. `switchTo(_:)` still exists as a shortcut.\n   - `WindowSwitchController.choose(_:)` and `LaunchaModel.activateSelection(reveal:)` both get this switch before `close()` and run it after.\n   - Two new tests use the real `SystemOpenWindows` with stand-in apps and elements, and replace the raise and activate calls with recorders. They check that the chosen window's own element (index 1, the minimized one) gets raised:\n     - `testReturnBringsTheCollectedWindowForwardAfterTheListForgets`, through `choose()`\n     - `testActivatingAWindowRowBringsTheCollectedWindowForward`, through `activateSelection()`\n   - With the old order put back, both tests fail (`[] is not equal to [70001]`), so they do catch the bug.\n2. **Not checked.** This one is a hands-on check for you: it needs your real windows on several Spaces and real key presses, which the project rules don't let me send.\n\n## Changes\n- `Sources/Ting/Services/OpenWindowsSource.swift`:\n  - The source protocol now has `switcher(for:)` returning a `WindowSwitchAction`, with `switchTo` kept as a shortcut.\n  - `SystemOpenWindows` grabs the element when the switch is made.\n  - Its init takes optional `bringForward` and `activate` replacements so tests never touch real windows.\n  - `activate(pid:)` is now static.\n- `Sources/Ting/WindowSwitch/WindowSwitchPanel.swift`: `choose` gets the switch before `close()`.\n- `Sources/Ting/Launcha/LaunchaModel.swift`: `activateSelection` gets "
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
