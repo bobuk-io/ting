@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-17T23:01:16Z",
+  "seq": 10,
+  "time": "2026-12-17T23:01:17Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm ticket list --json 2>&1 | python3 -c \"import sys,json;d=json.load(sys.stdin);print(type(d));",
+  "summary": "shell env | grep -i '^CM_' | sed 's/TOKEN=.*/TOKEN=…/'",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cm ticket list --json 2>&1 | python3 -c \"import sys,json;d=json.load(sys.stdin);print(type(d));"
+    "args": "env | grep -i '^CM_' | sed 's/TOKEN=.*/TOKEN=…/'"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
