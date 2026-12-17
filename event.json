@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 56,
-  "time": "2026-12-17T22:40:31Z",
+  "seq": 57,
+  "time": "2026-12-17T22:40:38Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's|    static let deadline: Dura…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 55,
+    "call": 56,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's|    static let deadline: Duration = .seconds(2)|    nonisolated static let d…"
   },
   "snapshot": null,
-  "tree": "9bced3f9d39ba5f754315b077d297c7f87fa0934",
+  "tree": "479f83b5b4b422360aa6fa14f2bee381b3c79e68",
   "changed": true
 }
