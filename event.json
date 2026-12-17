@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 44,
-  "time": "2026-12-17T23:39:30Z",
+  "seq": 45,
+  "time": "2026-12-17T23:39:34Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | grep -E \"error|warning:…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/keywords: \"window resize move…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 43,
+    "call": 44,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | grep -E \"error|warning:\" | sort -u | head -30"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/keywords: \"window resize move half quarter third two thirds maximize height …"
   },
   "snapshot": null,
-  "tree": "d663cbc9ecacbcaff816ceba4d4a160604a17c74",
-  "changed": false
+  "tree": "bfe7bbe3c4cd73910c7d4877ad8bfdf3036d0ebf",
+  "changed": true
 }
