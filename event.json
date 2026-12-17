@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 75,
-  "time": "2026-12-17T23:50:04Z",
+  "seq": 76,
+  "time": "2026-12-17T23:50:05Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-layouts-fulltest2.l…",
+  "summary": "shell grep -E \"error:|failed \\(|✘\" /tmp/ting-layouts-fulltest2.log | head -20; grep -E \"Executed [0-9]+ tests\" /tmp/tin…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 3,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-layouts-fulltest2.log 2>&1; echo \"exit $?\" | tee -a /tmp/ting-layo…"
+    "args": "grep -E \"error:|failed \\(|✘\" /tmp/ting-layouts-fulltest2.log | head -20; grep -E \"Executed [0-9]+ tests\" /tmp/ting-layouts-fulltest2.log | tail -1; grep -E \"Tes…"
   },
   "snapshot": null,
   "tree": "f8c5c2e935582b6d290e36083b82f4257b2cc309",
