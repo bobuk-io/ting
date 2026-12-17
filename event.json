@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 21,
-  "time": "2026-12-17T23:30:41Z",
+  "seq": 22,
+  "time": "2026-12-17T23:30:43Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,330p Sources/Ting/Settings/Bindin…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 170,225p Sources/Ting/Leader/Leader…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 20,
+    "call": 21,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,330p Sources/Ting/Settings/BindingsSettings.swift"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 170,225p Sources/Ting/Leader/LeaderMenuView.swift; sed -n 250,280p Sources/Ting/UI…"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
