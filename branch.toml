@@ -1,0 +1,8 @@
+format = 1
+name = "cm/reminder-01"
+author = "CM"
+created = "2026-12-17T12:56:58Z"
+base = "56825e17c3c3367037bdfe6af7537313de9b6efa"
+status = "open"
+head = "56825e17c3c3367037bdfe6af7537313de9b6efa"
+external_id = "reminder#01"
