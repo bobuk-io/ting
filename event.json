@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-17T17:55:03Z",
+  "seq": 7,
+  "time": "2026-12-17T17:58:02Z",
   "session": "ting0736-01-run-574",
   "agent": "cm",
   "branch": "cm/ting0736-01",
-  "type": "turn",
-  "summary": "I prepared the Ting 0.7.36 release and committed it on `cm/ting0736-01`. I did not run any release script or push anyth…",
+  "type": "prompt",
+  "summary": "A fresh reviewer read your diff and Report and found these problems:",
   "data": {
     "request": "ting0736",
     "ticket": "ting0736#01",
     "run": 574,
     "role": "work",
-    "turn": 1,
+    "turn": 2,
     "call": 0,
     "tool": null,
-    "reply": "## Done\nI prepared the Ting 0.7.36 release and committed it on `cm/ting0736-01`. I did not run any release script or push anything.\n\n## Result\n- open: docs/releases/v0.7.36.md\n\n## Criteria\n- `version.env` has 0.7.36 and BUILD_NUMBER 51: met (see the diff).\n- `TingVersion.marketing` is \"0.7.36\", and `sourceVersionMatchesVersionEnv` passes: met.\n- `docs/releases/v0.7.36.md` follows the v0.7.35 format: met. It covers Add Reminder, the Reminders mention in the Automation prompt (#111), the thanks line for Serhiy Zabolotnyy, and a closing line with BobukKit 0.17.3 and compatibility with 0.7.35.\n- The diff touches only those three files: met (`git show --stat HEAD`).\n\n## Changes\n- `version.env`: version 0.7.36, build 51.\n- `Sources/TingCore/TingVersion.swift`: marketing version 0.7.36.\n- `docs/releases/v0.7.36.md`: new release notes.\n\n## Verified\n- `swift test --filter sourceVersionMatchesVersionEnv` passed.\n- I ran the full `AgentPromptTests` suite (7 tests) once, before the version bump, and it passed. I did not rerun it afterwards.\n\n## Gaps\n- None. `git log v0.7.35..main` showed only the Add Reminder work and its follow-ups (osascript requirement, trimmed title, Ting 0.7.29 requirement for the top-level icon key, contributor entry). I left out the internal ones, so the notes list only Add Reminder.\n\n## Questions\n- None."
+    "prompt": "A fresh reviewer read your diff and Report and found these problems:\n\n1. [medium] (criterion 2) Sources/TingCore/TingVersion.swift:5 (TingVersion.marketing): Verified shows only sourceVersionMatchesVersionEnv ran after bumping TingVersion.marketing to 0.7.36; the full AgentPromptTests suite (7 tests) was run before the version bump and not rerun afterwards, leaving the remaining 6 tests unverified on the final diff.\n2. [medium] (criterion 3) docs/releases/v0.7.36.md: Nothing in the diff, Criteria, or Verified shows that `git log v0.7.35..main` was checked for other user-visible changes (omitted from the Criteria summary as well), nor does Verified confirm that `Vendor/BobukKit/VERSION` was read to verify BobukKit 0.17.3 or that `docs/releases/v0.7.35.md` was checked for format.\n\nFix each one and run what proves the fix. When a finding is wrong, change nothing for it and write one line under `## Gaps`: `disagree: <number> — <proof: a command and its output, or a quote of the criterion>`. End with one full Report again, with every heading."
   },
   "snapshot": null,
-  "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
   "changed": false
 }
