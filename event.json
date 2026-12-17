@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 79,
-  "time": "2026-12-17T23:51:59Z",
+  "seq": 80,
+  "time": "2026-12-17T23:52:01Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for s in WindowGeometryTests WindowManagem…",
+  "summary": "shell grep -E \"Suite (WindowGeometryTests|WindowManagementConfigTests|ConfigCodecTests|ConfigValidatorTests|SettingsCat…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 3,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for s in WindowGeometryTests WindowManagementConfigTests ConfigCodecTests ConfigValidator…"
+    "args": "grep -E \"Suite (WindowGeometryTests|WindowManagementConfigTests|ConfigCodecTests|ConfigValidatorTests|SettingsCatalogTests)\" /tmp/ting-layouts-fulltest3.log | g…"
   },
   "snapshot": null,
   "tree": "e468bf0f2cfb2a813265eebcea3b33189a83ba55",
