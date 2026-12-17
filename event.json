@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 28,
-  "time": "2026-12-17T23:10:19Z",
+  "seq": 29,
+  "time": "2026-12-17T23:10:23Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test 2>&1 > /tmp/r9-full.txt; echo \"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A Sources/Ting/Services/OpenWindo…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 2,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test 2>&1 > /tmp/r9-full.txt; echo \"full exit $?\"; grep -E 'warning:|error:' /tmp/r…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A Sources/Ting/Services/OpenWindowsSource.swift Tests/TingServiceTests/WindowSwi…"
   },
   "snapshot": null,
   "tree": "c2f4855f2f29edfb10b382a056173ae75c72cf8d",
