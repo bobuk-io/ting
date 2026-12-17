@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 16,
-  "time": "2026-12-17T23:01:43Z",
+  "seq": 17,
+  "time": "2026-12-17T23:01:48Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"",
+  "summary": "shell cm ticket show 610 --json 2>/dev/null > /tmp/r9-t.json && python3 - <<'EOF'",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 15,
+    "call": 16,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\""
+    "args": "cm ticket show 610 --json 2>/dev/null > /tmp/r9-t.json && python3 - <<'EOF'"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
