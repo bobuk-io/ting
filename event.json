@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "seq": 63,
-  "time": "2026-12-17T23:44:02Z",
+  "seq": 64,
+  "time": "2026-12-17T23:44:06Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
@@ -13,7 +13,7 @@
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 62,
+    "call": 63,
     "tool": "shell",
     "args": "cm memory record --slug ting-window-layout-hotkey-ids --kind decision --title \"Ting layout hotkeys: ids and precedence\" --short \"Layout hotkey ids live at 0x700…"
   },
