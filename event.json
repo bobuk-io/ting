@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-17T23:01:18Z",
+  "seq": 12,
+  "time": "2026-12-17T23:01:20Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm project list --json 2>/dev/null | python3 -c \"import sys,json;[print(p.get('id'),p.get('name')) for p in json.…",
+  "summary": "shell cm ticket list --project 2 --json 2>/dev/null | python3 -c \"",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cm project list --json 2>/dev/null | python3 -c \"import sys,json;[print(p.get('id'),p.get('name')) for p in json.load(sys.stdin)]\";"
+    "args": "cm ticket list --project 2 --json 2>/dev/null | python3 -c \""
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
