@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-17T13:23:18Z",
+  "seq": 5,
+  "time": "2026-12-17T13:23:31Z",
   "session": "r249-02-run-573",
   "agent": "cm",
   "branch": "cm/r249-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; cat > Tests/TingServiceTests/MicroAppGallery…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -i '' '/supports(tingVersion: \"0.7.29\") …",
   "data": {
     "request": "r249",
     "ticket": "r249#02",
     "run": 573,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; cat > Tests/TingServiceTests/MicroAppGalleryIconVersionTests.swift <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -i '' '/supports(tingVersion: \"0.7.29\") ||/d' Tests/TingServiceTests/MicroAppGalleryIco…"
   },
   "snapshot": null,
-  "tree": "312a7f67886da5966d127a7a39f569a6eff0bee8",
+  "tree": "084809933c4256e942863bdd9c33270920111ee7",
   "changed": true
 }
