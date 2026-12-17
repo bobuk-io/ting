@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 61,
-  "time": "2026-12-17T23:43:54Z",
+  "seq": 62,
+  "time": "2026-12-17T23:43:58Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cm memory record --help 2>&1 | head -30",
+  "summary": "shell cm memory record --slug ting-window-layout-hotkey-ids --kind decision --area ting --title \"Ting layout hotkeys: i…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 60,
+    "call": 61,
     "tool": "shell",
-    "args": "cm memory record --help 2>&1 | head -30"
+    "args": "cm memory record --slug ting-window-layout-hotkey-ids --kind decision --area ting --title \"Ting layout hotkeys: ids and precedence\" --short \"Layout hotkey ids l…"
   },
   "snapshot": null,
   "tree": "fd1e7d06c153cd4c449b725fd8db259c1382fcf2",
