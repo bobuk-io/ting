@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-17T23:30:49Z",
+  "seq": 25,
+  "time": "2026-12-17T23:30:52Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,40p Tests/TingCoreTests/WindowMan…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 251,420p Tests/TingCoreTests/Window…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,40p Tests/TingCoreTests/WindowManagementTests.swift; grep -n \"struct\\|@Suite\\|cl…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 251,420p Tests/TingCoreTests/WindowManagementTests.swift; grep -n \"^#\" docs/CONFIG…"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
