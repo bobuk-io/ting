@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 15,
-  "time": "2026-12-17T23:24:19Z",
+  "seq": 16,
+  "time": "2026-12-17T23:24:21Z",
   "session": "tingwindows-02-run-583",
   "agent": "cm",
   "branch": "cm/tingwindows-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; swift build --build-tests 2>&1 | grep -E \"er…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; git diff Sources | head -120; git add -A && …",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#02",
     "run": 583,
     "role": "work",
     "turn": 1,
-    "call": 14,
+    "call": 15,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; swift build --build-tests 2>&1 | grep -E \"error\" ; swift test --skip-build 2>&1 | grep -E \"…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; git diff Sources | head -120; git add -A && git commit -qm \"Resolve a window switch before …"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
