@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 83,
-  "time": "2026-12-17T22:47:00Z",
+  "seq": 84,
+  "time": "2026-12-17T22:47:03Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A && git commit -q -F - <<'EOF'",
+  "summary": "shell cm memory record --help 2>&1 | head -20",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 82,
+    "call": 83,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A && git commit -q -F - <<'EOF'"
+    "args": "cm memory record --help 2>&1 | head -20"
   },
   "snapshot": null,
   "tree": "1dd8219c47adfbab0730772fabfca527f6e3bccb",
