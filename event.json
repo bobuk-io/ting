@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-17T12:57:03Z",
+  "seq": 3,
+  "time": "2026-12-17T12:58:02Z",
   "session": "reminder-01-run-569",
   "agent": "cm",
   "branch": "cm/reminder-01",
   "type": "tool",
-  "summary": "shell git merge --no-ff gh/pr-111 -m \"Merge PR #111 Add Reminder\" 2>&1 | tail -3; cat docs/micro-apps/gallery/add-remin…",
+  "summary": "shell python3 -I - <<'EOF'",
   "data": {
     "request": "reminder",
     "ticket": "reminder#01",
     "run": 569,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "git merge --no-ff gh/pr-111 -m \"Merge PR #111 Add Reminder\" 2>&1 | tail -3; cat docs/micro-apps/gallery/add-reminder.yaml; grep -n -B3 -A12 '\"add-reminder\"' doc…"
+    "args": "python3 -I - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "35724f98ad3ee2d71c01c7f6ca1f649443f6d3fd",
-  "changed": false
+  "tree": "52dda8196b6dc3f537b92b5882a6e76dda690693",
+  "changed": true
 }
