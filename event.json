@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 87,
-  "time": "2026-12-17T22:47:12Z",
+  "seq": 88,
+  "time": "2026-12-17T22:47:36Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
-  "type": "tool",
-  "summary": "shell cm memory record --slug fuzzy-score-noise --kind logic --title \"FuzzyMatcher score is noisy inside one contiguous…",
+  "type": "turn",
+  "summary": "Switch Window is in Ting, built only on public macOS APIs:",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 86,
-    "tool": "shell",
-    "args": "cm memory record --slug fuzzy-score-noise --kind logic --title \"FuzzyMatcher score is noisy inside one contiguous match kind\" --short \"Rank recency-ordered list…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nSwitch Window is in Ting, built only on public macOS APIs:\n- **A new panel** lists the open windows of every app. It opens from the Ting menu and the gear menu, from a \"Switch Window\" row in launcha, from an `\"open\": \"windows\"` binding, or from an optional `windowSwitch.hotkey`.\n- **launcha** now shows up to 5 matching windows below the apps and above files. The setting `launcha.windows` controls it and is on by default.\n- **Shared logic** for ordering and ranking is in `Sources/TingCore/WindowSwitch.swift`, so saved window layouts (#112) can reuse it.\n\nEverything is committed on `cm/tingwindows-01` as `b6ef834`. Nothing was pushed or released.\n\n## Result\nopen: Sources/TingCore/WindowSwitch.swift\nopen: Sources/Ting/Services/OpenWindowsSource.swift\nopen: Sources/Ting/WindowSwitch/WindowSwitchPanel.swift\nopen: Sources/Ting/WindowSwitch/WindowSwitchView.swift\nopen: docs/CONFIGURING.md\n\n## Criteria\n- **Met:** `swift test list` exits 0 and lists `WindowSwitchTests/` (15), `WindowSwitchServiceTests/` (10) and `LaunchaWindowsTests/` (5).\n- **Met:** `swift test --filter 'WindowSwitch'` passes: 15 Core tests and 10 service tests.\n- **Met:** `swift test --filter 'LaunchaModelTests|LaunchaWindows'` passes (24 tests).\n- **Met:** `swift test --filter 'EmojjaServiceTests|ConfigStoreTests|ConfigTests|BindingsTests|SettingsCatalogTests'` passes (17 XCTest and 53 swift-testing tests).\n- **Met:** README and `docs/CONFIGURING.md` contain the required texts, checked inside their sections (see Verified).\n- **Met:** `SettingsCatalog.search(\"switch window\")` returns an item on the `.windows` page (test `switchWindowSettingsSearch`).\n- **Not checked:** the «you check» line with real windows on several Spaces (see Hand checks).\n\n## Changes\n- **Core:**\n  - `OpenWindow` and the list order: apps front to back, then hidden apps, then minimized windows, then one \"<App> — on another Space\" row per app.\n  - The filter takes the better of the title and app-name matches. On the same kind of "
   },
   "snapshot": null,
   "tree": "1dd8219c47adfbab0730772fabfca527f6e3bccb",
