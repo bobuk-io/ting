@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-17T13:23:34Z",
+  "seq": 7,
+  "time": "2026-12-17T13:23:41Z",
   "session": "r249-02-run-573",
   "agent": "cm",
   "branch": "cm/r249-02",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; git add -A && git commit -qm \"Add Reminder: …",
+  "type": "turn",
+  "summary": "The Add Reminder entry in the gallery catalog now asks for Ting 0.7.29 instead of 0.7.28, because its yaml uses the top…",
   "data": {
     "request": "r249",
     "ticket": "r249#02",
     "run": 573,
     "role": "work",
     "turn": 1,
-    "call": 5,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; git add -A && git commit -qm \"Add Reminder: require Ting 0.7.29 for the top-level icon key"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nThe Add Reminder entry in the gallery catalog now asks for Ting 0.7.29 instead of 0.7.28, because its yaml uses the top-level `icon` key that 0.7.28 rejects. I added a test that fails on the old value and passes now. Committed as `bf5000b` on `cm/r249-02`.\n\n## Result\nopen: docs/micro-apps/gallery/catalog.json\nopen: Tests/TingServiceTests/MicroAppGalleryIconVersionTests.swift\n\n## Criteria\n- **Add Reminder's `minimumTingVersion` is \"0.7.29\": met.** See `catalog.json:73`. It now matches toggle-macos-theme.\n- **sha256 not changed: met.** The diff changes only line 73.\n- **Test: any listing whose yaml has a top-level `icon:` key needs at least 0.7.29: met.** The test also fails if no listing has the key, so it can't pass by checking nothing.\n- **The test fails on the old 0.7.28 value: met.** Before the fix it failed with: `add-reminder uses the top-level icon key; minimumTingVersion must be at least 0.7.29, not 0.7.28`.\n- **Narrow check `swift test --filter MicroAppGalleryTests`: met.** It runs the new test with the others.\n\n## Changes\n- `docs/micro-apps/gallery/catalog.json`: Add Reminder's `minimumTingVersion` changed from 0.7.28 to 0.7.29.\n- `Tests/TingServiceTests/MicroAppGalleryIconVersionTests.swift` (new): the test `testListingsWithTopLevelIconNeedTing0_7_29`. The Ticket asked for it in `MicroAppGalleryTests.swift`, but the CM note asks for a separate test file. So the new file extends the `MicroAppGalleryTests` class, and the `--filter MicroAppGalleryTests` check still runs it.\n\n## Verified\n- Before the fix, `swift test --filter MicroAppGalleryTests`: 9 tests, 1 failure (the new test on add-reminder).\n- After the fix, the same command: 9 tests, 0 failures.\n\n## Gaps\n- I didn't run the full test suite, only the narrow check the Ticket names.\n- The landing site needs no change: this is an internal catalog fix that the site doesn't mention.\n\n## Questions\nNone."
   },
   "snapshot": null,
   "tree": "084809933c4256e942863bdd9c33270920111ee7",
