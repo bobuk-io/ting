@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-17T13:10:48Z",
+  "seq": 6,
+  "time": "2026-12-17T13:10:49Z",
   "session": "r249-01-run-572",
   "agent": "cm",
   "branch": "cm/r249-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --skip-build --filter 'AddRemin…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln \"class ContributorsTests\\|struct…",
   "data": {
     "request": "r249",
     "ticket": "r249#01",
     "run": 572,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --skip-build --filter 'AddReminderTests|MicroAppGalleryTests|ContributorsTests…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln \"class ContributorsTests\\|struct ContributorsTests\\|ContributorsTests\" Tests Sc…"
   },
   "snapshot": null,
   "tree": "52dda8196b6dc3f537b92b5882a6e76dda690693",
