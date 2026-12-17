@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-17T23:01:06Z",
+  "seq": 6,
+  "time": "2026-12-17T23:01:11Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell set -e; D=$(mktemp -d /tmp/r9-nest.XXXX); cd $D; mkdir -p Sources/Lib Tests/LibTests",
+  "summary": "shell cm --help 2>&1 | head -60",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "set -e; D=$(mktemp -d /tmp/r9-nest.XXXX); cd $D; mkdir -p Sources/Lib Tests/LibTests"
+    "args": "cm --help 2>&1 | head -60"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
