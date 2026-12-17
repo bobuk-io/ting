@@ -1,0 +1,8 @@
+format = 1
+name = "cm/r249-02"
+author = "CM"
+created = "2026-12-17T13:22:29Z"
+base = "b526eb50b8c30541af67a28f47fe2574552502f4"
+status = "open"
+head = "b526eb50b8c30541af67a28f47fe2574552502f4"
+external_id = "r249#02"
