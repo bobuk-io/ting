@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 29,
-  "time": "2026-12-17T23:10:23Z",
+  "seq": 30,
+  "time": "2026-12-17T23:10:25Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A Sources/Ting/Services/OpenWindo…",
+  "summary": "shell cm memory record --help 2>&1 | head -25",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 2,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A Sources/Ting/Services/OpenWindowsSource.swift Tests/TingServiceTests/WindowSwi…"
+    "args": "cm memory record --help 2>&1 | head -25"
   },
   "snapshot": null,
   "tree": "c2f4855f2f29edfb10b382a056173ae75c72cf8d",
