@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "seq": 86,
-  "time": "2026-12-17T22:47:09Z",
+  "seq": 87,
+  "time": "2026-12-17T22:47:12Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
@@ -13,7 +13,7 @@
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 85,
+    "call": 86,
     "tool": "shell",
     "args": "cm memory record --slug fuzzy-score-noise --kind logic --title \"FuzzyMatcher score is noisy inside one contiguous match kind\" --short \"Rank recency-ordered list…"
   },
