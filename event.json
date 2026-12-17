@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 48,
-  "time": "2026-12-17T22:38:23Z",
+  "seq": 49,
+  "time": "2026-12-17T22:38:43Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Tests/TingServiceTests/Launch…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 47,
+    "call": 48,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Tests/TingServiceTests/LauncherMenuGearTests.swift; grep -rn \"Open Emojja\\|\\…"
   },
   "snapshot": null,
   "tree": "909797fe7798d80c274d1ceacad5f15d4d6480db",
-  "changed": true
+  "changed": false
 }
