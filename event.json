@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 72,
-  "time": "2026-12-17T22:43:57Z",
+  "seq": 73,
+  "time": "2026-12-17T22:45:42Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/tingws-full.log 2>&1; ec…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 71,
+    "call": 72,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/tingws-full.log 2>&1; echo exit $?; grep -E \"warning: \" /tmp/tingws-ful…"
   },
   "snapshot": null,
   "tree": "6897bf751908e419afa1435536c0d8f0a669e361",
-  "changed": true
+  "changed": false
 }
