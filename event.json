@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 52,
-  "time": "2026-12-17T22:39:26Z",
+  "seq": 53,
+  "time": "2026-12-17T22:39:49Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "edit Sources/Ting/WindowSwitch/WindowSwitchPanel.swift",
+  "summary": "edit Sources/Ting/WindowSwitch/WindowSwitchView.swift",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 51,
+    "call": 52,
     "tool": "edit",
-    "args": "Sources/Ting/WindowSwitch/WindowSwitchPanel.swift"
+    "args": "Sources/Ting/WindowSwitch/WindowSwitchView.swift"
   },
   "snapshot": null,
-  "tree": "b825cbb7c971ab96a6e377ac170c006a76910a7c",
+  "tree": "ae2b92ba06e95b4ee6cadf98cd359c4817e7963f",
   "changed": true
 }
