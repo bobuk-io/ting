@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-17T23:35:17Z",
+  "seq": 34,
+  "time": "2026-12-17T23:35:22Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 40,80p Sources/TingCore/Launcha.swi…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/            case .group, .mic…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 32,
+    "call": 33,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 40,80p Sources/TingCore/Launcha.swift"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/            case .group, .micro, .open, .window, .unsupported: continue/    …"
   },
   "snapshot": null,
-  "tree": "50a5cecbf8dfed35f95fd2a77de5213208531dfb",
-  "changed": false
+  "tree": "20d66405004594daf08356981ca3237445a3cbf0",
+  "changed": true
 }
