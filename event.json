@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-17T23:22:20Z",
+  "seq": 14,
+  "time": "2026-12-17T23:22:32Z",
   "session": "tingwindows-02-run-583",
   "agent": "cm",
   "branch": "cm/tingwindows-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; swift test --skip-build --filter \"WindowSwit…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; cp Sources/Ting/WindowSwitch/WindowSwitchPan…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#02",
     "run": 583,
     "role": "work",
     "turn": 1,
-    "call": 12,
+    "call": 13,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; swift test --skip-build --filter \"WindowSwitchServiceTests|LaunchaWindowsTests\" 2>&1 | tail…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; cp Sources/Ting/WindowSwitch/WindowSwitchPanel.swift /tmp/wsp.bak; cp Sources/Ting/Launcha/…"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
