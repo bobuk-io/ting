@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-17T22:35:05Z",
+  "seq": 34,
+  "time": "2026-12-17T22:35:06Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "edit Tests/TingCoreTests/WindowSwitchTests.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func encode\\|leftHalf\" Sou…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 32,
-    "tool": "edit",
-    "args": "Tests/TingCoreTests/WindowSwitchTests.swift"
+    "call": 33,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func encode\\|leftHalf\" Sources/TingCore/Config.swift Sources/TingCore/Win…"
   },
   "snapshot": null,
   "tree": "7d8f819505022939d1a4f320d6ce151fa6d5adce",
-  "changed": true
+  "changed": false
 }
