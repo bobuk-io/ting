@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 20,
-  "time": "2026-12-17T23:04:27Z",
+  "seq": 21,
+  "time": "2026-12-17T23:07:12Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
-  "type": "turn",
-  "summary": "The branch's code was fine. The Merge train failed it because of the Ticket's first check line, and that line can never…",
+  "type": "prompt",
+  "summary": "A fresh reviewer read your diff and Report and found these problems:",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
-    "turn": 1,
+    "turn": 2,
     "call": 0,
     "tool": null,
-    "reply": "## Done\nThe branch's code was fine. The Merge train failed it because of the Ticket's first check line, and that line can never pass.\n\n- It searches the `swift test list` output for `WindowSwitchTests\\.` (the class name followed by a dot). But `swift test list` puts a `/` after the class name (`TingCoreTests.WindowSwitchTests/name()`), and nested swift-testing suites use `/` too. I tested that in a scratch package, so no real test name can match.\n- The base is already in the branch (`main` = `48c2932` is an ancestor of `HEAD` = `2f830e5`). Nothing new from `main` breaks it.\n- I tried to fix the line with `cm ticket edit 610 --check …`, but Workers can't edit the Board (\"a Worker does not change the Board\"), so the Ticket is unchanged.\n- I asked with `cm ask` (question 11). The Analyst agreed and said to leave the code and tests alone and edit nothing on the Board. They will put the corrected line on the Board and send the Ticket to the Merge train again. No new commit and no push.\n\n## Result\nopen: Tests/TingCoreTests/WindowSwitchTests.swift\nopen: Tests/TingServiceTests/WindowSwitchServiceTests.swift\nopen: Tests/TingServiceTests/LaunchaWindowsTests.swift\n\n## Criteria\n- **Met:** `swift test list` exits 0 and lists `TingCoreTests.WindowSwitchTests/` (15 tests), `TingServiceTests.WindowSwitchServiceTests/` (13) and `TingServiceTests.LaunchaWindowsTests/` (5). The Ticket's current grep for `Name\\.` still fails (exit 1), because of the line itself.\n- **Met:** `swift test --filter 'WindowSwitch'` exits 0 (13 XCTest and 15 swift-testing tests pass).\n- **Met:** `swift test --filter 'LaunchaModelTests|LaunchaWindows'` exits 0 (24 tests pass).\n- **Met:** `swift test --filter 'EmojjaServiceTests|ConfigStoreTests|ConfigTests|BindingsTests|SettingsCatalogTests'` exits 0 (17 XCTest and 53 swift-testing tests pass).\n- **Met:** the README and the `docs/CONFIGURING.md` check lines both exit 0.\n- **Met:** `SettingsCatalog.search(\"switch window\")` finds an item on the `.windows` page ("
+    "prompt": "A fresh reviewer read your diff and Report and found these problems:\n\n1. [medium] (criterion 1) Ticket #610 (test-discovery check): The stored batch test-discovery check fails on the branch's real `swift test list` output because suite/class names are followed by `/` rather than `.`. Using `;` also discards the exit status of `swift test list` and proceeds to name matching even if it fails. The corrected command was verified separately but not applied to the ticket.\n2. [medium] (criterion 2) Sources/Ting/Services/OpenWindowsSource.swift (AXWindowReader.windows): Closing the list while an app is answering a role, subrole, or size request in `isSwitchable` can still cause Ting to start reading `kAXTitleAttribute` after the list closes. Cancellation is checked before inspecting the window, but not after those blocking calls and before requesting the title; dropping the result afterward does not prevent the read and violates the README promise to read titles only while the list is open.\n3. [medium] (criterion 6) Sources/Ting/Services/OpenWindowsSource.swift (WindowListReader.owners): The 40-point minimum applies to `.optionAll` as well as on-screen ordering, so an app whose only layer-0 window on another Space is shorter than 40 points (such as a collapsed Stickies note) is omitted instead of getting an \"on another Space\" row.\n\nFix each one and run what proves the fix. When a finding is wrong, change nothing for it and write one line under `## Gaps`: `disagree: <number> — <proof: a command and its output, or a quote of the criterion>`. End with one full Report again, with every heading."
   },
   "snapshot": null,
-  "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
   "changed": false
 }
