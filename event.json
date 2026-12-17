@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 92,
-  "time": "2026-12-17T22:51:54Z",
+  "seq": 93,
+  "time": "2026-12-17T22:52:19Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"func testRowsComeBeforeAHungApp\" …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 2,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"func testRowsComeBeforeAHungApp\" -A45 Tests/TingServiceTests/WindowSwitchService…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "b4702fddf61f4c196a086cd4232972f9d41859d4",
-  "changed": false
+  "tree": "4179d825bba0061d918b46adaf236b70579e2031",
+  "changed": true
 }
