@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 10,
-  "time": "2026-12-17T23:21:27Z",
+  "seq": 11,
+  "time": "2026-12-17T23:21:40Z",
   "session": "tingwindows-02-run-583",
   "agent": "cm",
   "branch": "cm/tingwindows-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -n 48,52p Sources/TingCore/WindowSwitch.…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; python3 - <<'EOF'",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#02",
     "run": 583,
     "role": "work",
     "turn": 1,
-    "call": 9,
+    "call": 10,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -n 48,52p Sources/TingCore/WindowSwitch.swift; python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "9b72ee84747c50dd6e7f141829626d3eb49bb7da",
+  "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
   "changed": true
 }
