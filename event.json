@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 61,
-  "time": "2026-12-17T22:40:55Z",
+  "seq": 62,
+  "time": "2026-12-17T22:41:08Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 210,262p Tests/TingServiceTests/Lau…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Tests/TingServiceTests/Emojja…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 60,
+    "call": 61,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 210,262p Tests/TingServiceTests/LaunchaModelTests.swift; grep -n \"extension Launch…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Tests/TingServiceTests/EmojjaServiceTests.swift; sed -n 240,300p Tests/TingS…"
   },
   "snapshot": null,
   "tree": "5165683accc89286631797fc5449b233aa094fed",
