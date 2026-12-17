@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-17T22:32:19Z",
+  "seq": 12,
+  "time": "2026-12-17T22:32:24Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 80,110p Sources/Ting/Settings/Micro…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rl \"class BobukPanel\" Vendor/BobukKi…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 80,110p Sources/Ting/Settings/MicroAppGalleryView.swift; sed -n 145,200p Sources/T…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rl \"class BobukPanel\" Vendor/BobukKit/Sources | xargs sed -n 1,200p"
   },
   "snapshot": null,
   "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
