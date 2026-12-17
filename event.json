@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 70,
-  "time": "2026-12-17T22:43:34Z",
+  "seq": 71,
+  "time": "2026-12-17T22:43:44Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/    var check: () -> Bool { {…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 69,
+    "call": 70,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/    var check: () -> Bool { { \\[unowned self\\] in self.trusted } }/    var c…"
   },
   "snapshot": null,
-  "tree": "5f5728654f0197f229d6cf2631a1309cf5a083bf",
+  "tree": "4fa6272c49eddaae6c1720657014749aba13f68d",
   "changed": true
 }
