@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 31,
-  "time": "2026-12-17T22:34:27Z",
+  "seq": 32,
+  "time": "2026-12-17T22:34:31Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,30p Tests/TingCoreTests/EmojjaTes…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 30,
+    "call": 31,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,30p Tests/TingCoreTests/EmojjaTests.swift; sed -n 1,40p Tests/TingCoreTests/Sett…"
   },
   "snapshot": null,
   "tree": "6f1f1c61726b2502aacddab9c0ed9840a82a27d5",
-  "changed": true
+  "changed": false
 }
