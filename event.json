@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 48,
-  "time": "2026-12-17T23:41:14Z",
+  "seq": 49,
+  "time": "2026-12-17T23:41:15Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"isPaused\\|register:\\|HotkeyServic…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 84,140p Tests/TingServiceTests/Wind…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 47,
+    "call": 48,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"isPaused\\|register:\\|HotkeyService(\" Tests/TingServiceTests/WindowManagerTests.s…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 84,140p Tests/TingServiceTests/WindowManagerTests.swift; grep -rn \"isPaused = true…"
   },
   "snapshot": null,
   "tree": "b9a4a7605048e56502191066b05dc15b231477bc",
