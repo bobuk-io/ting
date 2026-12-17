@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 70,
-  "time": "2026-12-17T23:44:43Z",
+  "seq": 71,
+  "time": "2026-12-17T23:47:49Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
-  "type": "turn",
-  "summary": "I added saved window layouts to Ting in branch `cm/layouts-01` (commit `cbb738f`). This covers the config format, the `…",
+  "type": "prompt",
+  "summary": "A fresh reviewer read your diff and Report and found these problems:",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
-    "turn": 2,
+    "turn": 3,
     "call": 0,
     "tool": null,
-    "reply": "## Done\nI added saved window layouts to Ting in branch `cm/layouts-01` (commit `cbb738f`). This covers the config format, the `layout` binding action, the Settings › Windows › Layouts section, capture, restore, layout hotkeys, the settings-search keywords and the docs. The new tests pass. **The full `swift test` was still running when I wrote this, so its result is not known yet.** It had shown no failures so far.\n\n## Result\n- open: Sources/TingCore/WindowLayout.swift\n- open: Sources/Ting/Services/WindowLayoutService.swift\n- open: Sources/Ting/Settings/WindowSettings.swift\n- open: Tests/TingCoreTests/WindowLayoutTests.swift\n- open: Tests/TingServiceTests/WindowLayoutServiceTests.swift\n- open: docs/CONFIGURING.md\n\n## Criteria\n- **`swift test --filter WindowLayout` passes:** met. 22 TingCore tests and 8 service tests pass.\n- **TingCore tests in `WindowLayoutTests.swift`:** met.\n  - Fractions ↔ frame both ways, including a visible area with an offset origin and fractions outside 0…1.\n  - Matching: exact title, repeated titles, empty title, the index fallback for 3 Chrome windows, and fewer live windows than saved.\n  - Display choice: UUID, then name + size, then main.\n  - The largest-overlap display rule.\n  - Config: round-trip, an old config without layouts, a duplicate name → ConfigIssue, a binding to an unknown layout → ConfigIssue, and the `layout` binding shape (changed as the plan check note asked).\n  - Hotkey conflicts with window commands, launchers and every other editor, plus the precedence in a hand-written config.\n  - Extra: a test that decodes the JSON examples in the docs and compares their keys with what the code writes.\n- **Service tests on fakes only:** met.\n  - An app that is not running is launched and its windows are placed when they appear.\n  - The wait stops at 10 s (injected clock).\n  - An app that is not installed plus a missing window give one toast that names both (and a hung app is named too).\n  - Without Accessibility, the hint is shown (`ac"
+    "prompt": "A fresh reviewer read your diff and Report and found these problems:\n\n1. [high] (criterion 4) Worker Report (Criteria / Verified): None of the required existing suites (WindowGeometryTests, WindowManagementConfigTests, ConfigCodecTests, ConfigValidatorTests, SettingsCatalogTests, WindowManagerTests) were verified to pass; the Report says they are not checked yet because the full test run was still running.\n2. [high] (criterion 5) Worker Report (Criteria / Verified), Sources/Ting/Settings/WindowSettings.swift: The full `swift test` run had not completed when the Report was written, and `swift build --build-tests` was not re-run after the final edit to `Sources/Ting/Settings/WindowSettings.swift`, so neither passing tests nor zero new warnings are verified for the final diff.\n3. [medium] Sources/Ting/Services/WindowLayoutService.swift:206-213 (WindowLayoutService.place): `state.usedLive.insert(window.id)` is executed before `await system.place(...)` succeeds. If a newly launched app exposes a window before it accepts position/size changes and `system.place` returns false, `window.id` is permanently skipped on subsequent polls while `restore` keeps polling until the 10 s deadline, so the window is never retried and restore reports a missing window.\n\nFix each one and run what proves the fix. When a finding is wrong, change nothing for it and write one line under `## Gaps`: `disagree: <number> — <proof: a command and its output, or a quote of the criterion>`. End with one full Report again, with every heading."
   },
   "snapshot": null,
-  "tree": "fd1e7d06c153cd4c449b725fd8db259c1382fcf2",
   "changed": false
 }
