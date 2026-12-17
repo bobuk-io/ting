@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 10,
-  "time": "2026-12-17T23:30:25Z",
+  "seq": 11,
+  "time": "2026-12-17T23:30:27Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"case .window\\|\\.window(let\\|case…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn -E \"case \\.window|\\.window\\(let|c…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 9,
+    "call": 10,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"case .window\\|\\.window(let\\|case .unsupported\\|windowManagement.shortcuts\\|Wind…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn -E \"case \\.window|\\.window\\(let|case \\.unsupported|windowManagement\\.shortcuts|W…"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
