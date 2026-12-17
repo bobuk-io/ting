@@ -3,9 +3,11 @@ name = "cm/r249-01"
 author = "CM"
 created = "2026-12-17T13:09:53Z"
 base = "56825e17c3c3367037bdfe6af7537313de9b6efa"
-status = "open"
+status = "merged"
 head = "56825e17c3c3367037bdfe6af7537313de9b6efa"
 ready_head = "37166a40ffe0efc22646ac2332fe51e86e01e8bf"
+merged_as = "b526eb50b8c30541af67a28f47fe2574552502f4"
+merged_by = "CM"
 external_id = "r249#01"
 
 [[revisions]]
