@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 78,
-  "time": "2026-12-17T23:51:56Z",
+  "seq": 79,
+  "time": "2026-12-17T23:51:59Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/\\\\\"micro\\\\\", \\\\\"open\\\\\" or \\\\…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for s in WindowGeometryTests WindowManagem…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 3,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/\\\\\"micro\\\\\", \\\\\"open\\\\\" or \\\\\"window\\\\\"\\.\")) {/\\\\\"micro\\\\\", \\\\\"open\\\\\", \\\\\"w…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for s in WindowGeometryTests WindowManagementConfigTests ConfigCodecTests ConfigValidator…"
   },
   "snapshot": null,
   "tree": "e468bf0f2cfb2a813265eebcea3b33189a83ba55",
-  "changed": true
+  "changed": false
 }
