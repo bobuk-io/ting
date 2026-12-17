@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 80,
-  "time": "2026-12-17T23:52:01Z",
+  "seq": 81,
+  "time": "2026-12-17T23:52:20Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
-  "type": "tool",
-  "summary": "shell grep -E \"Suite (WindowGeometryTests|WindowManagementConfigTests|ConfigCodecTests|ConfigValidatorTests|SettingsCat…",
+  "type": "turn",
+  "summary": "All three review findings are fixed, and the full `swift test` now finishes and passes. Saved window layouts are in bra…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 3,
-    "call": 9,
-    "tool": "shell",
-    "args": "grep -E \"Suite (WindowGeometryTests|WindowManagementConfigTests|ConfigCodecTests|ConfigValidatorTests|SettingsCatalogTests)\" /tmp/ting-layouts-fulltest3.log | g…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nAll three review findings are fixed, and the full `swift test` now finishes and passes. Saved window layouts are in branch `cm/layouts-01`, commits `cbb738f` (the feature) and `3aa4404` (the fixes below).\n\nThe full run turned up one failure in an existing test: `MicroAppBindingConfigTests.refusalNamesMicro` checks the exact decode error text. That text now also names `\"layout\"`, so I updated the expected string.\n\n## Result\n- open: Sources/TingCore/WindowLayout.swift\n- open: Sources/Ting/Services/WindowLayoutService.swift\n- open: Sources/Ting/Settings/WindowSettings.swift\n- open: Tests/TingCoreTests/WindowLayoutTests.swift\n- open: Tests/TingServiceTests/WindowLayoutServiceTests.swift\n- open: docs/CONFIGURING.md\n\n## Criteria\n- **`swift test --filter WindowLayout` passes:** met. 22 TingCore tests and 9 service tests pass.\n- **TingCore tests in `WindowLayoutTests.swift`:** met.\n  - Fractions ↔ frame both ways, including a visible area with an offset origin and fractions outside 0…1.\n  - Matching: exact title, repeated titles, empty title, the index fallback for 3 Chrome windows, and fewer live windows than saved.\n  - Display choice: UUID, then name and size, then the main display.\n  - The largest-overlap rule.\n  - Config: round-trip, an old config without layouts, a duplicate name → ConfigIssue, a binding to an unknown layout → ConfigIssue, and the `layout` binding's JSON shape.\n  - Hotkey conflicts with window commands, launchers and the other editors, and the precedence in a hand-written config.\n  - Extra: a test checks that the JSON examples in the docs use the same keys as the code.\n- **Service tests on fakes only:** met.\n  - An app that is not running is launched, and its windows are placed when they appear.\n  - The wait stops at its limit (injected clock).\n  - An app that is not installed plus a missing window give one toast that names both.\n  - Without Accessibility, the hint is shown.\n  - Renaming a layout rewrites its bindings.\n  - Extra: an unplugged d"
   },
   "snapshot": null,
   "tree": "e468bf0f2cfb2a813265eebcea3b33189a83ba55",
