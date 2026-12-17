@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 77,
-  "time": "2026-12-17T23:50:08Z",
+  "seq": 78,
+  "time": "2026-12-17T23:51:56Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 40,50p Tests/TingCoreTests/MicroApp…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/\\\\\"micro\\\\\", \\\\\"open\\\\\" or \\\\…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 3,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 40,50p Tests/TingCoreTests/MicroAppFlowTests.swift"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/\\\\\"micro\\\\\", \\\\\"open\\\\\" or \\\\\"window\\\\\"\\.\")) {/\\\\\"micro\\\\\", \\\\\"open\\\\\", \\\\\"w…"
   },
   "snapshot": null,
-  "tree": "f8c5c2e935582b6d290e36083b82f4257b2cc309",
-  "changed": false
+  "tree": "e468bf0f2cfb2a813265eebcea3b33189a83ba55",
+  "changed": true
 }
