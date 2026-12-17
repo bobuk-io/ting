@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 12,
-  "time": "2026-12-17T23:30:28Z",
+  "seq": 13,
+  "time": "2026-12-17T23:30:29Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Services/HotkeyService.sw…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 80,124p Sources/TingCore/Quicklink.…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 11,
+    "call": 12,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Services/HotkeyService.swift && cat Sources/TingCore/AppShortcut.swift |…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 80,124p Sources/TingCore/Quicklink.swift; sed -n 15,45p Sources/TingCore/MicroShor…"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
