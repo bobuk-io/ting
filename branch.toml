@@ -3,9 +3,11 @@ name = "cm/ting0736-01"
 author = "CM"
 created = "2026-12-17T17:54:03Z"
 base = "37bc780b6724264e6a417be6a50e65a4eef13233"
-status = "open"
+status = "merged"
 head = "37bc780b6724264e6a417be6a50e65a4eef13233"
 ready_head = "2dd764a535af9349c9e0b975506c29e14b16148c"
+merged_as = "48c2932e7cb0b939e682aafe7e06de6bc13f0862"
+merged_by = "CM"
 external_id = "ting0736#01"
 
 [[revisions]]
