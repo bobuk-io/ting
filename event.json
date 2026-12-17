@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-17T17:54:06Z",
+  "seq": 3,
+  "time": "2026-12-17T17:54:48Z",
   "session": "ting0736-01-run-574",
   "agent": "cm",
   "branch": "cm/ting0736-01",
   "type": "tool",
-  "summary": "shell cat version.env; cat Sources/TingCore/TingVersion.swift; cat docs/releases/v0.7.35.md; cat Vendor/BobukKit/VERSIO…",
+  "summary": "shell sed -i 's/0.7.35/0.7.36/;s/BUILD_NUMBER=50/BUILD_NUMBER=51/' version.env",
   "data": {
     "request": "ting0736",
     "ticket": "ting0736#01",
     "run": 574,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cat version.env; cat Sources/TingCore/TingVersion.swift; cat docs/releases/v0.7.35.md; cat Vendor/BobukKit/VERSION; git log --oneline v0.7.35..main"
+    "args": "sed -i 's/0.7.35/0.7.36/;s/BUILD_NUMBER=50/BUILD_NUMBER=51/' version.env"
   },
   "snapshot": null,
-  "tree": "084809933c4256e942863bdd9c33270920111ee7",
-  "changed": false
+  "tree": "cb03a3b96c30ce58f2b3b70dcf30bedb9a7d0dab",
+  "changed": true
 }
