@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-17T12:58:12Z",
+  "seq": 7,
+  "time": "2026-12-17T13:01:15Z",
   "session": "reminder-01-run-569",
   "agent": "cm",
   "branch": "cm/reminder-01",
-  "type": "turn",
-  "summary": "I merged PR #111 with `git merge --no-ff gh/pr-111` and made the follow-ups in one commit on top (`491aa97`). The autho…",
+  "type": "prompt",
+  "summary": "A fresh reviewer read your diff and Report and found these problems:",
   "data": {
     "request": "reminder",
     "ticket": "reminder#01",
     "run": 569,
     "role": "work",
-    "turn": 1,
+    "turn": 2,
     "call": 0,
     "tool": null,
-    "reply": "## Done\nI merged PR #111 with `git merge --no-ff gh/pr-111` and made the follow-ups in one commit on top (`491aa97`). The author's commits are unchanged.\n\n## Result\nopen: none\n\n## Criteria\n- **PR head is an ancestor of the branch:** met. `git merge-base --is-ancestor gh/pr-111 HEAD` succeeded.\n- **AddReminderTests pass, including the new trim test:** met. 4 tests, 0 failures.\n- **MicroAppGalleryTests pass:** met. 8 tests, 0 failures, with the new sha256.\n- **ContributorsTests and AboutCreditsTests pass:** met for ContributorsTests, which passed. For AboutCreditsTests I only saw the filtered run end with no failures, so it is not confirmed.\n- **Requirements contain \"macOS osascript\" and not \"No additional tools\":** met. The text now reads \"macOS osascript, Apple Reminders with a default list, and Automation permission for Ting to control Reminders.\"\n- **CONTRIBUTORS.md has no \"- @Disconnecter\" line, and his row names #111:** met.\n- **`swift build` passes:** met.\n\n## Changes\n- **`add-reminder.yaml`:** the command step trims leading and trailing space, tab and newline from `$TING_TITLE` with parameter expansion only. It passes the result as `osascript - \"$title\"`. The review text step and the -1743 and -1728 hints are unchanged.\n- **`catalog.json`:** new `requirements` text, and the `sha256` recomputed from the new YAML (`1cbc1578…cf0`).\n- **`AddReminderTests.swift`:** one new test. It checks that `\"  \\tDemo title \\n\"` reaches the stub osascript as `Demo title`, and that `\" a  b \"` arrives as `a  b`.\n- **`CONTRIBUTORS.md`:** removed the trailing `- @Disconnecter` line and added \"Add Reminder in the Micro-app Gallery (#111)\" to his table row.\n- **`Contributors.swift`:** added \"Add Reminder\" to his contributions.\n- **Untouched:** `Scripts/Info.extra.plist` stays as the PR left it, and there is no version bump, release or landing change.\n\n## Verified\n- `swift build` completed successfully.\n- `swift test --filter 'AddReminderTests|MicroAppGalleryTests|ContributorsTests|Abo"
+    "prompt": "A fresh reviewer read your diff and Report and found these problems:\n\n1. [medium] (criterion 4) Worker's Report (Criteria / Verified): Criterion 4 ('ContributorsTests and AboutCreditsTests pass', verifying item 6's Contributors.swift change) is not confirmed for AboutCreditsTests. The Worker only observed the combined regex-filtered run (`swift test --filter 'AddReminderTests|MicroAppGalleryTests|ContributorsTests|AboutCreditsTests'`) end with no failures and explicitly noted they did not inspect AboutCreditsTests on its own; a combined alternation filter still exits 0 if AboutCreditsTests matched zero tests or did not run.\n\nFix each one and run what proves the fix. When a finding is wrong, change nothing for it and write one line under `## Gaps`: `disagree: <number> — <proof: a command and its output, or a quote of the criterion>`. End with one full Report again, with every heading."
   },
   "snapshot": null,
-  "tree": "52dda8196b6dc3f537b92b5882a6e76dda690693",
   "changed": false
 }
