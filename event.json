@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
+  "seq": 6,
   "time": "2026-12-17T23:30:19Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Services/OpenWindowsSourc…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,400p Sources/TingCore/Config.swift",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Services/OpenWindowsSource.swift && cat Sources/TingCore/HotkeyAssignmen…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,400p Sources/TingCore/Config.swift"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
