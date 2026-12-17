@@ -5,4 +5,12 @@ created = "2026-12-17T23:20:22Z"
 base = "f7b08186258865b7b7a10dc9a2a93ab80271910d"
 status = "open"
 head = "f7b08186258865b7b7a10dc9a2a93ab80271910d"
+ready_head = "4ab7ee3a9abf478d062547a785a332aaa711e923"
 external_id = "tingwindows#02"
+
+[[revisions]]
+n = 1
+head = "4ab7ee3a9abf478d062547a785a332aaa711e923"
+base = "f7b08186258865b7b7a10dc9a2a93ab80271910d"
+time = "2026-12-17T23:27:56Z"
+desc = "7896a82c49bda303"
