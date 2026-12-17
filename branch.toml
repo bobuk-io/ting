@@ -3,9 +3,11 @@ name = "cm/tingwindows-01"
 author = "CM"
 created = "2026-12-17T22:31:54Z"
 base = "48c2932e7cb0b939e682aafe7e06de6bc13f0862"
-status = "open"
+status = "merged"
 head = "48c2932e7cb0b939e682aafe7e06de6bc13f0862"
 ready_head = "84d252c9080d03358cfb823427c937a6ff268a8a"
+merged_as = "f7b08186258865b7b7a10dc9a2a93ab80271910d"
+merged_by = "CM"
 external_id = "tingwindows#01"
 
 [[revisions]]
