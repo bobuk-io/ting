@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 85,
-  "time": "2026-12-17T22:47:06Z",
+  "seq": 86,
+  "time": "2026-12-17T22:47:09Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm memory record --slug fuzzy-score-noise --kind logic --area ting --title \"FuzzyMatcher score is noisy inside on…",
+  "summary": "shell cm memory record --slug fuzzy-score-noise --kind logic --title \"FuzzyMatcher score is noisy inside one contiguous…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 84,
+    "call": 85,
     "tool": "shell",
-    "args": "cm memory record --slug fuzzy-score-noise --kind logic --area ting --title \"FuzzyMatcher score is noisy inside one contiguous match kind\" --short \"Rank recency-…"
+    "args": "cm memory record --slug fuzzy-score-noise --kind logic --title \"FuzzyMatcher score is noisy inside one contiguous match kind\" --short \"Rank recency-ordered list…"
   },
   "snapshot": null,
   "tree": "1dd8219c47adfbab0730772fabfca527f6e3bccb",
