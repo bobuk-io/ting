@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 66,
+  "seq": 67,
   "time": "2026-12-17T23:44:12Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
-  "type": "turn",
-  "summary": "The full `swift test` is running in the background; I'll pick up when it finishes.",
+  "type": "prompt",
+  "summary": "Your last message is not a Report. End now with one message that has the headings `## Done`, `## Result`, `## Criteria`…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
-    "turn": 1,
+    "turn": 2,
     "call": 0,
     "tool": null,
-    "reply": "The full `swift test` is running in the background; I'll pick up when it finishes."
+    "prompt": "Your last message is not a Report. End now with one message that has the headings `## Done`, `## Result`, `## Criteria`, `## Changes`, `## Verified`, `## Gaps` and `## Questions`."
   },
   "snapshot": null,
-  "tree": "fd1e7d06c153cd4c449b725fd8db259c1382fcf2",
   "changed": false
 }
