@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 18,
-  "time": "2026-12-17T23:01:49Z",
+  "seq": 19,
+  "time": "2026-12-17T23:04:08Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm ticket edit 610 --check \"swift test --filter 'WindowSwitch'\" --json 2>&1 | head -5; cm ticket edit 610 --note …",
+  "summary": "shell cm ask \"Ticket 610 (tingwindows#01) was returned by the Merge train because of its first check line: it greps 'Wi…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 17,
+    "call": 18,
     "tool": "shell",
-    "args": "cm ticket edit 610 --check \"swift test --filter 'WindowSwitch'\" --json 2>&1 | head -5; cm ticket edit 610 --note x 2>&1 | head -5"
+    "args": "cm ask \"Ticket 610 (tingwindows#01) was returned by the Merge train because of its first check line: it greps 'WindowSwitchTests\\.' etc. But 'swift test list' p…"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
