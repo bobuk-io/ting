@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 3,
-  "time": "2026-12-17T23:20:34Z",
+  "seq": 4,
+  "time": "2026-12-17T23:20:44Z",
   "session": "tingwindows-02-run-583",
   "agent": "cm",
   "branch": "cm/tingwindows-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; grep -rn \"switchTo\\|forget()\" Sources Tests …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -n 1,120p Tests/TingServiceTests/WindowS…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#02",
     "run": 583,
     "role": "work",
     "turn": 1,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; grep -rn \"switchTo\\|forget()\" Sources Tests | grep -v \"^Vendor\"; sed -n 530,575p Sources/Ti…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -n 1,120p Tests/TingServiceTests/WindowSwitchServiceTests.swift; grep -n \"func test\\|Sy…"
   },
   "snapshot": null,
   "tree": "c2f4855f2f29edfb10b382a056173ae75c72cf8d",
