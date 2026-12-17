@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 52,
-  "time": "2026-12-17T23:42:20Z",
+  "seq": 53,
+  "time": "2026-12-17T23:42:29Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"func insert\\b\\|static func insert…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter WindowLayoutServiceTes…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 51,
+    "call": 52,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"func insert\\b\\|static func insert\" -A6 Sources/TingCore/Bindings.swift | head -2…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter WindowLayoutServiceTests 2>&1 | grep -E \"error:|warning:|failed|passe…"
   },
   "snapshot": null,
   "tree": "bd6db6e5580ed7f4cbbc8760ab5bcdc44caf6ec4",
