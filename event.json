@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 97,
-  "time": "2026-12-17T22:55:00Z",
+  "seq": 98,
+  "time": "2026-12-17T22:55:21Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test list > /tmp/tingws-list.txt 2>&…",
+  "type": "turn",
+  "summary": "Both review findings were real, and both are fixed in `Sources/Ting/Services/OpenWindowsSource.swift`:",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 2,
-    "call": 8,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test list > /tmp/tingws-list.txt 2>&1; echo \"list exit $?\"; for n in WindowSwitchTe…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nBoth review findings were real, and both are fixed in `Sources/Ting/Services/OpenWindowsSource.swift`:\n\n1. **Readers kept reading after the list closed.** Closing the list or reaching the deadline now sets a shared stop flag. The reader checks it before every window, so it stops before reading another title. If the list closes while the macOS window list is still being read, no app is read at all, and answers that arrive late are dropped.\n2. **Blocked apps could stall everything.** The Accessibility reads, the macOS window-list read and the 2-second deadline now run on a GCD queue of their own, not on Swift's shared thread pool. A blocked call holds only its own thread, so responsive apps still show up as they answer and the deadline fires on time.\n\nThis is commit `2f830e5` on `cm/tingwindows-01`, on top of `b6ef834`. Nothing was pushed or released.\n\n## Result\nopen: Sources/Ting/Services/OpenWindowsSource.swift\nopen: Tests/TingServiceTests/WindowSwitchServiceTests.swift\nopen: Sources/TingCore/WindowSwitch.swift\nopen: Sources/Ting/WindowSwitch/WindowSwitchPanel.swift\nopen: docs/CONFIGURING.md\n\n## Criteria\n- **Met:** `swift test list` exits 0 and lists `WindowSwitchTests/` (15), `WindowSwitchServiceTests/` (13) and `LaunchaWindowsTests/` (5).\n- **Met:** `swift test --filter 'WindowSwitch'` passes: 15 Core tests and 13 service tests.\n- **Met:** `swift test --filter 'LaunchaModelTests|LaunchaWindows'` passes (24 tests).\n- **Met:** `swift test --filter 'EmojjaServiceTests|ConfigStoreTests|ConfigTests|BindingsTests|SettingsCatalogTests'` passes (17 XCTest and 53 swift-testing tests).\n- **Met:** README and `docs/CONFIGURING.md` contain the required texts, checked inside their sections (unchanged since the first Report).\n- **Met:** `SettingsCatalog.search(\"switch window\")` returns an item on the `.windows` page (`switchWindowSettingsSearch`).\n- **Met (review finding 1):** after close or deadline no reader starts and running readers are told to stop, shown by `testCl"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
