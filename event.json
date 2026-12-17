@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 64,
-  "time": "2026-12-17T23:44:06Z",
+  "seq": 65,
+  "time": "2026-12-17T23:44:08Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cm memory record --slug ting-window-layout-hotkey-ids --kind decision --title \"Ting layout hotkeys: ids and prece…",
+  "summary": "shell sleep 1; tail -5 /tmp/ting-layouts-fulltest.log",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 63,
+    "call": 64,
     "tool": "shell",
-    "args": "cm memory record --slug ting-window-layout-hotkey-ids --kind decision --title \"Ting layout hotkeys: ids and precedence\" --short \"Layout hotkey ids live at 0x700…"
+    "args": "sleep 1; tail -5 /tmp/ting-layouts-fulltest.log"
   },
   "snapshot": null,
   "tree": "fd1e7d06c153cd4c449b725fd8db259c1382fcf2",
