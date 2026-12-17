@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 34,
-  "time": "2026-12-17T23:35:22Z",
+  "seq": 35,
+  "time": "2026-12-17T23:35:29Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/            case .group, .mic…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 33,
+    "call": 34,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/            case .group, .micro, .open, .window, .unsupported: continue/    …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "20d66405004594daf08356981ca3237445a3cbf0",
+  "tree": "d1a613e62c086500431e2c42c69b7e00550f5f15",
   "changed": true
 }
