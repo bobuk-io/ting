@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 14,
-  "time": "2026-12-17T23:01:24Z",
+  "seq": 15,
+  "time": "2026-12-17T23:01:27Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm ticket show 610 --json 2>/dev/null | python3 -c \"import sys,json;t=json.load(sys.stdin);[print(repr(c)) for c …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -1 main; git merge-base …",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 13,
+    "call": 14,
     "tool": "shell",
-    "args": "cm ticket show 610 --json 2>/dev/null | python3 -c \"import sys,json;t=json.load(sys.stdin);[print(repr(c)) for c in t['checks']]\""
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -1 main; git merge-base --is-ancestor main HEAD && echo base-included"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
