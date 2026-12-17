@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 12,
-  "time": "2026-12-17T23:01:20Z",
+  "seq": 13,
+  "time": "2026-12-17T23:01:21Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm ticket list --project 2 --json 2>/dev/null | python3 -c \"",
+  "summary": "shell cm ticket show 610 2>&1 | grep -n -i -A3 'check' | head -40",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 1,
-    "call": 11,
+    "call": 12,
     "tool": "shell",
-    "args": "cm ticket list --project 2 --json 2>/dev/null | python3 -c \""
+    "args": "cm ticket show 610 2>&1 | grep -n -i -A3 'check' | head -40"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
