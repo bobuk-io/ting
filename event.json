@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-17T17:54:59Z",
+  "seq": 6,
+  "time": "2026-12-17T17:55:03Z",
   "session": "ting0736-01-run-574",
   "agent": "cm",
   "branch": "cm/ting0736-01",
-  "type": "tool",
-  "summary": "shell git add version.env Sources/TingCore/TingVersion.swift docs/releases/v0.7.36.md && git commit -qm \"Release Ting 0…",
+  "type": "turn",
+  "summary": "I prepared the Ting 0.7.36 release and committed it on `cm/ting0736-01`. I did not run any release script or push anyth…",
   "data": {
     "request": "ting0736",
     "ticket": "ting0736#01",
     "run": 574,
     "role": "work",
     "turn": 1,
-    "call": 4,
-    "tool": "shell",
-    "args": "git add version.env Sources/TingCore/TingVersion.swift docs/releases/v0.7.36.md && git commit -qm \"Release Ting 0.7.36 (Add Reminder)"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nI prepared the Ting 0.7.36 release and committed it on `cm/ting0736-01`. I did not run any release script or push anything.\n\n## Result\n- open: docs/releases/v0.7.36.md\n\n## Criteria\n- `version.env` has 0.7.36 and BUILD_NUMBER 51: met (see the diff).\n- `TingVersion.marketing` is \"0.7.36\", and `sourceVersionMatchesVersionEnv` passes: met.\n- `docs/releases/v0.7.36.md` follows the v0.7.35 format: met. It covers Add Reminder, the Reminders mention in the Automation prompt (#111), the thanks line for Serhiy Zabolotnyy, and a closing line with BobukKit 0.17.3 and compatibility with 0.7.35.\n- The diff touches only those three files: met (`git show --stat HEAD`).\n\n## Changes\n- `version.env`: version 0.7.36, build 51.\n- `Sources/TingCore/TingVersion.swift`: marketing version 0.7.36.\n- `docs/releases/v0.7.36.md`: new release notes.\n\n## Verified\n- `swift test --filter sourceVersionMatchesVersionEnv` passed.\n- I ran the full `AgentPromptTests` suite (7 tests) once, before the version bump, and it passed. I did not rerun it afterwards.\n\n## Gaps\n- None. `git log v0.7.35..main` showed only the Add Reminder work and its follow-ups (osascript requirement, trimmed title, Ting 0.7.29 requirement for the top-level icon key, contributor entry). I left out the internal ones, so the notes list only Add Reminder.\n\n## Questions\n- None."
   },
   "snapshot": null,
   "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
