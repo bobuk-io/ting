@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 82,
-  "time": "2026-12-17T22:46:41Z",
+  "seq": 83,
+  "time": "2026-12-17T22:47:00Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && awk '/^## Privacy and permissions/{p=1} p&…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A && git commit -q -F - <<'EOF'",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 81,
+    "call": 82,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && awk '/^## Privacy and permissions/{p=1} p&&/list and switch windows/&&/window titles are …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A && git commit -q -F - <<'EOF'"
   },
   "snapshot": null,
   "tree": "1dd8219c47adfbab0730772fabfca527f6e3bccb",
