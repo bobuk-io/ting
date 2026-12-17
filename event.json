@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-17T22:32:13Z",
+  "seq": 10,
+  "time": "2026-12-17T22:32:15Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln \"struct PickerSearchField\\|struc…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Vendor/BobukKit/Sources/BobukCore/Fuzz…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln \"struct PickerSearchField\\|struct PickerRow\\|struct ShortcutFooter\\|FuzzyMatche…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Vendor/BobukKit/Sources/BobukCore/FuzzyMatcher.swift; sed -n 1,80p Vendor/BobukKit/So…"
   },
   "snapshot": null,
   "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
