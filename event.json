@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 19,
-  "time": "2026-12-17T23:30:37Z",
+  "seq": 20,
+  "time": "2026-12-17T23:30:39Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Settings/WindowSettings.s…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Setup/LeaderField.swift",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 18,
+    "call": 19,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Settings/WindowSettings.swift; cat Sources/TingCore/SettingsCatalog.swif…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Setup/LeaderField.swift"
   },
   "snapshot": null,
   "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
