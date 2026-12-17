@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 28,
-  "time": "2026-12-17T23:33:28Z",
+  "seq": 29,
+  "time": "2026-12-17T23:34:20Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,100p Sources/Ting/Setup/Accessibi…",
+  "summary": "edit Sources/TingCore/WindowLayout.swift",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 27,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,100p Sources/Ting/Setup/AccessibilityWindow.swift; grep -rn \"Problem\\.\\|AppShort…"
+    "call": 28,
+    "tool": "edit",
+    "args": "Sources/TingCore/WindowLayout.swift"
   },
   "snapshot": null,
-  "tree": "f96010fa2360336dcad48f195f303f6cd5f7852d",
-  "changed": false
+  "tree": "41fa6ee9a75139da48f069ee1f2e69eb4e3a51cd",
+  "changed": true
 }
