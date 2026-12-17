@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 34,
-  "time": "2026-12-17T22:35:06Z",
+  "seq": 35,
+  "time": "2026-12-17T22:35:15Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func encode\\|leftHalf\" Sou…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/try ConfigCodec.decode(try Co…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 33,
+    "call": 34,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func encode\\|leftHalf\" Sources/TingCore/Config.swift Sources/TingCore/Win…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/try ConfigCodec.decode(try ConfigCodec.encode(config))/try ConfigCodec.decod…"
   },
   "snapshot": null,
-  "tree": "7d8f819505022939d1a4f320d6ce151fa6d5adce",
-  "changed": false
+  "tree": "c30a06f5fc06c9623500e13c5cf551c7c670fa0c",
+  "changed": true
 }
