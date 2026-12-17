@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 35,
-  "time": "2026-12-17T22:35:15Z",
+  "seq": 36,
+  "time": "2026-12-17T22:35:50Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/try ConfigCodec.decode(try Co…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,58p Sources/TingCore/LaunchaShort…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 34,
+    "call": 35,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/try ConfigCodec.decode(try ConfigCodec.encode(config))/try ConfigCodec.decod…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,58p Sources/TingCore/LaunchaShortcut.swift; sed -n 40,80p Sources/Ting/Settings/…"
   },
   "snapshot": null,
   "tree": "c30a06f5fc06c9623500e13c5cf551c7c670fa0c",
-  "changed": true
+  "changed": false
 }
