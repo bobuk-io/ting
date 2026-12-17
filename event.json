@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 96,
-  "time": "2026-12-17T22:54:46Z",
+  "seq": 97,
+  "time": "2026-12-17T22:55:00Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/tingws-full2.log 2>&1; e…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test list > /tmp/tingws-list.txt 2>&…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 2,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/tingws-full2.log 2>&1; echo exit $?; grep -E \"warning: \" /tmp/tingws-fu…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test list > /tmp/tingws-list.txt 2>&1; echo \"list exit $?\"; for n in WindowSwitchTe…"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
