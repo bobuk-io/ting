@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 22,
-  "time": "2026-12-17T23:07:16Z",
+  "seq": 23,
+  "time": "2026-12-17T23:07:29Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm ticket show 610 --json 2>/dev/null | py…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && head -20 Tests/TingServiceTests/WindowSwit…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 2,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm ticket show 610 --json 2>/dev/null | python3 -c \"import sys,json;print(json.load(sys.s…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && head -20 Tests/TingServiceTests/WindowSwitchServiceTests.swift; grep -n 'func test\\|Windo…"
   },
   "snapshot": null,
   "tree": "a1f73d32c7ce9d274fd584b64deb4279eddc0e85",
