@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 31,
-  "time": "2026-12-17T23:10:28Z",
+  "seq": 32,
+  "time": "2026-12-17T23:10:31Z",
   "session": "tingwindows-01-run-582",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cm memory record --slug swift-test-list-format --kind logic --area ting --title \"swift test list prints Target.Cl…",
+  "summary": "shell cm memory record --slug swift-test-list-format --kind logic --title \"swift test list prints Target.Class/test, ne…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 582,
     "role": "fix",
     "turn": 2,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cm memory record --slug swift-test-list-format --kind logic --area ting --title \"swift test list prints Target.Class/test, never Class.\" --short \"A check that g…"
+    "args": "cm memory record --slug swift-test-list-format --kind logic --title \"swift test list prints Target.Class/test, never Class.\" --short \"A check that greps a test …"
   },
   "snapshot": null,
   "tree": "c2f4855f2f29edfb10b382a056173ae75c72cf8d",
