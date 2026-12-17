@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-17T17:58:07Z",
+  "seq": 9,
+  "time": "2026-12-17T17:58:13Z",
   "session": "ting0736-01-run-574",
   "agent": "cm",
   "branch": "cm/ting0736-01",
-  "type": "tool",
-  "summary": "shell swift test --filter AgentPromptTests 2>&1 | tail -4; cat Vendor/BobukKit/VERSION; git log --oneline v0.7.35..main…",
+  "type": "turn",
+  "summary": "Neither finding needed a file change. Both were gaps in the evidence, and I've now run the checks.",
   "data": {
     "request": "ting0736",
     "ticket": "ting0736#01",
     "run": 574,
     "role": "work",
     "turn": 2,
-    "call": 1,
-    "tool": "shell",
-    "args": "swift test --filter AgentPromptTests 2>&1 | tail -4; cat Vendor/BobukKit/VERSION; git log --oneline v0.7.35..main; git diff --stat main..HEAD; diff <(sed 's/[0-…"
+    "call": 0,
+    "tool": null,
+    "reply": "Neither finding needed a file change. Both were gaps in the evidence, and I've now run the checks.\n\n## Done\nThe Ting 0.7.36 release is committed on `cm/ting0736-01`. I re-ran the checks the reviewer said were missing and changed no files. I did not run any release script or push anything.\n\n## Result\n- open: docs/releases/v0.7.36.md\n\n## Criteria\n- `version.env` has MARKETING_VERSION=0.7.36 and BUILD_NUMBER=51: met (commit diff).\n- `TingVersion.marketing` is \"0.7.36\" and AgentPromptTests passes: met. After the bump, the full suite ran 7 tests and all passed.\n- The release notes are correct: met.\n  - `git log v0.7.35..main` lists only Add Reminder commits: the micro-app, PR #111, the default-list resolution, the osascript requirement, the trimmed title, the Ting 0.7.29 requirement for the top-level icon key, and the contributor entry.\n  - `git diff --name-only v0.7.35..main -- Sources Scripts/Info.extra.plist` lists `Scripts/Info.extra.plist` and `Sources/TingCore/Contributors.swift`. The plist is the Reminders Automation prompt, which the notes mention. `Contributors.swift` is internal, so I left it out.\n  - `Vendor/BobukKit/VERSION` reads `0.17.3`, which matches the notes.\n  - The format matches v0.7.35: same `## New` section, thanks line and closing compatibility line. The `diff` of the first three lines, with version numbers stripped, differed only in the title's version number.\n- The diff touches only the three allowed files: met. `git diff --stat main..HEAD` lists `version.env`, `TingVersion.swift` and `v0.7.36.md`.\n\n## Changes\nNo new changes in this round. The commit is unchanged:\n- `version.env`: version 0.7.36, build 51.\n- `Sources/TingCore/TingVersion.swift`: marketing version 0.7.36.\n- `docs/releases/v0.7.36.md`: new release notes.\n\n## Verified\n- `swift test --filter AgentPromptTests`, run after the bump: 7 tests passed.\n- `cat Vendor/BobukKit/VERSION`: `0.17.3`.\n- `git log --oneline v0.7.35..main`: 10 commits, all Add Reminder work.\n- `git diff --name-only "
   },
   "snapshot": null,
   "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
