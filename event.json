@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-17T23:20:51Z",
+  "seq": 7,
+  "time": "2026-12-17T23:20:54Z",
   "session": "tingwindows-02-run-583",
   "agent": "cm",
   "branch": "cm/tingwindows-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; grep -n \"activateSelection\\|switched\\|func t…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -n 170,200p Tests/TingServiceTests/Launc…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#02",
     "run": 583,
     "role": "work",
     "turn": 1,
-    "call": 5,
+    "call": 6,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; grep -n \"activateSelection\\|switched\\|func test\" Tests/TingServiceTests/LaunchaWindowsTests…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\"; sed -n 170,200p Tests/TingServiceTests/LaunchaWindowsTests.swift"
   },
   "snapshot": null,
   "tree": "c2f4855f2f29edfb10b382a056173ae75c72cf8d",
