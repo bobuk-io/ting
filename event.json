@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 16,
-  "time": "2026-12-17T22:33:02Z",
+  "seq": 17,
+  "time": "2026-12-17T22:33:04Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,264p Sources/Ting/Setup/Accessibi…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i \"emojja\\|accessibility\\|windowM…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 15,
+    "call": 16,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,264p Sources/Ting/Setup/AccessibilityWindow.swift; grep -rn \"AXIsProcessTrusted\\…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i \"emojja\\|accessibility\\|windowManager\\|launcha\\b\\|LaunchaModel(\" Sources/Ting/…"
   },
   "snapshot": null,
   "tree": "642bfa62cdad82d5e2a4f512ddc9443c0c81de88",
