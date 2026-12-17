@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 57,
-  "time": "2026-12-17T23:43:32Z",
+  "seq": 58,
+  "time": "2026-12-17T23:43:34Z",
   "session": "layouts-01-run-585",
   "agent": "cm",
   "branch": "cm/layouts-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short && touch $(git status -…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-layouts-fulltest.lo…",
   "data": {
     "request": "layouts",
     "ticket": "layouts#01",
     "run": 585,
     "role": "work",
     "turn": 1,
-    "call": 56,
+    "call": 57,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short && touch $(git status --short | awk '{print $2}' | grep '\\.swift$') &&…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-layouts-fulltest.log 2>&1; echo \"exit $?\" >> /tmp/ting-layouts-ful…"
   },
   "snapshot": null,
   "tree": "07bc079c43d7f4946861711569322f2af454ae25",
