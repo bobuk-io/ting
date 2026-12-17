@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 73,
-  "time": "2026-12-17T22:45:42Z",
+  "seq": 74,
+  "time": "2026-12-17T22:45:45Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/tingws-full.log 2>&1; ec…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i \"emojja\\|accessibility\\|privacy…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 72,
+    "call": 73,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/tingws-full.log 2>&1; echo exit $?; grep -E \"warning: \" /tmp/tingws-ful…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i \"emojja\\|accessibility\\|privacy\" README.md | head -30; grep -n -i \"emojja\\|\\\"o…"
   },
   "snapshot": null,
   "tree": "6897bf751908e419afa1435536c0d8f0a669e361",
