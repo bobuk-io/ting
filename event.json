@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 66,
-  "time": "2026-12-17T22:42:46Z",
+  "seq": 67,
+  "time": "2026-12-17T22:42:57Z",
   "session": "tingwindows-01-run-581",
   "agent": "cm",
   "branch": "cm/tingwindows-01",
   "type": "tool",
-  "summary": "edit Tests/TingServiceTests/LaunchaWindowsTests.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,40p Sources/Ting/Services/Launcha…",
   "data": {
     "request": "tingwindows",
     "ticket": "tingwindows#01",
     "run": 581,
     "role": "work",
     "turn": 1,
-    "call": 65,
-    "tool": "edit",
-    "args": "Tests/TingServiceTests/LaunchaWindowsTests.swift"
+    "call": 66,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,40p Sources/Ting/Services/LaunchaHistoryStore.swift | grep -n \"actor\\|class\\|fun…"
   },
   "snapshot": null,
   "tree": "2021ba7afbd7eb640a75047614bb5253909a2b52",
-  "changed": true
+  "changed": false
 }
