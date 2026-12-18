@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 14,
-  "time": "2026-12-18T22:46:15Z",
+  "seq": 15,
+  "time": "2026-12-18T22:46:20Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && sed -n 1,30p Tests/BobukUI…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Package.swift | sed -n 1,80p; sed -n 1…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 13,
+    "call": 14,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && sed -n 1,30p Tests/BobukUITests/AgentChatSessionTests.swift; sed -n 75,12…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Package.swift | sed -n 1,80p; sed -n 1,75p Tests/TingServiceTests/ChattaServiceTests.…"
   },
   "snapshot": null,
   "tree": "ea9bbb55c94928e0908229cd60963b309a04a506",
