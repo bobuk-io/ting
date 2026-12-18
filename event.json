@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 55,
-  "time": "2026-12-18T22:57:30Z",
+  "seq": 56,
+  "time": "2026-12-18T22:59:59Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -ci \"warning\" /tmp/ting-exp/build.log…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && (cm run checks-now 2>&1 | tail -15) ; git …",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 54,
+    "call": 55,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -ci \"warning\" /tmp/ting-exp/build.log /tmp/ting-exp/test.log; grep -i \"warning\" /tmp…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && (cm run checks-now 2>&1 | tail -15) ; git diff -- Sources/Ting/Chatta/ChattaController.sw…"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
