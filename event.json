@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 19,
-  "time": "2026-12-18T22:47:21Z",
+  "seq": 20,
+  "time": "2026-12-18T22:47:24Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat docs/releases/v0.7.37.md; git log --al…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"docs/releases\\|releases/\" Script…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 18,
+    "call": 19,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat docs/releases/v0.7.37.md; git log --all --oneline -- docs/releases/unreleased.md | he…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"docs/releases\\|releases/\" Scripts/*.sh Scripts/release/*.sh Tests 2>/dev/null |…"
   },
   "snapshot": null,
   "tree": "ea9bbb55c94928e0908229cd60963b309a04a506",
