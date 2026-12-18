@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-18T06:53:14Z",
+  "seq": 5,
+  "time": "2026-12-18T06:53:48Z",
   "session": "ting0737-01-run-590",
   "agent": "cm",
   "branch": "cm/ting0737-01",
   "type": "tool",
-  "summary": "shell sed -i 's/^MARKETING_VERSION=.*/MARKETING_VERSION=0.7.37/; s/^BUILD_NUMBER=.*/BUILD_NUMBER=52/' version.env",
+  "summary": "shell uv --version >/dev/null 2>&1; ls .venv 2>/dev/null; swift test --filter sourceVersionMatchesVersionEnv 2>&1 | tai…",
   "data": {
     "request": "ting0737",
     "ticket": "ting0737#01",
     "run": 590,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "sed -i 's/^MARKETING_VERSION=.*/MARKETING_VERSION=0.7.37/; s/^BUILD_NUMBER=.*/BUILD_NUMBER=52/' version.env"
+    "args": "uv --version >/dev/null 2>&1; ls .venv 2>/dev/null; swift test --filter sourceVersionMatchesVersionEnv 2>&1 | tail -5"
   },
   "snapshot": null,
   "tree": "46f22932aaf76591afa739d87e00281e8c98a2b3",
-  "changed": true
+  "changed": false
 }
