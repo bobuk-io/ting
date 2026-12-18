@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-18T22:48:10Z",
+  "seq": 25,
+  "time": "2026-12-18T22:48:14Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/    private static let sessio…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"streamingStatus\" -A8 Vendor/Bobuk…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/    private static let session: URLSession = {/    static let session: URLSe…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"streamingStatus\" -A8 Vendor/BobukKit/Sources/BobukUI/AgentChatView.swift | head …"
   },
   "snapshot": null,
   "tree": "fd2477d048349e188d80f9a4b3c77f7e5c33308b",
-  "changed": true
+  "changed": false
 }
