@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-18T22:45:31Z",
+  "seq": 3,
+  "time": "2026-12-18T22:45:33Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status && git log --oneline -3 && git …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline main..gh/pr-115; git log…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status && git log --oneline -3 && git rev-parse --verify gh/pr-115 2>&1; git remote -…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline main..gh/pr-115; git log --format='%an %ae' main..gh/pr-115 | sort -u; …"
   },
   "snapshot": null,
   "tree": "d2434b2bebda6856b3b7ac48d4c285dd9d054ee5",
