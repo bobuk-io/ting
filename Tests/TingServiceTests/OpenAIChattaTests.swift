@@ -300,7 +300,7 @@ final class OpenAIChattaTests: XCTestCase {
             XCTAssertEqual(credentials.keys, before, file: file, line: line)
         }
 
-        // The config cannot be written.
+        // The config cannot be written (its folder is read-only).
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dir.path)
         XCTAssertThrowsError(try model.saveOpenAIConnection(baseURL: e, model: "m", apiKey: "key-e-new")) {
             XCTAssertTrue($0.localizedDescription.hasPrefix("Cannot save"), $0.localizedDescription)
