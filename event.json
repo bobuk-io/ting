@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 59,
-  "time": "2026-12-18T23:00:13Z",
+  "seq": 60,
+  "time": "2026-12-18T23:00:34Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
-  "type": "tool",
-  "summary": "shell cd ~/GitHub/bobuk-io/landing && grep -rl \"Chatta\" src 2>/dev/null | head -5; grep -rh \"ACP\\|OpenAI\" src 2>/dev/nu…",
+  "type": "turn",
+  "summary": "PR #115 is merged into `cm/chatta115-02` with `git merge --no-ff gh/pr-115`. Both of @lost-illusion's commits (`39ed64e…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 58,
-    "tool": "shell",
-    "args": "cd ~/GitHub/bobuk-io/landing && grep -rl \"Chatta\" src 2>/dev/null | head -5; grep -rh \"ACP\\|OpenAI\" src 2>/dev/null | grep -i chatta | head -3 | cut -c1-200"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nPR #115 is merged into `cm/chatta115-02` with `git merge --no-ff gh/pr-115`. Both of @lost-illusion's commits (`39ed64e`, `3073602`) stay in the branch history. The OpenAI-compatible Chatta work is finished on top in one commit, `bb4e89a`. `swift build` and the full `swift test` pass with no warnings. Nothing was pushed.\n\n## Result\nopen: Sources/Ting/Chatta/OpenAIChatView.swift\nopen: Sources/Ting/Model/AppModel.swift\nopen: Tests/TingServiceTests/OpenAIChattaTests.swift\nopen: docs/releases/unreleased.md\n\n## Criteria\n- **Merge, both original commits kept:** met. The merge commit `e1f37ca` has parents `3fabd74` and `78ecce4`, and `39ed64e` and `3073602` by \"illusion\" are in the history.\n- **Kit read and imported:** met. I read the vendored README, AGENTS and COOKBOOK §9. `Scripts/update_bobukkit.sh` brought in 0.18.0; `VERSION` and `MANIFEST.sha256` are updated, and `--check` passes.\n- **Shared reply component in OpenAIChatView:** met. `OpenAIChatView.reply(...)` builds `ChatAssistantReply` for both streaming and completed turns, with the status \"GENERATING · MODEL\" while it streams.\n- **↑/↓ history and footer hint:** met. `OpenAIChatSession` keeps a shared `ChatPromptHistory`. Recall does not start from a nonempty draft, and ↓ after the newest entry brings back the saved draft. The footer shows \"↑ history\" again.\n- **`isLocalAddress`:** met.\n  - It now accepts `.local` hosts (including `http://studio.local:11434/v1`), `169.254.0.0/16`, and `fe80::/10` through the existing IPv6 parser.\n  - Tests check both edges of each range and the addresses just outside them.\n  - External hosts still need HTTPS.\n  - Redirects are blocked, and a test checks that the redirect target is never contacted.\n- **Save Connection:** met. It now compares normalized `completionsURL` values and works in this order: write the new key, then the config, then remove the old item.\n  - Any failure undoes the earlier steps, and a key the new endpoint already had is put back.\n  - A blank key fie"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
