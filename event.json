@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 69,
-  "time": "2026-12-18T23:03:04Z",
+  "seq": 70,
+  "time": "2026-12-18T23:03:08Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now > /tmp/ting-exp/checks2.…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git rev-parse HEAD^{tree}; python3 -c \"imp…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 2,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now > /tmp/ting-exp/checks2.json 2>&1; python3 -c \""
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git rev-parse HEAD^{tree}; python3 -c \"import json;print(json.load(open('/tmp/ting-exp/ch…"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
