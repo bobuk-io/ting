@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 75,
-  "time": "2026-12-18T23:03:51Z",
+  "seq": 76,
+  "time": "2026-12-18T23:03:53Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM\" && ls -la runs/609/agent | head; ls machine/ ; ls -t machine/slo…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine\" && ls -la check | head; find check -type f -newermt \"-40…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 2,
-    "call": 14,
+    "call": 15,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM\" && ls -la runs/609/agent | head; ls machine/ ; ls -t machine/slots/r9 | head; find . -path ./profiles -prune -o…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine\" && ls -la check | head; find check -type f -newermt \"-40 minutes\" 2>/dev/null | head -20; ls slots/r9/1…"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
