@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 83,
-  "time": "2026-12-18T23:04:39Z",
+  "seq": 84,
+  "time": "2026-12-18T23:06:44Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ps eww -o command -p $(pgrep -x xctest | h…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for i in $(seq 1 100); do pgrep -x xctest …",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 2,
-    "call": 22,
+    "call": 23,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ps eww -o command -p $(pgrep -x xctest | head -1) 2>/dev/null | tr ' ' '\\n' | grep -E \"^[…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for i in $(seq 1 100); do pgrep -x xctest >/dev/null || break; sleep 3; done; sleep 5; ca…"
   },
   "snapshot": null,
   "tree": "9435c44f5154b6315bd757dd950c756387b86eae",
