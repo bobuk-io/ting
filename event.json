@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 10,
-  "time": "2026-12-18T22:46:01Z",
+  "seq": 11,
+  "time": "2026-12-18T22:46:04Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && wc -l README.md AGENTS.md …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && sed -n 1,133p README.md | …",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 9,
+    "call": 10,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && wc -l README.md AGENTS.md COOKBOOK.md && cat AGENTS.md && git diff -- REA…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && sed -n 1,133p README.md | head -50; grep -n \"ChatAssistantReply\\|ChatProm…"
   },
   "snapshot": null,
   "tree": "ea9bbb55c94928e0908229cd60963b309a04a506",
