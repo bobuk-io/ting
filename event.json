@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-18T22:45:49Z",
+  "seq": 9,
+  "time": "2026-12-18T22:45:58Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd ~/GitHub/bobuk-io/BobukKit && git branch --show-current && git status --short | head && git log --oneline -1 o…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && Scripts/update_bobukkit.sh 2>&1 | tail -15…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd ~/GitHub/bobuk-io/BobukKit && git branch --show-current && git status --short | head && git log --oneline -1 origin/main 2>/dev/null; git ls-remote origin ma…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && Scripts/update_bobukkit.sh 2>&1 | tail -15 && cat Vendor/BobukKit/VERSION && git status -…"
   },
   "snapshot": null,
-  "tree": "6e705ee3787fcc958ffe75506374b2d41b121003",
-  "changed": false
+  "tree": "ea9bbb55c94928e0908229cd60963b309a04a506",
+  "changed": true
 }
