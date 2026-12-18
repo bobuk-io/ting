@@ -5,4 +5,12 @@ created = "2026-12-18T06:53:02Z"
 base = "ec7bc8ee9e4dbcf7a42fe569ed25e77708a00564"
 status = "open"
 head = "ec7bc8ee9e4dbcf7a42fe569ed25e77708a00564"
+ready_head = "6c94588d088eaa47df8e31891d41dac9859a9447"
 external_id = "ting0737#01"
+
+[[revisions]]
+n = 1
+head = "6c94588d088eaa47df8e31891d41dac9859a9447"
+base = "ec7bc8ee9e4dbcf7a42fe569ed25e77708a00564"
+time = "2026-12-18T06:56:59Z"
+desc = "0f1029b64c3cd00b"
