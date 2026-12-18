@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 41,
-  "time": "2026-12-18T22:52:02Z",
+  "seq": 42,
+  "time": "2026-12-18T22:52:05Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"chatProvider\" Sources | grep -v …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"ChattaSettings\" Sources/TingRunt…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 40,
+    "call": 41,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"chatProvider\" Sources | grep -v \"^Sources/Ting/Chatta/ChattaController\\|Setting…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"ChattaSettings\" Sources/TingRuntime Sources/Ting --include=*.swift | grep -v \"C…"
   },
   "snapshot": null,
   "tree": "f03f0995f3509ded902d7d22be44aaebe3b29906",
