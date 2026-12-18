@@ -70,7 +70,7 @@ struct ChattaView: View {
             }
             Divider()
             ShortcutFooter(
-                footerShortcuts,
+                [.init(controller.sendKey.label, "send"), .init("esc", "stop"), .init("↑", "history"), .init("⌘N", "new chat")],
                 palette: tokens.pickerPalette(),
                 settingsHelp: "Settings · ⌘,",
                 onSettings: onSettings
@@ -109,13 +109,6 @@ struct ChattaView: View {
                 .keyboardShortcut("0", modifiers: .command)
                 .hidden()
         }
-    }
-
-    private var footerShortcuts: [ShortcutHint] {
-        var items: [ShortcutHint] = [.init(controller.sendKey.label, "send"), .init("esc", "stop")]
-        if !controller.usesOpenAIChat { items.append(.init("↑", "history")) }
-        items.append(.init("⌘N", "new chat"))
-        return items
     }
 
     private func modeBar(tokens: ThemeTokens) -> some View {

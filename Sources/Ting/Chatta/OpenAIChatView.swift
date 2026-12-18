@@ -1,3 +1,4 @@
+import AppKit
 import BobukCore
 import BobukUI
 import SwiftUI
@@ -7,6 +8,8 @@ struct OpenAIChatView: View {
     @Bindable var chat: OpenAIChatSession
     let tokens: ThemeTokens
     let onSettings: () -> Void
+    /// Where Copy Markdown and double-click put a reply; tests pass their own.
+    var pasteboard: NSPasteboard = .general
     @FocusState private var composerFocused: Bool
     @State private var hostWindow = WindowReference()
 
@@ -22,6 +25,8 @@ struct OpenAIChatView: View {
                     .background(tokens.fieldColor, in: RoundedRectangle(cornerRadius: 6))
                     .accessibilityLabel("Message")
                     .focused($composerFocused)
+                    .onKeyPress(.upArrow) { chat.recallPreviousPrompt() ? .handled : .ignored }
+                    .onKeyPress(.downArrow) { chat.recallNextPrompt() ? .handled : .ignored }
                     .onKeyPress(.return, phases: .down, action: handleReturn)
                 if chat.pendingPrompt != nil {
                     Button("Stop") { chat.stop() }
@@ -47,42 +52,60 @@ struct OpenAIChatView: View {
         }
     }
 
+    /// The assistant turn as the transcript shows it: the shared chat reply (Markdown, selection,
+    /// double-click and Copy Markdown of the raw text), with the streaming line while it streams.
+    static func reply(
+        _ turn: OpenAIChatSession.Turn, model: String, tokens: ThemeTokens, pasteboard: NSPasteboard
+    ) -> ChatAssistantReply<EmptyView> {
+        ChatAssistantReply(
+            markdown: turn.text,
+            status: turn.streaming ? Self.streamingStatus(model: model) : nil,
+            tokens: tokens,
+            pasteboard: pasteboard
+        )
+    }
+
+    static func streamingStatus(model: String) -> String {
+        let name = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "GENERATING" : "GENERATING · \(name.uppercased())"
+    }
+
     private func transcript(model: String) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
-                    if chat.messages.isEmpty && chat.pendingPrompt == nil && chat.error == nil {
+                    let turns = chat.transcript
+                    if turns.isEmpty && chat.error == nil {
                         Text("Send a message to \(model).")
                             .foregroundStyle(tokens.mutedColor)
                     }
-                    ForEach(chat.messages.indices, id: \.self) { index in
-                        let message = chat.messages[index]
-                        turn(message.content, role: message.role)
-                    }
-                    if let prompt = chat.pendingPrompt {
-                        turn(prompt, role: .user)
-                        if chat.partialReply.isEmpty {
-                            ProgressView("Waiting for reply…").controlSize(.small)
+                    ForEach(turns.indices, id: \.self) { index in
+                        let turn = turns[index]
+                        if turn.role == .user {
+                            userTurn(turn.text)
                         } else {
-                            turn(chat.partialReply, role: .assistant)
+                            Self.reply(turn, model: model, tokens: tokens, pasteboard: pasteboard)
                         }
                     }
                     if let error = chat.error {
-                        Text(error).foregroundStyle(.red)
+                        Text(error)
+                            .foregroundStyle(.red)
+                            .textSelection(.enabled)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .font(.system(size: 13 * controller.textScale))
                 .padding(16)
             }
+            .chatTextScale(controller.textScale)
             .defaultScrollAnchor(.bottom)
             .onChange(of: chat.pendingPrompt) { _, _ in proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }
 
-    private func turn(_ content: String, role: OpenAIChatClient.Message.Role) -> some View {
+    private func userTurn(_ content: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(role == .user ? "You" : "Assistant")
+            Text("You")
                 .font(.system(size: 11 * controller.textScale, weight: .semibold))
                 .foregroundStyle(tokens.mutedColor)
             Text(content)

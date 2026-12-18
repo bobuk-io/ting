@@ -150,9 +150,12 @@ nothing needs a restart. **Never** write the approvals and remembered values in
   To chat directly with a model, choose **OpenAI-compatible API** under **Settings › Chatta › Chat
   provider**. Enter the base URL including the version path (for example
   `http://localhost:11434/v1` for Ollama), the model ID, and the API key if the endpoint
-  requires one, then click **Save Connection**. Private network addresses can use HTTP, and
-  hosted endpoints use HTTPS. The key is stored in macOS Keychain for that
-  endpoint. The JSON settings are `"chatProvider": "openAICompatible"` and
+  requires one, then click **Save Connection**. This Mac, private and link-local network
+  addresses (`10.x`, `172.16–31.x`, `192.168.x`, `169.254.x`, `fc00::/7`, `fe80::/10`) and
+  Bonjour names such as `http://studio.local:11434/v1` can use HTTP; every other host needs
+  HTTPS, and redirects are not followed. The key is stored in macOS Keychain for that endpoint
+  only: saving another endpoint removes the old key, and a blank key field keeps the key the
+  endpoint already has. The JSON settings are `"chatProvider": "openAICompatible"` and
   `"openAICompatible": {"baseURL": "http://localhost:11434/v1", "model": "your-model-id"}`.
   This provider sends the text conversation to the configured endpoint using Chat Completions.
   Configure Ting and `chatta:` micro-app steps use ACP),

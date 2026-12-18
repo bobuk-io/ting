@@ -43,9 +43,8 @@ struct OpenAIChatSettings: View {
         apiKey = ""
         error = nil
         hasKey = false
-        guard let connection else { return }
         do {
-            hasKey = try OpenAIChatEndpoint(connection.baseURL).credential.read() != nil
+            hasKey = try app.openAIConnectionHasKey()
         } catch {
             self.error = error.localizedDescription
         }
@@ -53,27 +52,7 @@ struct OpenAIChatSettings: View {
 
     private func saveConnection() {
         do {
-            let endpoint = try OpenAIChatEndpoint(baseURL)
-            let name = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !name.isEmpty else { throw OpenAIChatError.missingModel }
-            let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !apiKey.isEmpty {
-                guard !key.isEmpty else { throw OpenAIChatError.invalidKey }
-                try OpenAIChatClient.validateKey(key)
-            }
-            let next = ChattaSettings.OpenAICompatible(baseURL: endpoint.baseURL.absoluteString, model: name)
-            app.update { $0.chatta.openAICompatible = next }
-            guard connection == next else {
-                error = app.configError
-                return
-            }
-            baseURL = next.baseURL
-            modelID = next.model
-            if !key.isEmpty {
-                hasKey = false
-                try endpoint.credential.write(key)
-                app.chatta.openAIChat.reset()
-            }
+            try app.saveOpenAIConnection(baseURL: baseURL, model: modelID, apiKey: apiKey)
             loadConnection()
         } catch {
             self.error = error.localizedDescription
@@ -81,10 +60,9 @@ struct OpenAIChatSettings: View {
     }
 
     private func removeKey() {
-        guard let connection, !hasEdits else { return }
+        guard !hasEdits else { return }
         do {
-            try OpenAIChatEndpoint(connection.baseURL).credential.delete()
-            app.chatta.openAIChat.reset()
+            try app.removeOpenAIKey()
             loadConnection()
         } catch {
             self.error = error.localizedDescription

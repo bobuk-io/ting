@@ -33,22 +33,66 @@ struct OpenAIChatEndpoint {
         completionsURL = completions
     }
 
-    private static func isLocalAddress(_ host: String) -> Bool {
+    /// True for hosts that may use plain HTTP: loopback, private and link-local addresses, and
+    /// Bonjour `.local` names (`studio.local`). Everything else must use HTTPS.
+    static func isLocalAddress(_ host: String) -> Bool {
+        let host = host.lowercased()
         if host == "localhost" { return true }
+        if host.hasSuffix(".local"), host.count > ".local".count { return true }
         if let address = IPv4Address(host) {
             let bytes = address.rawValue
             return bytes[0] == 127 || bytes[0] == 10
                 || (bytes[0] == 172 && (16...31).contains(bytes[1]))
                 || (bytes[0] == 192 && bytes[1] == 168)
+                || (bytes[0] == 169 && bytes[1] == 254)
         }
         let literal = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         guard let address = IPv6Address(literal) else { return false }
-        return address == .loopback || address.rawValue[0] & 0xfe == 0xfc
+        let bytes = address.rawValue
+        return address == .loopback
+            || bytes[0] & 0xfe == 0xfc // fc00::/7 unique local
+            || (bytes[0] == 0xfe && bytes[1] & 0xc0 == 0x80) // fe80::/10 link-local
     }
 
-    var credential: KeychainItem {
-        KeychainItem(service: "io.bobuk.ting.chatta.openai", account: completionsURL.absoluteString)
+    /// This Mac itself: no Local Network permission is involved.
+    static func isLoopback(_ host: String) -> Bool {
+        if host == "localhost" { return true }
+        if let address = IPv4Address(host) { return address.rawValue[0] == 127 }
+        return IPv6Address(host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))) == .loopback
     }
+
+    var credentialAccount: String { completionsURL.absoluteString }
+
+    var credential: KeychainItem {
+        KeychainItem(service: OpenAIChatKeychain.service, account: credentialAccount)
+    }
+}
+
+/// Where Chatta keeps the API key of each endpoint, one item per normalized `completionsURL`.
+/// Tests inject an in-memory store; the app uses the Keychain.
+protocol OpenAIChatCredentialStore: AnyObject {
+    func key(for endpoint: OpenAIChatEndpoint) throws -> String?
+    func setKey(_ key: String, for endpoint: OpenAIChatEndpoint) throws
+    func removeKey(for endpoint: OpenAIChatEndpoint) throws
+}
+
+/// Keys in memory only: Chatta without windows (tests) never touches the Keychain.
+final class OpenAIChatMemoryCredentials: OpenAIChatCredentialStore {
+    private(set) var keys: [String: String] = [:]
+
+    init(_ keys: [String: String] = [:]) { self.keys = keys }
+
+    func key(for endpoint: OpenAIChatEndpoint) throws -> String? { keys[endpoint.credentialAccount] }
+    func setKey(_ key: String, for endpoint: OpenAIChatEndpoint) throws { keys[endpoint.credentialAccount] = key }
+    func removeKey(for endpoint: OpenAIChatEndpoint) throws { keys[endpoint.credentialAccount] = nil }
+}
+
+final class OpenAIChatKeychain: OpenAIChatCredentialStore {
+    static let service = "io.bobuk.ting.chatta.openai"
+
+    func key(for endpoint: OpenAIChatEndpoint) throws -> String? { try endpoint.credential.readString() }
+    func setKey(_ key: String, for endpoint: OpenAIChatEndpoint) throws { try endpoint.credential.write(key) }
+    func removeKey(for endpoint: OpenAIChatEndpoint) throws { try endpoint.credential.delete() }
 }
 
 enum OpenAIChatError: LocalizedError {
@@ -69,6 +113,40 @@ enum OpenAIChatError: LocalizedError {
         case .httpStatus(429): "The provider’s rate or usage limit was reached."
         case .httpStatus(let code): "The provider returned HTTP \(code)."
         }
+    }
+
+    /// The transcript message for an error of a chat request to `endpoint`: our own errors as they
+    /// are, and the `URLError`s people hit with a model server on their network told apart.
+    static func diagnostic(for error: Error, endpoint: OpenAIChatEndpoint) -> String {
+        if let error = error as? OpenAIChatError, let text = error.errorDescription { return text }
+        guard let error = error as? URLError else {
+            return "Could not connect to the provider. Check the API URL and your connection."
+        }
+        let server = endpoint.serverName
+        let code = "(URLError \(error.code.rawValue))"
+        let host = endpoint.completionsURL.host?.lowercased() ?? ""
+        let localNetwork = OpenAIChatEndpoint.isLocalAddress(host) && !OpenAIChatEndpoint.isLoopback(host)
+        let prohibited = String(describing: (error as NSError).userInfo).localizedCaseInsensitiveContains("local network prohibited")
+        switch error.code {
+        case .notConnectedToInternet where localNetwork || prohibited:
+            return "Ting may not reach \(server) on your local network. Allow Ting in System Settings › Privacy & Security › Local Network, then send again. \(code)"
+        case .cannotConnectToHost:
+            return "\(server) refused the connection. Check that the model server is running and listens on that port. \(code)"
+        case .timedOut:
+            return "\(server) did not answer in time. Check that the server is up and reachable, then send again. \(code)"
+        default:
+            return "Could not connect to \(server): \(error.localizedDescription) \(code)"
+        }
+    }
+}
+
+extension OpenAIChatEndpoint {
+    /// `host:port` of the endpoint, as people type it.
+    var serverName: String {
+        guard let parts = URLComponents(url: completionsURL, resolvingAgainstBaseURL: false), let host = parts.host
+        else { return completionsURL.absoluteString }
+        let shown = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
+        return parts.port.map { "\(shown):\($0)" } ?? shown
     }
 }
 
@@ -116,7 +194,7 @@ struct OpenAIChatClient {
         }
     }
 
-    private static let session: URLSession = {
+    static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.urlCredentialStorage = nil

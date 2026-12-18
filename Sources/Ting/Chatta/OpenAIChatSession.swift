@@ -1,4 +1,5 @@
 import BobukSystem
+import BobukUI
 import Foundation
 import Observation
 import TingCore
@@ -12,8 +13,36 @@ final class OpenAIChatSession {
     private(set) var error: String?
     private(set) var focusRequest = 0
     var draft = ""
+    /// Sent prompts for ↑/↓ recall, the same rules as the ACP chat.
+    @ObservationIgnored private(set) var history = ChatPromptHistory()
 
+    /// The API keys of the endpoints; the Keychain in the app.
+    @ObservationIgnored let credentials: OpenAIChatCredentialStore
+    @ObservationIgnored private let urlSession: URLSession
     @ObservationIgnored private var request: Task<Void, Never>?
+
+    init(credentials: OpenAIChatCredentialStore = OpenAIChatKeychain(), urlSession: URLSession = OpenAIChatClient.session) {
+        self.credentials = credentials
+        self.urlSession = urlSession
+    }
+
+    /// One row of the transcript: a sent prompt, a completed reply, or the reply still streaming.
+    struct Turn: Equatable {
+        let role: OpenAIChatClient.Message.Role
+        let text: String
+        var streaming = false
+    }
+
+    /// What the transcript shows, in order: the finished turns, then the prompt in flight and its
+    /// partial reply (`streaming`, empty until the first text arrives).
+    var transcript: [Turn] {
+        var turns = messages.map { Turn(role: $0.role, text: $0.content) }
+        if let pendingPrompt {
+            turns.append(Turn(role: .user, text: pendingPrompt))
+            turns.append(Turn(role: .assistant, text: partialReply, streaming: true))
+        }
+        return turns
+    }
 
     var canSend: Bool {
         pendingPrompt == nil && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -26,15 +55,17 @@ final class OpenAIChatSession {
         do {
             let endpoint = try OpenAIChatEndpoint(connection.baseURL)
             let urlRequest = try OpenAIChatClient.request(
-                endpoint: endpoint, model: connection.model, key: endpoint.credential.readString(),
+                endpoint: endpoint, model: connection.model, key: credentials.key(for: endpoint),
                 messages: messages + [user]
             )
+            history.record(prompt)
             draft = ""
             error = nil
             pendingPrompt = prompt
+            let urlSession = urlSession
             request = Task { [weak self] in
                 do {
-                    let reply = try await OpenAIChatClient.complete(urlRequest) { delta in
+                    let reply = try await OpenAIChatClient.complete(urlRequest, using: urlSession) { delta in
                         guard !Task.isCancelled else { return }
                         self?.partialReply += delta
                     }
@@ -44,8 +75,7 @@ final class OpenAIChatSession {
                 } catch {
                     guard !Task.isCancelled, let self else { return }
                     if self.draft.isEmpty { self.draft = prompt }
-                    self.error = (error as? OpenAIChatError)?.errorDescription
-                        ?? "Could not connect to the provider. Check the API URL and your connection."
+                    self.error = OpenAIChatError.diagnostic(for: error, endpoint: endpoint)
                     self.finish()
                 }
             }
@@ -54,6 +84,27 @@ final class OpenAIChatSession {
                 ?? (error as? KeychainError)?.errorDescription
                 ?? "Could not prepare the chat request."
         }
+    }
+
+    /// ↑ in the composer: the previous sent prompt, only from an empty draft. False: ↑ moves the caret.
+    @discardableResult
+    func recallPreviousPrompt() -> Bool {
+        guard let text = history.recallPrevious(draft: draft) else { return false }
+        draft = text
+        return true
+    }
+
+    /// ↓ in the composer: the next prompt, and past the newest one the draft ↑ put aside.
+    @discardableResult
+    func recallNextPrompt() -> Bool {
+        guard let text = history.recallNext() else { return false }
+        draft = text
+        return true
+    }
+
+    /// Waits for the reply in flight (tests).
+    func waitForReply() async {
+        await request?.value
     }
 
     func stop() {
@@ -67,6 +118,7 @@ final class OpenAIChatSession {
         messages = []
         draft = ""
         error = nil
+        history.endRecall()
     }
 
     func requestComposerFocus() { focusRequest += 1 }

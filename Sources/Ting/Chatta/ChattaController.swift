@@ -21,7 +21,8 @@ final class ChattaController: NSObject, NSWindowDelegate {
     var toolsOverrideForSession: Bool? = nil
     private(set) var chatProvider: ChattaSettings.ChatProvider = .acp
     private(set) var openAIConnection: ChattaSettings.OpenAICompatible?
-    let openAIChat = OpenAIChatSession()
+    /// Chat mode over an OpenAI-compatible API (Configure Ting and micro-apps stay on ACP).
+    let openAIChat: OpenAIChatSession
 
     var usesOpenAIChat: Bool { mode == .chat && chatProvider == .openAICompatible }
 
@@ -106,8 +107,12 @@ final class ChattaController: NSObject, NSWindowDelegate {
         onTextScale: ((Double) -> Void)? = nil,
         preferences: AgentChatPreferences? = nil,
         installedAgents: (() -> [ACPAgentPreset])? = nil,
-        customClientFactory: ((ChattaMode, ACPAgentPreset, Bool, ACPAccessPolicy) throws -> ACPClient)? = nil
+        customClientFactory: ((ChattaMode, ACPAgentPreset, Bool, ACPAccessPolicy) throws -> ACPClient)? = nil,
+        openAIChat: OpenAIChatSession? = nil
     ) {
+        // Without a window (tests) API keys stay in memory, never in the Keychain.
+        self.openAIChat = openAIChat
+            ?? OpenAIChatSession(credentials: presentsWindow ? OpenAIChatKeychain() : OpenAIChatMemoryCredentials())
         self.theme = theme
         self.presentsWindow = presentsWindow
         self.configURL = configURL
