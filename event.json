@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 67,
-  "time": "2026-12-18T23:00:51Z",
+  "seq": 68,
+  "time": "2026-12-18T23:02:57Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 -c \"",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-exp/test2.log 2>&1;…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 2,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 -c \""
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-exp/test2.log 2>&1; echo exit=$?; grep -E \"error:|failed|Executed …"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
