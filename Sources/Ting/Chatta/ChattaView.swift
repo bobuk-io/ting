@@ -49,24 +49,31 @@ struct ChattaView: View {
         VStack(spacing: 0) {
             modeBar(tokens: tokens)
             Divider()
-            AgentChatView(
-                session: controller.session,
-                agent: controller.selectedAgent.name,
-                intro: intro,
-                emptyTitle: emptyTitle,
-                placeholder: controller.mode == .configure ? "Describe a Ting change or micro-app…" : "Message…",
-                starters: starters,
-                sandboxed: $controller.sandboxed,
-                agents: ACPAgentPreset.all,
-                selectedAgent: $controller.selectedAgent,
-                workingDirectory: controller.mode == .configure ? controller.configDirectory : nil,
-                tokens: tokens
-            )
-            .chatTextScale(controller.textScale)
-            .chatSendKey(controller.sendKey)
+            if controller.usesOpenAIChat {
+                OpenAIChatView(
+                    controller: controller, chat: controller.openAIChat, tokens: tokens,
+                    emptyTitle: emptyTitle, starters: starters, onSettings: onSettings
+                )
+            } else {
+                AgentChatView(
+                    session: controller.session,
+                    agent: controller.selectedAgent.name,
+                    intro: intro,
+                    emptyTitle: emptyTitle,
+                    placeholder: controller.mode == .configure ? "Describe a Ting change or micro-app…" : "Message…",
+                    starters: starters,
+                    sandboxed: $controller.sandboxed,
+                    agents: ACPAgentPreset.all,
+                    selectedAgent: $controller.selectedAgent,
+                    workingDirectory: controller.mode == .configure ? controller.configDirectory : nil,
+                    tokens: tokens
+                )
+                .chatTextScale(controller.textScale)
+                .chatSendKey(controller.sendKey)
+            }
             Divider()
             ShortcutFooter(
-                [.init(controller.sendKey.label, "send"), .init("esc", "stop"), .init("↑", "history"), .init("⌘N", "new chat")],
+                footerShortcuts,
                 palette: tokens.pickerPalette(),
                 settingsHelp: "Settings · ⌘,",
                 onSettings: onSettings
@@ -105,6 +112,10 @@ struct ChattaView: View {
                 .keyboardShortcut("0", modifiers: .command)
                 .hidden()
         }
+    }
+
+    private var footerShortcuts: [ShortcutHint] {
+        [.init(controller.sendKey.label, "send"), .init("esc", "stop"), .init("↑", "history"), .init("⌘N", "new chat")]
     }
 
     private func modeBar(tokens: ThemeTokens) -> some View {
@@ -149,7 +160,18 @@ struct ChattaView: View {
             Spacer(minLength: 8)
 
             if controller.mode == .configure {
-                Text("Config workspace")
+                Picker("Configure Ting provider", selection: Binding(
+                    get: { controller.useLocalModelForConfigure },
+                    set: { controller.selectLocalConfigureModel($0) }
+                )) {
+                    Text("ACP agent").tag(false)
+                    Text("Local API model").tag(true).disabled(!controller.hasLocalModel)
+                }
+                .labelsHidden()
+                .fixedSize()
+                .help("To use a local model, save a local API connection in Settings › Chatta.")
+            } else if controller.usesOpenAIChat {
+                Text("OpenAI-compatible API")
                     .font(.system(size: 11))
                     .foregroundStyle(tokens.mutedColor)
             } else {

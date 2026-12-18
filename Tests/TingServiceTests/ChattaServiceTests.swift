@@ -75,6 +75,30 @@ final class ChattaServiceTests: XCTestCase {
         win.contentView?.layoutSubtreeIfNeeded()
         XCTAssertEqual(win.frame.size, initialSize)
 
+        // Direct Chat never launches ACP. Configure Ting still uses the agent.
+        var direct = ChattaSettings()
+        direct.chatProvider = .openAICompatible
+        controller.configure(direct)
+        controller.open()
+        XCTAssertTrue(controller.usesOpenAIChat)
+        XCTAssertEqual(controller.session.phase, .disconnected)
+        controller.setMode(.configure)
+        XCTAssertFalse(controller.usesOpenAIChat)
+        XCTAssertNotEqual(controller.session.phase, .disconnected)
+        direct.openAICompatible = .init(baseURL: "http://localhost:11434/v1", model: "local")
+        controller.configure(direct)
+        controller.selectLocalConfigureModel(true)
+        XCTAssertTrue(controller.usesOpenAIChat)
+        XCTAssertNotNil(controller.localWorkspace)
+        XCTAssertEqual(controller.session.phase, .disconnected)
+        direct.openAICompatible = .init(baseURL: "https://provider.example/v1", model: "hosted")
+        controller.configure(direct)
+        XCTAssertFalse(controller.usesOpenAIChat)
+        XCTAssertNil(controller.localWorkspace)
+        controller.setMode(.chat)
+        XCTAssertEqual(controller.session.phase, .disconnected)
+        controller.configure(ChattaSettings())
+
         // Chat mode: auto-connects and sends raw user message without setup prefix.
         controller.open(mode: .chat)
         for _ in 0..<200 where controller.session.phase == .connecting {
