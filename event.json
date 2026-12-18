@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 56,
-  "time": "2026-12-18T22:59:59Z",
+  "seq": 57,
+  "time": "2026-12-18T23:00:08Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && (cm run checks-now 2>&1 | tail -15) ; git …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A && git status --short && git co…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 55,
+    "call": 56,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && (cm run checks-now 2>&1 | tail -15) ; git diff -- Sources/Ting/Chatta/ChattaController.sw…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add -A && git status --short && git commit -q -F - <<'EOF'"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
