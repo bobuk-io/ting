@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-18T06:53:48Z",
+  "seq": 6,
+  "time": "2026-12-18T06:53:57Z",
   "session": "ting0737-01-run-590",
   "agent": "cm",
   "branch": "cm/ting0737-01",
   "type": "tool",
-  "summary": "shell uv --version >/dev/null 2>&1; ls .venv 2>/dev/null; swift test --filter sourceVersionMatchesVersionEnv 2>&1 | tai…",
+  "summary": "shell perl -pi -e 's/^MARKETING_VERSION=.*/MARKETING_VERSION=0.7.37/; s/^BUILD_NUMBER=.*/BUILD_NUMBER=52/' version.env",
   "data": {
     "request": "ting0737",
     "ticket": "ting0737#01",
     "run": 590,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "uv --version >/dev/null 2>&1; ls .venv 2>/dev/null; swift test --filter sourceVersionMatchesVersionEnv 2>&1 | tail -5"
+    "args": "perl -pi -e 's/^MARKETING_VERSION=.*/MARKETING_VERSION=0.7.37/; s/^BUILD_NUMBER=.*/BUILD_NUMBER=52/' version.env"
   },
   "snapshot": null,
-  "tree": "46f22932aaf76591afa739d87e00281e8c98a2b3",
-  "changed": false
+  "tree": "d2434b2bebda6856b3b7ac48d4c285dd9d054ee5",
+  "changed": true
 }
