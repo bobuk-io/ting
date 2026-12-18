@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-18T22:50:05Z",
+  "seq": 34,
+  "time": "2026-12-18T22:50:08Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"func write(_ config\\|func write(…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln \"struct ConfigStore\\|class Confi…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 32,
+    "call": 33,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"func write(_ config\\|func write(\" Sources/TingCore/*.swift Sources/TingRuntime/…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln \"struct ConfigStore\\|class ConfigStore\" Sources | head; f=$(grep -rln \"struct C…"
   },
   "snapshot": null,
   "tree": "f85596c36014b448d4207abaa6cb02ff58177c16",
