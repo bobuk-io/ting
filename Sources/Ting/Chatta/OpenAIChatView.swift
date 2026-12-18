@@ -19,7 +19,8 @@ struct OpenAIChatView: View {
                 if chat.messages.isEmpty && chat.pendingPrompt == nil {
                     emptyCanvas(model: connection.model)
                 } else {
-                    transcript
+                    OpenAIChatTranscript(messages: chat.messages, prompt: chat.pendingPrompt,
+                                         partialReply: chat.partialReply, tokens: tokens, scale: controller.textScale)
                 }
 
                 if let proposal = chat.proposal, let workspace = controller.localWorkspace {
@@ -98,52 +99,6 @@ struct OpenAIChatView: View {
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var transcript: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ForEach(chat.messages.indices, id: \.self) { index in
-                        let message = chat.messages[index]
-                        turn(message.content, role: message.role)
-                    }
-                    if let prompt = chat.pendingPrompt {
-                        turn(prompt, role: .user)
-                        if !chat.partialReply.isEmpty {
-                            turn(chat.partialReply, role: .assistant)
-                        }
-                        ProgressView(chat.partialReply.isEmpty ? "Waiting for reply…" : "Receiving reply…")
-                            .controlSize(.small)
-                    }
-                    Color.clear.frame(height: 1).id("bottom")
-                }
-                .padding(16)
-            }
-            .defaultScrollAnchor(.bottom)
-            .onChange(of: chat.pendingPrompt) { _, _ in proxy.scrollTo("bottom", anchor: .bottom) }
-        }
-    }
-
-    @ViewBuilder
-    private func turn(_ content: String, role: OpenAIChatClient.Message.Role) -> some View {
-        Group {
-            if role == .user {
-                Text(content)
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 9)
-                    .background(tokens.elevatedColor, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(tokens.lineColor) }
-                    .padding(.trailing, 36)
-            } else {
-                OpenAIReplyMarkdown(text: content, tokens: tokens, scale: controller.textScale)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .font(.system(size: scaled(13.5)))
-        .lineSpacing(3.5)
-        .textSelection(.enabled)
-        .contextMenu { Button("Copy Markdown") { copy(content) } }
     }
 
     private func composer(model: String) -> some View {
@@ -245,11 +200,6 @@ struct OpenAIChatView: View {
         .padding(.bottom, 8)
     }
 
-    private func copy(_ content: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(content, forType: .string)
-    }
-
     private func send() {
         chat.send(controller.openAIConnection, workspace: controller.localWorkspace)
     }
@@ -272,6 +222,144 @@ struct OpenAIChatView: View {
     }
 }
 
+struct OpenAIChatTranscript: View {
+    let messages: [OpenAIChatClient.Message]
+    let prompt: String?
+    let partialReply: String
+    let tokens: ThemeTokens
+    let scale: Double
+    @State private var pinnedToBottom = true
+    @State private var scrollGeometry: TranscriptGeometry?
+
+    var body: some View {
+        GeometryReader { viewport in
+            ScrollViewReader { proxy in
+                ZStack(alignment: .bottomTrailing) {
+                    ScrollView(.vertical) {
+                        document
+                            .background {
+                                GeometryReader { content in
+                                    let frame = content.frame(in: .named("api-transcript"))
+                                    Color.clear.preference(key: TranscriptGeometryKey.self, value: TranscriptGeometry(
+                                        contentHeight: frame.height,
+                                        viewportHeight: viewport.size.height,
+                                        contentBottom: frame.maxY
+                                    ))
+                                }
+                            }
+                    }
+                    .coordinateSpace(name: "api-transcript")
+                    .onPreferenceChange(TranscriptGeometryKey.self) { next in
+                        guard let next else { return }
+                        let resized = next.contentHeight != scrollGeometry?.contentHeight
+                            || next.viewportHeight != scrollGeometry?.viewportHeight
+                        scrollGeometry = next
+                        if resized && pinnedToBottom && next.distanceFromBottom > 0.5 {
+                            proxy.scrollTo("chat-end", anchor: .bottom)
+                        } else {
+                            pinnedToBottom = next.isNearBottom
+                        }
+                    }
+                    .onChange(of: prompt) { _, next in
+                        if next != nil {
+                            pinnedToBottom = true
+                            proxy.scrollTo("chat-end", anchor: .bottom)
+                        }
+                    }
+
+                    if !pinnedToBottom {
+                        Button {
+                            pinnedToBottom = true
+                            proxy.scrollTo("chat-end", anchor: .bottom)
+                        } label: {
+                            Image(systemName: "arrow.down")
+                                .font(.system(size: 11 * scale, weight: .semibold))
+                                .frame(width: 28, height: 28)
+                                .background(tokens.elevatedColor, in: Circle())
+                                .overlay { Circle().strokeBorder(tokens.lineColor) }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(12)
+                        .help("Jump to bottom")
+                        .accessibilityLabel("Jump to bottom")
+                    }
+                }
+            }
+        }
+        .clipped()
+    }
+
+    private var document: some View {
+        // The end anchor follows the fully measured reply and its padding.
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(messages.indices, id: \.self) { index in
+                    let message = messages[index]
+                    turn(message.content, role: message.role)
+                }
+                if let prompt {
+                    turn(prompt, role: .user)
+                    if !partialReply.isEmpty {
+                        turn(partialReply, role: .assistant)
+                    }
+                    ProgressView(partialReply.isEmpty ? "Waiting for reply…" : "Receiving reply…")
+                        .controlSize(.small)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Color.clear.frame(height: 1)
+                .id("chat-end")
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private func turn(_ content: String, role: OpenAIChatClient.Message.Role) -> some View {
+        Group {
+            if role == .user {
+                Text(content)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 9)
+                    .background(tokens.elevatedColor, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(tokens.lineColor) }
+                    .padding(.trailing, 36)
+            } else {
+                OpenAIReplyMarkdown(text: content, tokens: tokens, scale: scale)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .font(.system(size: 13.5 * scale))
+        .lineSpacing(3.5)
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+        .contextMenu { Button("Copy Markdown") { copy(content) } }
+    }
+
+    private func copy(_ content: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(content, forType: .string)
+    }
+}
+
+private struct TranscriptGeometry: Equatable {
+    let contentHeight: CGFloat
+    let viewportHeight: CGFloat
+    let contentBottom: CGFloat
+
+    var distanceFromBottom: CGFloat { contentBottom - viewportHeight }
+    var isNearBottom: Bool { distanceFromBottom <= 48 }
+}
+
+private enum TranscriptGeometryKey: PreferenceKey {
+    static let defaultValue: TranscriptGeometry? = nil
+
+    static func reduce(value: inout TranscriptGeometry?, nextValue: () -> TranscriptGeometry?) {
+        if let next = nextValue() { value = next }
+    }
+}
+
 private struct OpenAIReplyMarkdown: View {
     let text: String
     let tokens: ThemeTokens
@@ -289,12 +377,11 @@ private struct OpenAIReplyMarkdown: View {
                         .font(.system(size: max(14, 19 - Double(level)) * scale, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
                 case .code(let text):
-                    ScrollView(.horizontal) {
-                        Text(text)
-                            .font(.system(size: 12 * scale, design: .monospaced))
-                            .padding(10)
-                    }
-                    .background(tokens.fieldColor, in: RoundedRectangle(cornerRadius: 7))
+                    Text(text)
+                        .font(.system(size: 12 * scale, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                        .background(tokens.fieldColor, in: RoundedRectangle(cornerRadius: 7))
                 }
             }
         }
