@@ -1,5 +1,6 @@
 import BobukSystem
 import Foundation
+import Network
 
 struct OpenAIChatEndpoint {
     let baseURL: URL
@@ -11,7 +12,7 @@ struct OpenAIChatEndpoint {
               let scheme = parts.scheme?.lowercased(),
               let host = parts.host?.lowercased(), !host.isEmpty,
               parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
-              scheme == "https" || (scheme == "http" && ["localhost", "127.0.0.1", "[::1]", "::1"].contains(host))
+              scheme == "https" || (scheme == "http" && Self.isLocalAddress(host))
         else { throw OpenAIChatError.invalidURL }
 
         parts.scheme = scheme
@@ -32,6 +33,19 @@ struct OpenAIChatEndpoint {
         completionsURL = completions
     }
 
+    private static func isLocalAddress(_ host: String) -> Bool {
+        if host == "localhost" { return true }
+        if let address = IPv4Address(host) {
+            let bytes = address.rawValue
+            return bytes[0] == 127 || bytes[0] == 10
+                || (bytes[0] == 172 && (16...31).contains(bytes[1]))
+                || (bytes[0] == 192 && bytes[1] == 168)
+        }
+        let literal = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        guard let address = IPv6Address(literal) else { return false }
+        return address == .loopback || address.rawValue[0] & 0xfe == 0xfc
+    }
+
     var credential: KeychainItem {
         KeychainItem(service: "io.bobuk.ting.chatta.openai", account: completionsURL.absoluteString)
     }
@@ -43,7 +57,7 @@ enum OpenAIChatError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL: "Use an HTTPS API base URL or an HTTP loopback address, without credentials, a query, or a fragment."
+        case .invalidURL: "Use an HTTPS API base URL or an HTTP address on your private network. Leave credentials, queries, and fragments out of the URL."
         case .missingModel: "Enter the provider’s model ID in Settings › Chatta."
         case .invalidKey: "The API key must be a single token without whitespace."
         case .invalidResponse: "The server returned an invalid Chat Completions response."

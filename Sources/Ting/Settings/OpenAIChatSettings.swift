@@ -19,34 +19,30 @@ struct OpenAIChatSettings: View {
         Section {
             TextField("Base URL", text: $baseURL, prompt: Text("http://localhost:11434/v1"))
             TextField("Model ID", text: $modelID)
-            Button("Save Connection", action: saveConnection)
-                .disabled(!hasEdits)
-            if connection != nil && !hasEdits {
-                SecureField("API key", text: $apiKey, prompt: Text(hasKey ? "Saved in Keychain" : "Optional"))
-                HStack {
-                    Button("Save API Key", action: saveKey).disabled(apiKey.isEmpty)
-                    if hasKey { Button("Remove API Key", action: removeKey) }
-                }
-                Text("Changing the API key starts a new chat.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            SecureField("API Key", text: $apiKey,
+                        prompt: Text(hasKey && baseURL == connection?.baseURL ? "Saved in Keychain" : "If required by your provider"))
+            HStack {
+                Button("Save Connection", action: saveConnection)
+                    .disabled(!hasEdits && apiKey.isEmpty)
+                if hasKey && !hasEdits { Button("Remove API Key", action: removeKey) }
             }
             if let error { Text(error).font(.caption).foregroundStyle(.red) }
-            Text("Enter the base URL including any version path, such as /v1. Chat sends messages to this endpoint. You can leave the API key blank for a server that allows unauthenticated requests.")
+            Text("Include the API version path, such as /v1. Ting stores the API key in Keychain. Use HTTPS when possible to encrypt your key and messages in transit.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: { SettingsSectionTitle("OpenAI-compatible API") }
         .onAppear(perform: loadConnection)
-        .onChange(of: connection) { _, _ in loadConnection() }
-        .onChange(of: baseURL) { _, _ in apiKey = "" }
+        .onChange(of: connection) { _, _ in
+            if hasEdits { loadConnection() }
+        }
     }
 
     private func loadConnection() {
         baseURL = connection?.baseURL ?? ""
         modelID = connection?.model ?? ""
         apiKey = ""
-        hasKey = false
         error = nil
+        hasKey = false
         guard let connection else { return }
         do {
             hasKey = try OpenAIChatEndpoint(connection.baseURL).credential.read() != nil
@@ -60,26 +56,24 @@ struct OpenAIChatSettings: View {
             let endpoint = try OpenAIChatEndpoint(baseURL)
             let name = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty else { throw OpenAIChatError.missingModel }
+            let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !apiKey.isEmpty {
+                guard !key.isEmpty else { throw OpenAIChatError.invalidKey }
+                try OpenAIChatClient.validateKey(key)
+            }
             let next = ChattaSettings.OpenAICompatible(baseURL: endpoint.baseURL.absoluteString, model: name)
             app.update { $0.chatta.openAICompatible = next }
-            if connection == next {
-                loadConnection()
-            } else {
+            guard connection == next else {
                 error = app.configError
+                return
             }
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
-
-    private func saveKey() {
-        guard let connection, !hasEdits else { return }
-        do {
-            let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !key.isEmpty else { throw OpenAIChatError.invalidKey }
-            try OpenAIChatClient.validateKey(key)
-            try OpenAIChatEndpoint(connection.baseURL).credential.write(key)
-            app.chatta.openAIChat.reset()
+            baseURL = next.baseURL
+            modelID = next.model
+            if !key.isEmpty {
+                hasKey = false
+                try endpoint.credential.write(key)
+                app.chatta.openAIChat.reset()
+            }
             loadConnection()
         } catch {
             self.error = error.localizedDescription

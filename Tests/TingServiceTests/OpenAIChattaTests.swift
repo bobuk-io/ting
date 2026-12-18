@@ -11,7 +11,13 @@ final class OpenAIChattaTests: XCTestCase {
         XCTAssertNotEqual(local.credential, try OpenAIChatEndpoint("https://provider.example/v1").credential)
         XCTAssertEqual(try OpenAIChatEndpoint("http://[::1]:8080/v1").completionsURL.absoluteString,
                        "http://[::1]:8080/v1/chat/completions")
-        for invalid in ["http://provider.example/v1", "https://key@provider.example/v1",
+        let lan = try OpenAIChatEndpoint("http://192.168.10.20:9998/v1")
+        XCTAssertEqual(lan.completionsURL.absoluteString, "http://192.168.10.20:9998/v1/chat/completions")
+        XCTAssertNotEqual(lan.credential, try OpenAIChatEndpoint("https://192.168.10.20:9998/v1").credential)
+        for address in ["10.0.0.5", "172.16.0.1", "172.31.0.1", "[fd00::1]"] {
+            XCTAssertNoThrow(try OpenAIChatEndpoint("http://\(address)/v1"))
+        }
+        for invalid in ["http://provider.example/v1", "http://172.32.0.1/v1", "https://key@provider.example/v1",
                         "https://provider.example/v1?key=x", "https://provider.example/v1#key", "/v1"] {
             XCTAssertThrowsError(try OpenAIChatEndpoint(invalid))
         }
@@ -32,6 +38,9 @@ final class OpenAIChattaTests: XCTestCase {
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("test-key"))
         let anonymous = try OpenAIChatClient.request(endpoint: local, model: "model-id", key: nil, messages: messages)
         XCTAssertNil(anonymous.value(forHTTPHeaderField: "Authorization"))
+        let hosted = try OpenAIChatClient.request(endpoint: OpenAIChatEndpoint("https://provider.example/v1"),
+                                                  model: "model-id", key: "hosted-key", messages: messages)
+        XCTAssertEqual(hosted.value(forHTTPHeaderField: "Authorization"), "Bearer hosted-key")
         XCTAssertThrowsError(try OpenAIChatClient.request(endpoint: local, model: "model-id", key: "x\r\ny", messages: messages))
     }
 

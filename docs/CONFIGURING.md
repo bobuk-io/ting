@@ -148,9 +148,10 @@ nothing needs a restart. **Never** write the approvals and remembered values in
   the Chatta window change and save it; `sendKey` is `commandReturn` (⌘↩ sends, ↩ adds a line) or
   `return` (↩ sends, ⇧↩ or ⌥↩ adds a line, an input method's ↩ still confirms its text).
   To chat directly with a model, choose **OpenAI-compatible API** under **Settings › Chatta › Chat
-  provider**. Save the base URL including the version path (for example
-  `http://localhost:11434/v1` for Ollama) and the model ID, then save an API key if the endpoint
-  requires one. Hosted endpoints use HTTPS. The key is stored in macOS Keychain for that
+  provider**. Enter the base URL including the version path (for example
+  `http://localhost:11434/v1` for Ollama), the model ID, and the API key if the endpoint
+  requires one, then click **Save Connection**. Private network addresses can use HTTP, and
+  hosted endpoints use HTTPS. The key is stored in macOS Keychain for that
   endpoint. The JSON settings are `"chatProvider": "openAICompatible"` and
   `"openAICompatible": {"baseURL": "http://localhost:11434/v1", "model": "your-model-id"}`.
   This provider sends the text conversation to the configured endpoint using Chat Completions.
