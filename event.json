@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-18T06:53:07Z",
+  "seq": 3,
+  "time": "2026-12-18T06:53:08Z",
   "session": "ting0737-01-run-590",
   "agent": "cm",
   "branch": "cm/ting0737-01",
   "type": "tool",
-  "summary": "shell cat version.env; cat Sources/TingCore/TingVersion.swift | head -20; cat docs/releases/v0.7.36.md; echo ----; cat …",
+  "summary": "shell sed -n 205,240p docs/CONFIGURING.md; sed -n 478,520p docs/CONFIGURING.md; grep -rn \"Screen Recording\" docs/CONFIG…",
   "data": {
     "request": "ting0737",
     "ticket": "ting0737#01",
     "run": 590,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cat version.env; cat Sources/TingCore/TingVersion.swift | head -20; cat docs/releases/v0.7.36.md; echo ----; cat docs/releases/v0.7.35.md | head -30; grep -n \"W…"
+    "args": "sed -n 205,240p docs/CONFIGURING.md; sed -n 478,520p docs/CONFIGURING.md; grep -rn \"Screen Recording\" docs/CONFIGURING.md | head"
   },
   "snapshot": null,
   "tree": "e468bf0f2cfb2a813265eebcea3b33189a83ba55",
