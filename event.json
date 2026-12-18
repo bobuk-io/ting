@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-18T22:45:58Z",
+  "seq": 10,
+  "time": "2026-12-18T22:46:01Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && Scripts/update_bobukkit.sh 2>&1 | tail -15…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && wc -l README.md AGENTS.md …",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && Scripts/update_bobukkit.sh 2>&1 | tail -15 && cat Vendor/BobukKit/VERSION && git status -…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0/Vendor/BobukKit\" && wc -l README.md AGENTS.md COOKBOOK.md && cat AGENTS.md && git diff -- REA…"
   },
   "snapshot": null,
   "tree": "ea9bbb55c94928e0908229cd60963b309a04a506",
-  "changed": true
+  "changed": false
 }
