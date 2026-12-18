@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 79,
-  "time": "2026-12-18T23:04:16Z",
+  "seq": 80,
+  "time": "2026-12-18T23:04:18Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine\" && ls hooks line-facts mac-facts 2>/dev/null | head -20;…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine\" && ls -la hooks/r9; for f in hooks/r9/*; do echo \"== $f\"…",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 2,
-    "call": 18,
+    "call": 19,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine\" && ls hooks line-facts mac-facts 2>/dev/null | head -20; cat line-facts/* 2>/dev/null | grep -i -B2 -A5…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine\" && ls -la hooks/r9; for f in hooks/r9/*; do echo \"== $f\"; head -40 \"$f\"; done 2>/dev/null | head -80"
   },
   "snapshot": null,
   "tree": "7f2c7f6c48388e08a5d1e86744fe4ee2e874d13c",
