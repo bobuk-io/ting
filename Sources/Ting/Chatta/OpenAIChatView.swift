@@ -1,3 +1,4 @@
+import AppKit
 import BobukCore
 import BobukUI
 import SwiftUI
@@ -6,37 +7,33 @@ struct OpenAIChatView: View {
     @Bindable var controller: ChattaController
     @Bindable var chat: OpenAIChatSession
     let tokens: ThemeTokens
+    let emptyTitle: String
+    let starters: [String]
     let onSettings: () -> Void
     @FocusState private var composerFocused: Bool
     @State private var hostWindow = WindowReference()
 
     var body: some View {
         if let connection = controller.openAIConnection {
-            transcript(model: connection.model)
-            Divider()
-            if let proposal = chat.proposal, let workspace = controller.localWorkspace {
-                proposalReview(proposal, workspace: workspace)
-                Divider()
-            }
-            HStack(alignment: .bottom, spacing: 10) {
-                TextEditor(text: $chat.draft)
-                    .font(.system(size: 13 * controller.textScale))
-                    .frame(height: 64 * controller.textScale)
-                    .scrollContentBackground(.hidden)
-                    .background(tokens.fieldColor, in: RoundedRectangle(cornerRadius: 6))
-                    .accessibilityLabel("Message")
-                    .focused($composerFocused)
-                    .onKeyPress(.return, phases: .down, action: handleReturn)
-                if chat.pendingPrompt != nil {
-                    Button("Stop") { chat.stop() }
-                        .keyboardShortcut(.cancelAction)
+            VStack(spacing: 0) {
+                if chat.messages.isEmpty && chat.pendingPrompt == nil {
+                    emptyCanvas(model: connection.model)
                 } else {
-                    Button("Send", action: send)
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(!chat.canSend)
+                    transcript
                 }
+
+                if let proposal = chat.proposal, let workspace = controller.localWorkspace {
+                    proposalReview(proposal, workspace: workspace)
+                } else if let error = chat.error {
+                    errorBanner(error)
+                }
+
+                composer(model: connection.model)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 4)
+                    .padding(.bottom, 16)
             }
-            .padding(14)
+            .foregroundStyle(tokens.inkColor)
             .windowReference(hostWindow)
             .onAppear { composerFocused = true }
             .onChange(of: chat.focusRequest) { _, _ in composerFocused = true }
@@ -51,38 +48,174 @@ struct OpenAIChatView: View {
         }
     }
 
-    private func transcript(model: String) -> some View {
+    private func scaled(_ size: Double) -> Double { size * controller.textScale }
+
+    private func emptyCanvas(model: String) -> some View {
+        VStack(spacing: 16) {
+            Spacer(minLength: 12)
+            VStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: scaled(18), weight: .light))
+                    .foregroundStyle(tokens.accentColor)
+                    .frame(width: 36, height: 36)
+                    .background(tokens.accentSurfaceColor, in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                Text(emptyTitle)
+                    .font(.system(size: scaled(17), weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(controller.localWorkspace == nil ? "Start a conversation with \(model)."
+                     : "\(model) can read Ting files and propose an edit for your review.")
+                    .font(.system(size: scaled(12.5)))
+                    .foregroundStyle(tokens.mutedColor)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 320)
+            }
+            VStack(spacing: 6) {
+                ForEach(starters, id: \.self) { starter in
+                    Button {
+                        chat.draft = starter
+                        composerFocused = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(starter)
+                                .font(.system(size: scaled(12.5)))
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: scaled(10)))
+                                .foregroundStyle(tokens.mutedColor)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(tokens.elevatedColor, in: RoundedRectangle(cornerRadius: 7))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: 320)
+            Spacer(minLength: 12)
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
-                    if chat.messages.isEmpty && chat.pendingPrompt == nil && chat.error == nil {
-                        Text(controller.localWorkspace == nil ? "Send a message to \(model)."
-                             : "\(model) can read Ting files and propose an edit for your review.")
-                            .foregroundStyle(tokens.mutedColor)
-                    }
                     ForEach(chat.messages.indices, id: \.self) { index in
                         let message = chat.messages[index]
                         turn(message.content, role: message.role)
                     }
                     if let prompt = chat.pendingPrompt {
                         turn(prompt, role: .user)
-                        if chat.partialReply.isEmpty {
-                            ProgressView("Waiting for reply…").controlSize(.small)
-                        } else {
+                        if !chat.partialReply.isEmpty {
                             turn(chat.partialReply, role: .assistant)
                         }
-                    }
-                    if let error = chat.error, chat.proposal == nil {
-                        Text(error).foregroundStyle(.red)
+                        ProgressView(chat.partialReply.isEmpty ? "Waiting for reply…" : "Receiving reply…")
+                            .controlSize(.small)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
-                .font(.system(size: 13 * controller.textScale))
                 .padding(16)
             }
             .defaultScrollAnchor(.bottom)
             .onChange(of: chat.pendingPrompt) { _, _ in proxy.scrollTo("bottom", anchor: .bottom) }
         }
+    }
+
+    @ViewBuilder
+    private func turn(_ content: String, role: OpenAIChatClient.Message.Role) -> some View {
+        Group {
+            if role == .user {
+                Text(content)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 9)
+                    .background(tokens.elevatedColor, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(tokens.lineColor) }
+                    .padding(.trailing, 36)
+            } else {
+                OpenAIReplyMarkdown(text: content, tokens: tokens, scale: controller.textScale)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .font(.system(size: scaled(13.5)))
+        .lineSpacing(3.5)
+        .textSelection(.enabled)
+        .contextMenu { Button("Copy Markdown") { copy(content) } }
+    }
+
+    private func composer(model: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField(chat.pendingPrompt == nil ? placeholder : "Waiting for reply…", text: $chat.draft, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(.system(size: scaled(13.5)))
+                .lineLimit(1...5)
+                .focused($composerFocused)
+                .frame(minHeight: 22)
+                .onKeyPress(.upArrow) { chat.recallPreviousPrompt() ? .handled : .ignored }
+                .onKeyPress(.downArrow) { chat.recallNextPrompt() ? .handled : .ignored }
+                .onKeyPress(.return, phases: .down, action: handleReturn)
+
+            HStack(spacing: 8) {
+                Menu {
+                    Button("API Connection Settings…", action: onSettings)
+                } label: {
+                    Label(model, systemImage: "chevron.up.chevron.down")
+                        .lineLimit(1)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 230, alignment: .leading)
+                .help("OpenAI-compatible API model")
+                if let folder = controller.localWorkspace?.configURL.deletingLastPathComponent() {
+                    Label(folder.lastPathComponent, systemImage: "folder")
+                        .font(.system(size: scaled(11)))
+                        .foregroundStyle(tokens.mutedColor)
+                        .lineLimit(1)
+                        .help(folder.path)
+                }
+                Spacer(minLength: 4)
+                if chat.pendingPrompt != nil {
+                    Button { chat.stop() } label: { Image(systemName: "stop.fill") }
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityLabel("Stop")
+                        .help("Stop")
+                } else {
+                    Button(action: send) { Image(systemName: "arrow.up") }
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .disabled(!chat.canSend)
+                        .accessibilityLabel("Send")
+                        .help("Send")
+                }
+            }
+            .buttonStyle(QuietButtonStyle(palette: tokens.pickerPalette(), height: 24))
+        }
+        .padding(.horizontal, 13)
+        .padding(.top, 11)
+        .padding(.bottom, 9)
+        .background(tokens.fieldColor, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(chat.canSend ? tokens.accentColor.opacity(0.55) : tokens.lineColor)
+        }
+    }
+
+    private var placeholder: String {
+        controller.localWorkspace == nil ? "Message…" : "Describe a Ting change or micro-app…"
+    }
+
+    private func errorBanner(_ error: String) -> some View {
+        Label(error, systemImage: "exclamationmark.triangle")
+            .font(.system(size: scaled(12.5)))
+            .foregroundStyle(tokens.dangerColor)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(tokens.dangerColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            .textSelection(.enabled)
     }
 
     private func proposalReview(
@@ -102,28 +235,23 @@ struct OpenAIChatView: View {
             HStack {
                 Button("Apply Change") { chat.applyProposal(in: workspace) }
                 Button("Discard") { chat.discardProposal() }
+                if let error = chat.error { Text(error).font(.caption).foregroundStyle(tokens.dangerColor) }
             }
-            if let error = chat.error { Text(error).font(.caption).foregroundStyle(.red) }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tokens.elevatedColor, in: RoundedRectangle(cornerRadius: 9))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private func copy(_ content: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(content, forType: .string)
     }
 
     private func send() {
         chat.send(controller.openAIConnection, workspace: controller.localWorkspace)
-    }
-
-    private func turn(_ content: String, role: OpenAIChatClient.Message.Role) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(role == .user ? "You" : "Assistant")
-                .font(.system(size: 11 * controller.textScale, weight: .semibold))
-                .foregroundStyle(tokens.mutedColor)
-            Text(content)
-                .foregroundStyle(tokens.inkColor)
-                .textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func handleReturn(_ press: KeyPress) -> KeyPress.Result {
@@ -132,8 +260,49 @@ struct OpenAIChatView: View {
             command: press.modifiers.contains(.command), control: press.modifiers.contains(.control),
             composing: KeyEquivalent.isComposing(in: hostWindow.window)
         )
-        guard action == .send else { return .ignored }
-        send()
+        switch action {
+        case .system: return .ignored
+        case .newLine:
+            guard let editor = hostWindow.window?.firstResponder as? NSTextView else { return .ignored }
+            editor.insertNewlineIgnoringFieldEditor(nil)
+        case .send:
+            send()
+        }
         return .handled
+    }
+}
+
+private struct OpenAIReplyMarkdown: View {
+    let text: String
+    let tokens: ThemeTokens
+    let scale: Double
+
+    var body: some View {
+        let blocks = OpenAIReplyBlock.parse(text)
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(blocks.indices, id: \.self) { index in
+                switch blocks[index] {
+                case .prose(let text):
+                    Text(inlineMarkdown(text))
+                case .heading(let text, let level):
+                    Text(inlineMarkdown(text))
+                        .font(.system(size: max(14, 19 - Double(level)) * scale, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                case .code(let text):
+                    ScrollView(.horizontal) {
+                        Text(text)
+                            .font(.system(size: 12 * scale, design: .monospaced))
+                            .padding(10)
+                    }
+                    .background(tokens.fieldColor, in: RoundedRectangle(cornerRadius: 7))
+                }
+            }
+        }
+        .tint(tokens.accentColor)
+    }
+
+    private func inlineMarkdown(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(text)
     }
 }

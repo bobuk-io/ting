@@ -50,7 +50,10 @@ struct ChattaView: View {
             modeBar(tokens: tokens)
             Divider()
             if controller.usesOpenAIChat {
-                OpenAIChatView(controller: controller, chat: controller.openAIChat, tokens: tokens, onSettings: onSettings)
+                OpenAIChatView(
+                    controller: controller, chat: controller.openAIChat, tokens: tokens,
+                    emptyTitle: emptyTitle, starters: starters, onSettings: onSettings
+                )
             } else {
                 AgentChatView(
                     session: controller.session,
@@ -112,10 +115,7 @@ struct ChattaView: View {
     }
 
     private var footerShortcuts: [ShortcutHint] {
-        var items: [ShortcutHint] = [.init(controller.sendKey.label, "send"), .init("esc", "stop")]
-        if !controller.usesOpenAIChat { items.append(.init("↑", "history")) }
-        items.append(.init("⌘N", "new chat"))
-        return items
+        [.init(controller.sendKey.label, "send"), .init("esc", "stop"), .init("↑", "history"), .init("⌘N", "new chat")]
     }
 
     private func modeBar(tokens: ThemeTokens) -> some View {

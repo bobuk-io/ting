@@ -15,6 +15,9 @@ final class OpenAIChatSession {
     var draft = ""
 
     @ObservationIgnored private var request: Task<Void, Never>?
+    @ObservationIgnored private var promptHistory: [String] = []
+    @ObservationIgnored private var historyIndex: Int?
+    @ObservationIgnored private var stashedDraft = ""
 
     var canSend: Bool {
         pendingPrompt == nil && proposal == nil && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -29,6 +32,7 @@ final class OpenAIChatSession {
             if workspace != nil && !endpoint.isLocal { throw OpenAIChatError.localEndpointRequired }
             let key = try endpoint.credential.readString()
             let history = messages + [user]
+            rememberPrompt(prompt)
             draft = ""
             error = nil
             pendingPrompt = prompt
@@ -82,11 +86,50 @@ final class OpenAIChatSession {
         stop()
         messages = []
         proposal = nil
+        promptHistory = []
+        historyIndex = nil
+        stashedDraft = ""
         draft = ""
         error = nil
     }
 
     func requestComposerFocus() { focusRequest += 1 }
+
+    func recallPreviousPrompt() -> Bool {
+        guard !promptHistory.isEmpty else { return false }
+        if let index = historyIndex {
+            guard index > 0 else { return false }
+            historyIndex = index - 1
+            draft = promptHistory[index - 1]
+        } else {
+            guard draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+            stashedDraft = draft
+            historyIndex = promptHistory.count - 1
+            draft = promptHistory[promptHistory.count - 1]
+        }
+        return true
+    }
+
+    func recallNextPrompt() -> Bool {
+        guard let index = historyIndex else { return false }
+        if index + 1 < promptHistory.count {
+            historyIndex = index + 1
+            draft = promptHistory[index + 1]
+        } else {
+            historyIndex = nil
+            draft = stashedDraft
+            stashedDraft = ""
+        }
+        return true
+    }
+
+    private func rememberPrompt(_ prompt: String) {
+        historyIndex = nil
+        stashedDraft = ""
+        guard promptHistory.last != prompt else { return }
+        promptHistory.append(prompt)
+        if promptHistory.count > 50 { promptHistory.removeFirst() }
+    }
 
     func discardProposal() {
         guard let proposal else { return }
