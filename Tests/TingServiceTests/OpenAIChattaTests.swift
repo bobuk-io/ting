@@ -71,6 +71,18 @@ final class OpenAIChattaTests: XCTestCase {
         }
     }
 
+    func testLocalConfigureDecodesStructuredToolCalls() async throws {
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+        let result = try await OpenAIChatClient.completeWithTools(
+            endpoint: OpenAIChatEndpoint("http://localhost/tools"),
+            model: "test", key: nil, messages: [.init(role: "user", content: "List files.")],
+            tools: [.init("list_files", "List workspace files.")], timeout: 5, using: session
+        )
+        XCTAssertEqual(result.toolCalls?.first?.id, "call_1")
+        XCTAssertEqual(result.toolCalls?.first?.function.name, "list_files")
+    }
+
     private func makeSession() -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [OpenAIChatStub.self]
@@ -109,6 +121,8 @@ private final class OpenAIChatStub: URLProtocol {
         switch route {
         case "stream": body = streamStart + streamEnd
         case "truncated": body = streamStart
+        case "tools":
+            body = #"{"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"list_files","arguments":"{}"}}]}}]}"#
         default: body = #"{"choices":[{"message":{"content":"JSON reply"}}]}"#
         }
         let response = HTTPURLResponse(url: url, statusCode: route == "auth" ? 401 : 200, httpVersion: nil,

@@ -11,32 +11,48 @@ final class OpenAIChatSession {
     private(set) var partialReply = ""
     private(set) var error: String?
     private(set) var focusRequest = 0
+    private(set) var proposal: LocalConfigureWorkspace.Proposal?
     var draft = ""
 
     @ObservationIgnored private var request: Task<Void, Never>?
 
     var canSend: Bool {
-        pendingPrompt == nil && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        pendingPrompt == nil && proposal == nil && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    func send(_ connection: ChattaSettings.OpenAICompatible?) {
+    func send(_ connection: ChattaSettings.OpenAICompatible?, workspace: LocalConfigureWorkspace? = nil) {
         guard canSend, let connection else { return }
         let prompt = draft
         let user = OpenAIChatClient.Message(role: .user, content: prompt)
         do {
             let endpoint = try OpenAIChatEndpoint(connection.baseURL)
-            let urlRequest = try OpenAIChatClient.request(
-                endpoint: endpoint, model: connection.model, key: endpoint.credential.readString(),
-                messages: messages + [user]
-            )
+            if workspace != nil && !endpoint.isLocal { throw OpenAIChatError.localEndpointRequired }
+            let key = try endpoint.credential.readString()
+            let history = messages + [user]
             draft = ""
             error = nil
             pendingPrompt = prompt
             request = Task { [weak self] in
                 do {
-                    let reply = try await OpenAIChatClient.complete(urlRequest) { delta in
-                        guard !Task.isCancelled else { return }
-                        self?.partialReply += delta
+                    let reply: String
+                    if let workspace {
+                        let result = try await workspace.run(history: history) { messages, tools, timeout in
+                            try await OpenAIChatClient.completeWithTools(
+                                endpoint: endpoint, model: connection.model, key: key,
+                                messages: messages, tools: tools, timeout: timeout
+                            )
+                        }
+                        try Task.checkCancellation()
+                        self?.proposal = result.proposal
+                        reply = result.text
+                    } else {
+                        let urlRequest = try OpenAIChatClient.request(
+                            endpoint: endpoint, model: connection.model, key: key, messages: history
+                        )
+                        reply = try await OpenAIChatClient.complete(urlRequest) { delta in
+                            guard !Task.isCancelled else { return }
+                            self?.partialReply += delta
+                        }
                     }
                     try Task.checkCancellation()
                     self?.messages += [user, .init(role: .assistant, content: reply)]
@@ -65,11 +81,32 @@ final class OpenAIChatSession {
     func reset() {
         stop()
         messages = []
+        proposal = nil
         draft = ""
         error = nil
     }
 
     func requestComposerFocus() { focusRequest += 1 }
+
+    func discardProposal() {
+        guard let proposal else { return }
+        messages.append(.init(role: .user, content: "I discarded the proposed change to \(proposal.path)."))
+        self.proposal = nil
+        error = nil
+    }
+
+    func applyProposal(in workspace: LocalConfigureWorkspace) {
+        guard let proposal else { return }
+        do {
+            try workspace.apply(proposal)
+            messages.append(.init(role: .user, content: "I applied the proposed change to \(proposal.path)."))
+            self.proposal = nil
+            error = nil
+        } catch {
+            self.error = (error as? LocalConfigureWorkspace.WorkspaceError)?.errorDescription
+                ?? "Ting could not save the proposed change."
+        }
+    }
 
     private func finish() {
         request = nil
