@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 36,
-  "time": "2026-12-18T22:50:31Z",
+  "seq": 37,
+  "time": "2026-12-18T22:50:42Z",
   "session": "chatta115-02-run-609",
   "agent": "cm",
   "branch": "cm/chatta115-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^import AppKit$/import AppKit…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "chatta115",
     "ticket": "chatta115#02",
     "run": 609,
     "role": "work",
     "turn": 1,
-    "call": 35,
+    "call": 36,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^import AppKit$/import AppKit\\nimport BobukCore/' Tests/TingServiceTests/ZZE…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "505be171a2b557b059240ef713aadf4602d50768",
+  "tree": "df164292f42c50ceda842ada3b4d34b54925e185",
   "changed": true
 }
