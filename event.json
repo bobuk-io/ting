@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 39,
-  "time": "2026-12-19T20:32:33Z",
+  "seq": 40,
+  "time": "2026-12-19T20:32:37Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^@testable import Ting$/impor…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter \"LocalConfigureWorkspa…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 38,
+    "call": 39,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^@testable import Ting$/import TingCore\\n@testable import Ting/' Tests/TingS…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter \"LocalConfigureWorkspaceTests\" 2>&1 | grep -E \"error|failed|passed \\(…"
   },
   "snapshot": null,
   "tree": "db7b3a3da1ce5b2a9f867e036fdd69bd0d01b18b",
-  "changed": true
+  "changed": false
 }
