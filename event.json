@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 35,
-  "time": "2026-12-19T20:36:47Z",
+  "seq": 36,
+  "time": "2026-12-19T20:36:50Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 368,382p Sources/Ting/Model/AppMode…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 34,
+    "call": 35,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 368,382p Sources/Ting/Model/AppModel.swift; grep -n \"func wire\\|wireCallbacks\\|fun…"
   },
   "snapshot": null,
   "tree": "013324c806a2e853808c82ad84992c1ee0681a60",
-  "changed": true
+  "changed": false
 }
