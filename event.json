@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 126,
-  "time": "2026-12-19T22:23:49Z",
+  "seq": 127,
+  "time": "2026-12-19T22:23:51Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cm memory search \"TING_CONFIG io.bobuk.ting defaults\" 2>&1 | head -12; cd \"/Users/bobuk/Library/Application Suppo…",
+  "summary": "shell cm memory show ting-live-run-shared-defaults 2>&1 | head -5 | cut -c1-200",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 125,
+    "call": 126,
     "tool": "shell",
-    "args": "cm memory search \"TING_CONFIG io.bobuk.ting defaults\" 2>&1 | head -12; cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short…"
+    "args": "cm memory show ting-live-run-shared-defaults 2>&1 | head -5 | cut -c1-200"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
