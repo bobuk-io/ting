@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-19T21:16:15Z",
+  "seq": 3,
+  "time": "2026-12-19T21:16:18Z",
   "session": "formcenter-01-run-622",
   "agent": "cm",
   "branch": "cm/formcenter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -3 gh/pr-120 && git merg…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show --stat HEAD~1 && git show f95c2cc…",
   "data": {
     "request": "formcenter",
     "ticket": "formcenter#01",
     "run": 622,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -3 gh/pr-120 && git merge-base --is-ancestor gh/pr-120 HEAD; echo anc=$…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show --stat HEAD~1 && git show f95c2cc --stat && git show f95c2cc | head -150 && cat …"
   },
   "snapshot": null,
   "tree": "8f2b3a186cca002988d25dc635ae7a771fe4d84d",
