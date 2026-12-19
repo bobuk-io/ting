@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-19T20:27:10Z",
+  "seq": 7,
+  "time": "2026-12-19T20:27:12Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git checkout -q -b tmp-cp main && git cher…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff --diff-filter=U | head -400",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 5,
+    "call": 6,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git checkout -q -b tmp-cp main && git cherry-pick 75c7c8c 2>&1 | tail -15; git status --s…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff --diff-filter=U | head -400"
   },
   "snapshot": null,
   "tree": "7ad470677c560f5b84a7a7e16f57c30958c84e5c",
-  "changed": true
+  "changed": false
 }
