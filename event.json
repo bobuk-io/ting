@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 45,
-  "time": "2026-12-19T21:29:33Z",
+  "seq": 46,
+  "time": "2026-12-19T21:32:20Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -n \"macOS\\b.*notif\\|notification\" READM…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; cm note add \"toastidle#02 completion behavio…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 44,
+    "call": 45,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -n \"macOS\\b.*notif\\|notification\" README.md | head; sed -n 99,100p README.md | cut -c1…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; cm note add \"toastidle#02 completion behavior (for the micro-app guide): a run that succeed…"
   },
   "snapshot": null,
   "tree": "3498e12a56c560a859695a693b6591c11212950b",
