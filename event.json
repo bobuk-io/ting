@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 11,
+  "seq": 12,
   "time": "2026-12-19T21:53:21Z",
   "session": "widga117-01-run-625",
   "agent": "cm",
   "branch": "cm/widga117-01",
-  "type": "turn",
-  "summary": "The question is queued (id 16, answered by the analyst). I'll wait for the background task to report the answer.",
+  "type": "prompt",
+  "summary": "Your last message is not a Report. End now with one message that has the headings `## Done`, `## Result`, `## Criteria`…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 625,
     "role": "work",
-    "turn": 1,
+    "turn": 2,
     "call": 0,
     "tool": null,
-    "reply": "The question is queued (id 16, answered by the analyst). I'll wait for the background task to report the answer."
+    "prompt": "Your last message is not a Report. End now with one message that has the headings `## Done`, `## Result`, `## Criteria`, `## Changes`, `## Verified`, `## Gaps` and `## Questions`."
   },
   "snapshot": null,
-  "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
   "changed": false
 }
