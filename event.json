@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-19T22:02:21Z",
+  "seq": 9,
+  "time": "2026-12-19T22:02:30Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git checkout --ours -- Vendor/BobukKit && …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git checkout HEAD -- Vendor/BobukKit && gi…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git checkout --ours -- Vendor/BobukKit && git diff --name-only --diff-filter=U; echo ---;…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git checkout HEAD -- Vendor/BobukKit && git diff --cached --stat HEAD -- Vendor | tail -3…"
   },
   "snapshot": null,
   "tree": "3b13d2dee67998eee38fdd66fab28c4150f9e7df",
-  "changed": true
+  "changed": false
 }
