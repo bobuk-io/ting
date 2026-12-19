@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-19T21:25:39Z",
+  "seq": 14,
+  "time": "2026-12-19T21:25:43Z",
   "session": "formcenter-01-run-622",
   "agent": "cm",
   "branch": "cm/formcenter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cp Sources/Ting/Settings/SettingsRoot.swif…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"114\" Sources/TingCore/Contributor…",
   "data": {
     "request": "formcenter",
     "ticket": "formcenter#01",
     "run": 622,
     "role": "work",
     "turn": 1,
-    "call": 12,
+    "call": 13,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cp Sources/Ting/Settings/SettingsRoot.swift /tmp/sr-formcenter.swift && sed -i '' 's/Sett…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"114\" Sources/TingCore/Contributors.swift CONTRIBUTORS.md | cut -c1-200; tail -c …"
   },
   "snapshot": null,
   "tree": "c5f2a9208732b1f79b5765ba6cb5ad15b72b29d8",
