@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-19T21:23:10Z",
+  "seq": 25,
+  "time": "2026-12-19T21:24:24Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's/^import BobukUI$/import BobukCo…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's/^import BobukUI$/import BobukCore\\nimport BobukUI/' Sources/Ting/Model/AppToas…"
   },
   "snapshot": null,
-  "tree": "6ddca24b665e0160d643df64301b86f8fb732151",
+  "tree": "4c817b3ad28c90b2d9ce85311aac36f69364940f",
   "changed": true
 }
