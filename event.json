@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 45,
-  "time": "2026-12-19T20:37:43Z",
+  "seq": 46,
+  "time": "2026-12-19T20:37:49Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 -- Sources/TingCore/Setti…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's/burst cannon emoji sets palet…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 44,
+    "call": 45,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 -- Sources/TingCore/SettingsCatalog.swift; grep -n -i \"skin\\|poppa\" Sour…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's/burst cannon emoji sets palette colors gravity spread hotkey screen display …"
   },
   "snapshot": null,
-  "tree": "68ab96e0d494d11e2b5b5a48d80c2334eefeccdf",
-  "changed": false
+  "tree": "de257e6a87234ffd98dbd39f19cbb4bac1532b6b",
+  "changed": true
 }
