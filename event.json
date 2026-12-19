@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-19T21:40:41Z",
+  "seq": 14,
+  "time": "2026-12-19T21:40:59Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"interruption\\|struct FakeExternal…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 12,
+    "call": 13,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"interruption\\|struct FakeExternalWriter\" -A8 Scripts/probe_input_mute.swift | he…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e '"
   },
   "snapshot": null,
-  "tree": "6ad34edabad01375b862a8eca7c7908fdc7a5331",
-  "changed": false
+  "tree": "325c43167a83c97e49314e80e3d5aa70c5906f2e",
+  "changed": true
 }
