@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 40,
-  "time": "2026-12-19T20:37:08Z",
+  "seq": 41,
+  "time": "2026-12-19T20:37:19Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 HEAD -- README.md docs/CO…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 39,
+    "call": 40,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 HEAD -- README.md docs/CONFIGURING.md CONTRIBUTORS.md; cat CONTRIBUTORS.…"
   },
   "snapshot": null,
   "tree": "a54bed4dc3ba28763b4d7810d4ed3bc759012f2f",
-  "changed": true
+  "changed": false
 }
