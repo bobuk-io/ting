@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 46,
-  "time": "2026-12-19T20:33:13Z",
+  "seq": 47,
+  "time": "2026-12-19T20:33:21Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 -c \"",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 45,
+    "call": 46,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 -c \""
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "e01483379909e537f29752f935e627ee08ab087d",
-  "changed": false
+  "tree": "ae6a3bf3e985721dc37bac6ea7d9f9f8420e87a0",
+  "changed": true
 }
