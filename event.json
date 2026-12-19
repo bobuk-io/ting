@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 34,
-  "time": "2026-12-19T20:57:42Z",
+  "seq": 35,
+  "time": "2026-12-19T20:57:47Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"let kind\\|var kind\" Vendor/BobukK…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/model.microApps.first { $0.id…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 33,
+    "call": 34,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"let kind\\|var kind\" Vendor/BobukKit/Sources/BobukUI/*.swift | head -3; grep -n \"…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/model.microApps.first { $0.id == \"demo\" }/model.microApps.first { $0.app?.id…"
   },
   "snapshot": null,
-  "tree": "453730cfa42d6439328f6a5efceac1444d2c1c88",
-  "changed": false
+  "tree": "ea555936a4fbfa5356257a4ea6763ba8d265cf13",
+  "changed": true
 }
