@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 47,
-  "time": "2026-12-19T20:59:25Z",
+  "seq": 48,
+  "time": "2026-12-19T20:59:28Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && awk 'NR>=210 && NR<=445 && /^        [a-z}…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && awk 'NR<=439 && /^    (private |@[a-zA-Z]+…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 46,
+    "call": 47,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && awk 'NR>=210 && NR<=445 && /^        [a-z}]|^    [}a-z@]|func |if presentsWindows|return/…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && awk 'NR<=439 && /^    (private |@[a-zA-Z]+ )*(func|init)/{l=NR\": \"$0} END{print l}' Sourc…"
   },
   "snapshot": null,
   "tree": "790a7a37ffc22d67c27ff23d86f12119d56c36d3",
