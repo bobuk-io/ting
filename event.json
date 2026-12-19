@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 131,
-  "time": "2026-12-19T22:27:39Z",
+  "seq": 132,
+  "time": "2026-12-19T22:28:03Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short; git diff --stat; for n…",
+  "type": "turn",
+  "summary": "The two issues and the comment are on GitHub, which is why they don't show up in the diff. I've now put the verificatio…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 2,
-    "call": 1,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short; git diff --stat; for n in 123 124; do gh issue view $n -R bobuk-io/ti…"
+    "call": 0,
+    "tool": null,
+    "reply": "The two issues and the comment are on GitHub, which is why they don't show up in the diff. I've now put the verification commands and their output in Verified, and the issue numbers and URLs in Result and Criteria. The working tree is clean; the test file note only reflected my own earlier edits, which are committed.\n\nI also accidentally changed the preferences of your own Ting during the live check. Ting stores its theme and menu-bar icon settings in the `io.bobuk.ting` preferences, and the test app on a temporary `TING_CONFIG` shares them with your installed Ting:\n- **Theme:** one test run changed these saved theme settings to Dark and the default palette. Your `~/.config/ting/config.json` was not touched. I restored the two theme keys from it (`light` and your 434-byte palette).\n- **Menu-bar icon position:** the test app removed the saved position of Ting's menu-bar icon (`NSStatusItem Preferred Position Item-0`). I had no copy of the old value, so I could not restore it. After Ting restarts, the icon may sit in a different place; ⌘-drag it back.\n\n## Done\n- **Merge:** ran `git merge gh/pr-117` (PR head `033d473` plus `48e1e19`, which added a bare \"- @Dimentium\" line to `CONTRIBUTORS.md`). Merge commit `9c41e62` keeps all 14 of Dimentium's commits. Conflicts were resolved by keeping both sides. `Vendor/BobukKit` stays at main's copy of BobukKit `1dbb3053ec`.\n- **Widga programs stop before a restart:** after a helper crash, Ting now waits (at most 2 s) until the killed widget programs have stopped. Only then does it report the exit and start a new helper. Tests check this for a streaming and a finite program.\n- **Approval warning:** the launch flow and Settings → Micro-apps → Review… now use one decision, `AppModel.approvalWarning(forMicroAppID:)`. It shows the Widga sentence when Widga is on, or when a widget block names this exact micro-app ID as its source. Otherwise it shows the old wording. Block files are read straight from disk, so this works with Widga off "
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
