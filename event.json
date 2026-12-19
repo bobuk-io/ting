@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-19T21:16:04Z",
+  "seq": 5,
+  "time": "2026-12-19T21:16:06Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell Scripts/update_bobukkit.sh 2>&1 | tail -5; cat Vendor/BobukKit/VERSION; git status --short | head -30",
+  "summary": "shell cd Vendor/BobukKit; grep -n -i -A40 '## .*toast' COOKBOOK.md | head -90; grep -n -i 'toast' README.md AGENTS.md; …",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "Scripts/update_bobukkit.sh 2>&1 | tail -5; cat Vendor/BobukKit/VERSION; git status --short | head -30"
+    "args": "cd Vendor/BobukKit; grep -n -i -A40 '## .*toast' COOKBOOK.md | head -90; grep -n -i 'toast' README.md AGENTS.md; grep -n -i 'notif' README.md COOKBOOK.md AGENTS…"
   },
   "snapshot": null,
   "tree": "cc738b77fd675dfb6ce472bdf3e2a2f6c782496e",
-  "changed": true
+  "changed": false
 }
