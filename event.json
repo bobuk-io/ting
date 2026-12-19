@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 37,
-  "time": "2026-12-19T20:36:53Z",
+  "seq": 38,
+  "time": "2026-12-19T20:36:56Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rln \"model.start()\" Tests/TingServic…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"\\.start()\" Tests/TingServiceTest…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 36,
+    "call": 37,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rln \"model.start()\" Tests/TingServiceTests | head -5; grep -rn -B3 -A8 \"model.start…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"\\.start()\" Tests/TingServiceTests | grep -iv \"micro\\|flow\\|monitor\" | head -8; …"
   },
   "snapshot": null,
   "tree": "013324c806a2e853808c82ad84992c1ee0681a60",
