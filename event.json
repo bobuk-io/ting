@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 107,
-  "time": "2026-12-19T22:21:10Z",
+  "seq": 108,
+  "time": "2026-12-19T22:21:21Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd /tmp/widga117 && python3 -I /tmp/widga117/scripts/runtime_check.py /tmp/widga117-pkg.UfYx90/Ting.app \"/Users/b…",
+  "summary": "shell defaults read io.bobuk.ting \"NSStatusItem VisibleCC Item-0\" 2>&1; defaults read io.bobuk.ting \"NSStatusItem Prefe…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 106,
+    "call": 107,
     "tool": "shell",
-    "args": "cd /tmp/widga117 && python3 -I /tmp/widga117/scripts/runtime_check.py /tmp/widga117-pkg.UfYx90/Ting.app \"/Users/bobuk/Library/Application Support/CM/machine/slo…"
+    "args": "defaults read io.bobuk.ting \"NSStatusItem VisibleCC Item-0\" 2>&1; defaults read io.bobuk.ting \"NSStatusItem Preferred Position Item-0\" 2>&1; defaults read io.bo…"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
