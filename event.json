@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-19T22:01:32Z",
+  "seq": 3,
+  "time": "2026-12-19T22:01:42Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short | head; git log --oneli…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git rev-parse gh/pr-117; git fetch origin …",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short | head; git log --oneline -3; git remote; git branch -a | grep -i 117;…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git rev-parse gh/pr-117; git fetch origin pull/117/head 2>&1|tail -1; git rev-parse FETCH…"
   },
   "snapshot": null,
   "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
