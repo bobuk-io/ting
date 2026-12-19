@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-19T21:08:56Z",
+  "seq": 6,
+  "time": "2026-12-19T21:08:58Z",
   "session": "tingwidth-01-run-620",
   "agent": "cm",
   "branch": "cm/tingwidth-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i \"contributor\\|release note\\|pen…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat docs/releases/unreleased.md; echo ----…",
   "data": {
     "request": "tingwidth",
     "ticket": "tingwidth#01",
     "run": 620,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i \"contributor\\|release note\\|pending\" AGENTS.md | head -20; git show --stat 238…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat docs/releases/unreleased.md; echo ----; cat docs/releases/unreleased-poppa.md; grep -…"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
