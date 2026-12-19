@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 18,
-  "time": "2026-12-19T22:07:51Z",
+  "seq": 19,
+  "time": "2026-12-19T22:07:56Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build --build-tests 2>&1 | grep -E \"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A Sources Tests README.md docs &&…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 17,
+    "call": 18,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build --build-tests 2>&1 | grep -E \"error:|Build complete\" | sort -u | head -30"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A Sources Tests README.md docs && git status --short | grep -v \"^[MADR] \" | head…"
   },
   "snapshot": null,
   "tree": "3721054d3cc62a37f695d2bb48a463aadcdcbc10",
