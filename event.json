@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 29,
-  "time": "2026-12-19T21:43:46Z",
+  "seq": 30,
+  "time": "2026-12-19T21:43:50Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swiftc -swift-version 6 -typecheck Scripts…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 28,
+    "call": 29,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e 's/private func get<T>\\(/private func ge…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swiftc -swift-version 6 -typecheck Scripts/probe_input_mute.swift 2>&1 | grep -E \"error:\""
   },
   "snapshot": null,
   "tree": "105af4910ee0488fe60166d55ae3f68bf9a2fdc6",
-  "changed": true
+  "changed": false
 }
