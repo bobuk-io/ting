@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 20,
-  "time": "2026-12-19T22:07:58Z",
+  "seq": 21,
+  "time": "2026-12-19T22:08:02Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --format='%an <%ae>' 8da83de..033d…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log -1 --format=%B | grep -v \"^Co-Auth…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 19,
+    "call": 20,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --format='%an <%ae>' 8da83de..033d473 | sort -u"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log -1 --format=%B | grep -v \"^Co-Authored-By: Dimentium\" | git commit -q --amend -F …"
   },
   "snapshot": null,
   "tree": "3721054d3cc62a37f695d2bb48a463aadcdcbc10",
