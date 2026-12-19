@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 47,
-  "time": "2026-12-19T21:32:29Z",
+  "seq": 48,
+  "time": "2026-12-19T21:32:50Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; git add -A && git commit -q -F - <<'EOF'",
+  "type": "turn",
+  "summary": "Ting now uses BobukKit 0.21.0's shared toasts: every toast has a kind, and a micro-app run that takes longer than 3 sec…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 46,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; git add -A && git commit -q -F - <<'EOF'"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nTing now uses BobukKit 0.21.0's shared toasts: every toast has a kind, and a micro-app run that takes longer than 3 seconds reports its end with a system notification. All CM check lines pass, including the full `swift test`. Committed as `c31c183` on `cm/toastidle-02`; nothing pushed.\n\n**Start check:** tingtoast#01 and #02 are done, and main contains `4b101ab` (the clickable running capsule). tingtoast#03 is still in \"ready\". It is a review fix inside BobukKit (stopping the spinner animation after a toast hides), changes no API, and was filed after this Ticket was written. I treated it as not blocking and went ahead.\n\n## Result\nopen: README.md\nopen: Sources/Ting/Micro/MicroAppFlowController.swift\nopen: Sources/Ting/Model/AppToasts.swift\n\n## Criteria\n- **Kit taken and docs read: met.** `Scripts/update_bobukkit.sh` brought the kit from 0.20.0 to 0.21.0; `--check` passes. I read the vendored README, AGENTS and COOKBOOK.\n- **Every toast in `AppModel.swift` has a kind: met.** Copies, Accessibility granted and Clipbawd exclusion are confirmations. Launch, paste, calendar, window-command, layout, configuration and micro-app failures and warnings are `.error` or `.warning`, which stay 6 s. `AppToasts.show` now requires a kind, so the compiler catches any call that leaves it out.\n- **The flow passes the kind explicitly: met.** `onToast` is now `(String, ToastKind)`.\n- **`Not pasted. The result is on the clipboard.` stays long and the clipboard is kept: met.** It is a `.warning` toast; `testNotPastedStaysALongToastAndKeepsTheResultOnTheClipboard` covers it.\n- **Final ✓ moved to the shared path: met.** The ✓ for `running_panel: toast` now goes through the same completion route as Copied and No output, shown by the shared `ToastController` as a confirmation.\n- **Up to 3 s a toast, above 3 s a notification: met.** Exactly 3 s still gets the toast. The notification has the micro-app's name and a short status: Copied, No output, or Done for the ✓. It goes through the same"
   },
   "snapshot": null,
   "tree": "3498e12a56c560a859695a693b6591c11212950b",
