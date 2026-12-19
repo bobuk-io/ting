@@ -6,12 +6,14 @@ import TingCore
 
 @MainActor
 final class MicroAppInteractionFlowTests: XCTestCase {
-    private func flow(_ steps: String, runningPanelDelay: Duration = .zero) throws -> MicroAppFlowController {
+    private func flow(_ steps: String, runningPanelDelay: Duration = .zero, header: String = "",
+                      output: String = "\noutput:\n  to: [panel, clipboard]\n",
+                      configure: (MicroAppFlowController) -> Void = { _ in }) throws -> MicroAppFlowController {
         _ = NSApplication.shared
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ting-interaction-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
-        let catalog = MicroAppCatalog.load([("dialog.yaml", "format: ting.microapp/2\ndescription: Dialog.\ninput: none\nsteps:\n" + steps + "\noutput:\n  to: [panel, clipboard]\n")])
+        let catalog = MicroAppCatalog.load([("dialog.yaml", "format: ting.microapp/2\n" + header + "description: Dialog.\ninput: none\nsteps:\n" + steps + output)])
         let entry = try XCTUnwrap(catalog.entries.first)
         XCTAssertEqual(entry.issues, [])
         let approvals = MicroAppApprovalStore(url: directory.appendingPathComponent("approvals.json"))
@@ -28,6 +30,7 @@ final class MicroAppInteractionFlowTests: XCTestCase {
         addTeardownBlock { @MainActor in flow.close() }
         flow.runningPanelDelay = runningPanelDelay
         flow.setCatalog(catalog)
+        configure(flow)
         flow.start(id: "dialog")
         return flow
     }
@@ -101,6 +104,34 @@ final class MicroAppInteractionFlowTests: XCTestCase {
     }
 
     private let copyList = #"  - text: '[{"title": "Docs", "value": "open", "copy": "https://example.com"}, {"title": "Plain", "value": "plain"}]'"#
+
+    func testRunningToastShowsAToastAndNoWorkingCard() async throws {
+        var statuses: [MicroAppStatus?] = []
+        let flow = try flow("  - command: sleep 0.2\n", header: "running_panel: toast\n", output: "\n") {
+            $0.onStatus = { statuses.append($0) }
+        }
+        guard case .working = flow.session.state else { return XCTFail("not working") }
+        XCTAssertFalse(flow.workingCardShown)
+        XCTAssertEqual(statuses, [.running("dialog")])
+        let end = Date().addingTimeInterval(3)
+        while case .working = flow.session.state, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        guard case .closed = flow.session.state else { return XCTFail("not closed") }
+        XCTAssertEqual(statuses, [.running("dialog"), .done("dialog")])
+    }
+
+    func testClickOnTheRunningToastShowsTheWorkingCard() async throws {
+        var statuses: [MicroAppStatus?] = []
+        let flow = try flow("  - command: sleep 0.2\n", header: "running_panel: toast\n", output: "\n") {
+            $0.onStatus = { statuses.append($0) }
+        }
+        XCTAssertTrue(flow.statusShown)
+        flow.openStatus()
+        XCTAssertTrue(flow.workingCardShown)
+        XCTAssertFalse(flow.statusShown)
+        XCTAssertEqual(statuses, [.running("dialog"), nil])
+        flow.handle(.escape)
+        guard case .closed = flow.session.state else { return XCTFail("not closed") }
+    }
 
     func testCopyChoiceCopiesTheOptionTextAndStopsTheRun() async throws {
         let flow = try flow(copyList + "\n  - choose: Pick\n  - text: should not run\n")
