@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-19T20:32:36Z",
+  "seq": 14,
+  "time": "2026-12-19T20:34:21Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "edit Sources/Ting/Poppa/PoppaShow.swift",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 12,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "call": 13,
+    "tool": "edit",
+    "args": "Sources/Ting/Poppa/PoppaShow.swift"
   },
   "snapshot": null,
-  "tree": "321a2c33d62c42eb22d2345f12458edb98ac8dec",
+  "tree": "cc3ac0cb7909624959f919ef61569bb4c5dea656",
   "changed": true
 }
