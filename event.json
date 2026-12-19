@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 67,
-  "time": "2026-12-19T22:15:05Z",
+  "seq": 68,
+  "time": "2026-12-19T22:15:09Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --filter WidgaApprovalWarningTe…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"full rights\\|trust every line\\|A…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 66,
+    "call": 67,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --filter WidgaApprovalWarningTests 2>&1 | grep -E \"error:|Test Case.*(passed|f…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"full rights\\|trust every line\\|Approve only code\" --include=*.md . | grep -v \"^…"
   },
   "snapshot": null,
   "tree": "5127af0e423969f90365d2134f48a20001f6b89e",
