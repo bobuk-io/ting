@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 7,
-  "time": "2026-12-19T20:30:36Z",
+  "seq": 8,
+  "time": "2026-12-19T20:30:40Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 HEAD -- Sources/Ting/Mode…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Sources/Ting/Settings/EmojjaSettingsVi…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 HEAD -- Sources/Ting/Model/AppModel.swift Sources/Ting/Settings/EmojjaSe…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Sources/Ting/Settings/EmojjaSettingsView.swift; wc -l Vendor/BobukKit/README.md Vendo…"
   },
   "snapshot": null,
   "tree": "e853e646a0ab983a7e45256d5cde6318568f3912",
