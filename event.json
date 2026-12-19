@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-19T20:27:02Z",
+  "seq": 6,
+  "time": "2026-12-19T20:27:10Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git merge-base --is-ancestor 39ed64e main …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git checkout -q -b tmp-cp main && git cher…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git merge-base --is-ancestor 39ed64e main && echo anc39 || echo notanc39; git log --all -…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git checkout -q -b tmp-cp main && git cherry-pick 75c7c8c 2>&1 | tail -15; git status --s…"
   },
   "snapshot": null,
-  "tree": "9435c44f5154b6315bd757dd950c756387b86eae",
-  "changed": false
+  "tree": "7ad470677c560f5b84a7a7e16f57c30958c84e5c",
+  "changed": true
 }
