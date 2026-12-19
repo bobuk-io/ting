@@ -1,0 +1,13 @@
+Measure Core Audio input mute support
+
+Add a reusable diagnostic at Scripts/probe_input_mute.swift for Ting issue #118. Read Vendor/BobukKit/README.md, Vendor/BobukKit/AGENTS.md and Vendor/BobukKit/COOKBOOK.md before changing app infrastructure. Keep the probe out of the app and release bundle. Its default invocation inventories Core Audio inputs without writing or capturing audio. An explicit active mode measures input-scope kAudioDevicePropertyMute on the main element and channels: presence, settability, write status, read-back and delivery of change notifications, including a mutation from a second process. Observe default-input change notifications on switching and disconnect. Report volume settability when mute is unavailable without changing input gain. Save and restore the original mute value on the same test device, including failure paths, and surface any restoration failure. Run active measurements outside calls on test inputs only.
+
+Done:
+- `--self-test` uses fake devices and fails on regressions in missing, read-only and writable property classification, write and read-back errors, notification timeout handling, inventory writes or failure to restore the original test device. It proves that switching inputs cannot cause restoration to write to the replacement input. Running with no arguments exercises read-only inventory on macOS.
+- «you check» [check: person, connecting and disconnecting the test inputs requires physical access] [cost: 15 min, connects USB and Bluetooth inputs and briefly toggles test input mute] Prepare an Apple Silicon Mac with a built-in microphone, a USB microphone and AirPods or another Bluetooth headset with a microphone. Switch and disconnect the external inputs as prompted. The agent runs the measurements and posts the matrix in the Ticket Report for r280, with device model, macOS version, property, write and read-back results, external mute callbacks and default-input callbacks. Mark missing hardware and unverified scenarios explicitly and keep those checks pending. A Vocaster Two USB was already found to expose neither input mute nor scalar volume on one Mac Studio. That observation does not cover a separate USB microphone or notification delivery.
+
+The report recommends the native Ting PR if the built-in input passes. The proposed PR is opt-in and off by default, creates a separate status item only while enabled, and keeps state logic testable apart from the UI. If the built-in input fails, report the evidence for the person's choice between a zero-volume fallback with restoration and dropping the feature. The current Ting landing page has no microphone section. The diagnostic makes no change to the published app or its landing page.
+
+## Files
+
+- `Scripts/probe_input_mute.swift`
