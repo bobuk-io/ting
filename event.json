@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 41,
-  "time": "2026-12-19T20:37:19Z",
+  "seq": 42,
+  "time": "2026-12-19T20:37:22Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 HEAD -- README.md docs/CO…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 20,26p Sources/TingCore/Contributor…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 40,
+    "call": 41,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff 4ae1493 HEAD -- README.md docs/CONFIGURING.md CONTRIBUTORS.md; cat CONTRIBUTORS.…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 20,26p Sources/TingCore/Contributors.swift; ls docs/releases | grep -v '^v' ; cat …"
   },
   "snapshot": null,
   "tree": "a54bed4dc3ba28763b4d7810d4ed3bc759012f2f",
