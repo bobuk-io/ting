@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-19T22:01:50Z",
+  "seq": 5,
+  "time": "2026-12-19T22:01:53Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git merge-base --is-ancestor 48e1e19 033d4…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --oneline -3 48e1e19; git merge-ba…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git merge-base --is-ancestor 48e1e19 033d473 && echo \"48e1e19 is ancestor of 033d473\"; gi…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --oneline -3 48e1e19; git merge-base --is-ancestor 48e1e19 main && echo \"48e1e19 …"
   },
   "snapshot": null,
   "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
