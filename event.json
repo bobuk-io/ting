@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 50,
-  "time": "2026-12-19T20:38:05Z",
+  "seq": 51,
+  "time": "2026-12-19T20:40:06Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run --help 2>&1 | head -30",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | tail -40",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 49,
+    "call": 50,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run --help 2>&1 | head -30"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | tail -40"
   },
   "snapshot": null,
   "tree": "de257e6a87234ffd98dbd39f19cbb4bac1532b6b",
