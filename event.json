@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-19T22:01:53Z",
+  "seq": 6,
+  "time": "2026-12-19T22:02:00Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --oneline -3 48e1e19; git merge-ba…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat --format='%an <%ae>%n%s%n%…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --oneline -3 48e1e19; git merge-base --is-ancestor 48e1e19 main && echo \"48e1e19 …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat --format='%an <%ae>%n%s%n%b' 48e1e19 | head -20; git log --format='%h %an…"
   },
   "snapshot": null,
   "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
