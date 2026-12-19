@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-19T20:36:24Z",
+  "seq": 34,
+  "time": "2026-12-19T20:36:34Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build --build-tests 2>&1 | grep -E \"…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 32,
+    "call": 33,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build --build-tests 2>&1 | grep -E \"error|warning: \" | head -30; swift test --skip-…"
   },
   "snapshot": null,
   "tree": "8a0a4ccf54e7b8211f1beee7278cc55c1fa6700a",
-  "changed": true
+  "changed": false
 }
