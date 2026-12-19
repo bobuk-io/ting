@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "seq": 17,
+  "seq": 18,
   "time": "2026-12-19T21:41:18Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
@@ -13,7 +13,7 @@
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 16,
+    "call": 17,
     "tool": "edit",
     "args": "Scripts/probe_input_mute.swift"
   },
