@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 23,
-  "time": "2026-12-19T20:55:07Z",
+  "seq": 24,
+  "time": "2026-12-19T20:55:14Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1436,1450p Sources/Ting/Model/AppMo…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git rm -q Sources/Ting/Micro/MicroAppStatu…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 22,
+    "call": 23,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1436,1450p Sources/Ting/Model/AppModel.swift; sed -n 505,530p Sources/Ting/Model/A…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git rm -q Sources/Ting/Micro/MicroAppStatusPanel.swift && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "b7ad25762f31125e050d51de0f02912551873137",
-  "changed": false
+  "tree": "fa00599f72aedd46dceaa9bb21be6a85ffa5ebef",
+  "changed": true
 }
