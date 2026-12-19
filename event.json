@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 12,
-  "time": "2026-12-19T23:14:02Z",
+  "seq": 13,
+  "time": "2026-12-19T23:14:07Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show 033d473 -- docs/ | grep '^[+-]'; …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,200p Scripts/release/README.md | …",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 11,
+    "call": 12,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show 033d473 -- docs/ | grep '^[+-]'; git show b548b1a --format='%B' --stat | head -2…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,200p Scripts/release/README.md | grep -n -i -B2 -A12 'prepare' | head -80; git d…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
