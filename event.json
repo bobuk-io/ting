@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 31,
-  "time": "2026-12-19T22:09:58Z",
+  "seq": 32,
+  "time": "2026-12-19T22:10:01Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "edit Tests/TingServiceTests/WidgetResidentTests.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"onExit\" Sources/Ting | grep -v \"…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 30,
-    "tool": "edit",
-    "args": "Tests/TingServiceTests/WidgetResidentTests.swift"
+    "call": 31,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"onExit\" Sources/Ting | grep -v \"^Sources/Ting/Services/WidgetResident.swift\"; g…"
   },
   "snapshot": null,
   "tree": "0ca5c1f01e4a1703d736a10bcf504a1e1f5425ac",
