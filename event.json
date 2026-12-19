@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 18,
-  "time": "2026-12-19T23:14:27Z",
+  "seq": 19,
+  "time": "2026-12-19T23:14:30Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -l '^## Fixed' docs/releases/v0.7.3*.…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -l '^## Fixed' docs/releases/*.md | t…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 17,
+    "call": 18,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -l '^## Fixed' docs/releases/v0.7.3*.md | head -3; cat docs/releases/v0.7.36.md; gre…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -l '^## Fixed' docs/releases/*.md | tail -3; grep -rln 'unreleased' Tests Scripts So…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
