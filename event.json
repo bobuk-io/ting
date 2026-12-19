@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 23,
-  "time": "2026-12-19T21:42:20Z",
+  "seq": 24,
+  "time": "2026-12-19T21:42:32Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"Switching the default input mid-r…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 22,
+    "call": 23,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"Switching the default input mid-run\" -A9 Scripts/probe_input_mute.swift"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e 's/(    \\/\\/ Switching the default input…"
   },
   "snapshot": null,
-  "tree": "a72fb98b8fcc28d2cb935ee38a3a0dc8f0b1a408",
-  "changed": false
+  "tree": "30848e623f6e38ebd237cf24bb1dfe09d0e5287e",
+  "changed": true
 }
