@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-19T21:09:58Z",
+  "seq": 10,
+  "time": "2026-12-19T21:12:41Z",
   "session": "tingwidth-01-run-620",
   "agent": "cm",
   "branch": "cm/tingwidth-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cp Sources/Ting/Settings/SettingsRoot.swif…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | tail -2 && swift test 2…",
   "data": {
     "request": "tingwidth",
     "ticket": "tingwidth#01",
     "run": 620,
     "role": "work",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cp Sources/Ting/Settings/SettingsRoot.swift /tmp/sr_new_$$.swift && git show main:Sources…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | tail -2 && swift test 2>&1 > /tmp/ting_test_$$.log; echo exit=$?; grep…"
   },
   "snapshot": null,
   "tree": "942a71d0474dbbfcf30ba137667c3cb311d61eb2",
