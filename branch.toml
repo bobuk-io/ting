@@ -5,4 +5,12 @@ created = "2026-12-19T20:26:44Z"
 base = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
 status = "open"
 head = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
+ready_head = "7abf94deee815d6cdaa8264785432c1380537e0a"
 external_id = "tinglocal#01"
+
+[[revisions]]
+n = 1
+head = "7abf94deee815d6cdaa8264785432c1380537e0a"
+base = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
+time = "2026-12-19T20:43:18Z"
+desc = "0c6980b0c5a5e77e"
