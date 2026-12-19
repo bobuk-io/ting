@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-19T20:35:19Z",
+  "seq": 25,
+  "time": "2026-12-19T20:35:21Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 250,300p Tests/TingServiceTests/Win…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"var onRun\\|onRun?(\" Sources/Ting…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 250,300p Tests/TingServiceTests/WindowSwitchServiceTests.swift; grep -n \"onRun\\|fu…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"var onRun\\|onRun?(\" Sources/Ting | head; grep -rn \"leader.onRun\\|\\.leader\\.\\(on…"
   },
   "snapshot": null,
   "tree": "35157bdd798d89640684e1f2548acc7f760da917",
