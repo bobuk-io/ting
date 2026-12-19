@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 14,
-  "time": "2026-12-19T20:54:15Z",
+  "seq": 15,
+  "time": "2026-12-19T20:54:17Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls Tests/TingServiceTests | head -80; grep…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"AppModel(\\|ToastController\\|testa…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 13,
+    "call": 14,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls Tests/TingServiceTests | head -80; grep -rln \"testable import BobukUI\\|ToastController…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"AppModel(\\|ToastController\\|testable\" Tests/TingServiceTests/EmojjaServiceTests.…"
   },
   "snapshot": null,
   "tree": "b7ad25762f31125e050d51de0f02912551873137",
