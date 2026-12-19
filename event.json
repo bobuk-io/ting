@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 15,
-  "time": "2026-12-19T23:14:17Z",
+  "seq": 16,
+  "time": "2026-12-19T23:14:20Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n 'case chatProvider\\|case launcha, …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i 'running_panel\\|runningPanel' S…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 14,
+    "call": 15,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n 'case chatProvider\\|case launcha, clipbawd\\|case hotkey, agent' Sources/TingCore/…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i 'running_panel\\|runningPanel' Sources/TingCore/*.swift | head -5; git show v0.…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
