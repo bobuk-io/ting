@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 63,
-  "time": "2026-12-19T21:01:37Z",
+  "seq": 64,
+  "time": "2026-12-19T21:03:49Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell sleep 1; tail -5 /tmp/ting-tingtoast02-full.log",
+  "summary": "shell until grep -q \"^exit \" /tmp/ting-tingtoast02-full.log; do sleep 5; done; grep -E \"^exit |Executed [0-9]+ tests|✔ …",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 62,
+    "call": 63,
     "tool": "shell",
-    "args": "sleep 1; tail -5 /tmp/ting-tingtoast02-full.log"
+    "args": "until grep -q \"^exit \" /tmp/ting-tingtoast02-full.log; do sleep 5; done; grep -E \"^exit |Executed [0-9]+ tests|✔ Test run|✘|error:\" /tmp/ting-tingtoast02-full.l…"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
