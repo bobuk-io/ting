@@ -23,7 +23,8 @@ final class ChattaController: NSObject, NSWindowDelegate {
     private(set) var openAIConnection: ChattaSettings.OpenAICompatible?
     private(set) var useLocalModelForConfigure = false
     private var microAppsTimeLimit = MicroAppChecker.maxTimeLimit
-    /// Chat mode over an OpenAI-compatible API (Configure Ting and micro-apps stay on ACP).
+    /// Chat mode over an OpenAI-compatible API, and Configure Ting with a Local API model
+    /// (Configure Ting defaults to ACP; micro-apps stay on ACP).
     let openAIChat: OpenAIChatSession
 
     var usesOpenAIChat: Bool {

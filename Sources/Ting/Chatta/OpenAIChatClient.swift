@@ -329,12 +329,24 @@ struct OpenAIChatClient {
         }
     }
 
+    /// How much of an error body Ting reads to tell a refusal of tool calling from other errors.
+    static let errorBodyLimit = 16 * 1024
+
     private static func toolResponse(for request: URLRequest, using session: URLSession) async throws -> ToolMessage {
         let (bytes, response) = try await session.bytes(for: request, delegate: RedirectBlocker())
         defer { bytes.task.cancel() }
         guard let response = response as? HTTPURLResponse else { throw OpenAIChatError.invalidResponse }
-        if [400, 422, 501].contains(response.statusCode) { throw OpenAIChatError.unsupportedTools }
-        guard (200..<300).contains(response.statusCode) else { throw OpenAIChatError.httpStatus(response.statusCode) }
+        guard (200..<300).contains(response.statusCode) else {
+            if [400, 422, 501].contains(response.statusCode) {
+                var body = Data()
+                for try await byte in bytes {
+                    body.append(byte)
+                    if body.count >= errorBodyLimit { break }
+                }
+                if refusesTools(body) { throw OpenAIChatError.unsupportedTools }
+            }
+            throw OpenAIChatError.httpStatus(response.statusCode)
+        }
 
         var body = Data()
         for try await byte in bytes {
@@ -346,6 +358,39 @@ struct OpenAIChatClient {
               choice.finishReason != "length", choice.finishReason != "content_filter"
         else { throw OpenAIChatError.invalidResponse }
         return choice.message
+    }
+
+    /// True when an error body (at most `errorBodyLimit` bytes of it) says that the server or model
+    /// rejects tool calling: it names tools or function calling together with a refusal, as
+    /// Ollama's "does not support tools", vLLM's "tool choice requires --enable-auto-tool-choice" or
+    /// a validator's "tools: Extra inputs are not permitted". A context length error, an ordinary bad
+    /// request, an empty or an unrecognized body is not a refusal.
+    static func refusesTools(_ body: Data) -> Bool {
+        let body = body.prefix(errorBodyLimit)
+        // In a JSON error only the error's own words count, not the request a validator echoes back.
+        let text: String
+        if let json = try? JSONSerialization.jsonObject(with: body, options: [.fragmentsAllowed]) {
+            text = errorWords(json).joined(separator: " ").lowercased()
+        } else {
+            text = String(decoding: body, as: UTF8.self).lowercased()
+        }
+        let namesTools = ["tool", "function call", "function_call", "function calling"].contains { text.contains($0) }
+        let refuses = ["not support", "unsupported", "not enabled", "not allowed", "not permitted",
+                       "not implemented", "requires", "unknown", "unrecognized", "unexpected"]
+            .contains { text.contains($0) }
+        let contextLimit = ["context length", "context_length", "context window", "maximum context", "too many tokens"]
+            .contains { text.contains($0) }
+        return namesTools && refuses && !contextLimit
+    }
+
+    private static func errorWords(_ value: Any) -> [String] {
+        switch value {
+        case let text as String: [text]
+        case let list as [Any]: list.flatMap(errorWords)
+        case let object as [String: Any]:
+            object.filter { !["input", "ctx"].contains($0.key) }.sorted { $0.key < $1.key }.flatMap { errorWords($0.value) }
+        default: []
+        }
     }
 
     static func complete(

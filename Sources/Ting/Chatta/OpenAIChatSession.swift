@@ -156,8 +156,7 @@ final class OpenAIChatSession {
             self.proposal = nil
             error = nil
         } catch {
-            self.error = (error as? LocalConfigureWorkspace.WorkspaceError)?.errorDescription
-                ?? "Ting could not save the proposed change."
+            self.error = LocalConfigureWorkspace.message(for: error) ?? "Ting could not save the proposed change."
         }
     }
 

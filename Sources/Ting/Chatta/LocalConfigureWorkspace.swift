@@ -58,6 +58,15 @@ struct LocalConfigureWorkspace: Sendable {
         }
     }
 
+    /// What the model (in a tool reply) and the person (under Apply) read for an error: the
+    /// workspace's own errors, and the component a refused symlink sits at.
+    static func message(for error: Error) -> String? {
+        if case SafeFileError.symlink(let path)? = error as? SafeFileError {
+            return "Ting does not follow symlinks in its folders: \(path) is a symlink."
+        }
+        return (error as? WorkspaceError)?.errorDescription ?? (error as? OpenAIChatError)?.errorDescription
+    }
+
     private struct Arguments: Decodable {
         let path: String?
         let content: String?
@@ -117,20 +126,31 @@ struct LocalConfigureWorkspace: Sendable {
                         remainingResultBytes -= data.count
                         result = String(decoding: data, as: UTF8.self)
                     case ("stage_file", let path?, let content?):
-                        proposal = nil
-                        proposal = try stage(path: path, content: content)
+                        // A failed stage leaves the earlier proposal, if any, under review.
+                        do {
+                            proposal = try stage(path: path, content: content)
+                        } catch {
+                            guard let earlier = proposal else { throw error }
+                            throw StageFailure(error: error, pending: earlier.path)
+                        }
                         result = "Validation passed. The edit is staged for user review."
                     default:
                         throw WorkspaceError.unknownTool
                     }
+                } catch let failure as StageFailure {
+                    result = "Error: " + (Self.message(for: failure.error) ?? "The proposed file could not be staged.")
+                        + " The earlier proposal for \(failure.pending) remains staged for user review."
                 } catch {
-                    result = "Error: " + ((error as? WorkspaceError)?.errorDescription
-                        ?? (error as? OpenAIChatError)?.errorDescription
-                        ?? "The workspace tool could not complete this request.")
+                    result = "Error: " + (Self.message(for: error) ?? "The workspace tool could not complete this request.")
                 }
                 messages.append(.init(role: "tool", content: result, toolCallID: call.id))
             }
         }
+    }
+
+    private struct StageFailure: Error {
+        let error: Error
+        let pending: String
     }
 
     func apply(_ proposal: Proposal) throws {
