@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "seq": 47,
-  "time": "2026-12-19T20:37:53Z",
+  "seq": 48,
+  "time": "2026-12-19T20:37:56Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
@@ -13,7 +13,7 @@
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 46,
+    "call": 47,
     "tool": "shell",
     "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm memory record --slug ting-poppa-landing --kind decision --title \"Ting Poppa: landing p…"
   },
