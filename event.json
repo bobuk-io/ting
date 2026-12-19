@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 50,
-  "time": "2026-12-19T20:35:20Z",
+  "seq": 51,
+  "time": "2026-12-19T20:37:09Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | grep -c \"warning:\"; swi…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -15",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 49,
+    "call": 50,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | grep -c \"warning:\"; swift test > /tmp/tinglocal-test.log 2>&1; echo ex…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -15"
   },
   "snapshot": null,
   "tree": "ae6a3bf3e985721dc37bac6ea7d9f9f8420e87a0",
