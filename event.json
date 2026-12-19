@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 129,
-  "time": "2026-12-19T22:24:21Z",
+  "seq": 130,
+  "time": "2026-12-19T22:27:25Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
-  "type": "turn",
-  "summary": "I did the Ticket in Ting following the Remarks: I merged PR #117 with Dimentium's commits kept, then finished the remai…",
+  "type": "prompt",
+  "summary": "A fresh reviewer read your diff and Report and found these problems:",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
-    "turn": 1,
+    "turn": 2,
     "call": 0,
     "tool": null,
-    "reply": "I did the Ticket in Ting following the Remarks: I merged PR #117 with Dimentium's commits kept, then finished the remaining items. All CM checks pass, including the full `swift test`.\n\nDuring the live check I changed the preferences of your own Ting by mistake. Ting stores its theme and menu-bar icon settings in the `io.bobuk.ting` preferences, and the test app on a temporary `TING_CONFIG` shares them with your installed Ting:\n- **Theme:** my first test run changed these saved theme settings to Dark and the default palette. Your `~/.config/ting/config.json` was not touched. I restored the two theme keys from it (`light` and your palette).\n- **Menu-bar icon position:** the test app removed the saved position of Ting's menu-bar icon (`NSStatusItem Preferred Position Item-0`). I had no copy of the old value, so I could not restore it. After Ting restarts, the icon may sit in a different place; ⌘-drag it back.\n\n## Done\n- **Merge:** ran `git merge gh/pr-117`. The local branch was the PR head `033d47373ceb` plus `48e1e19`, which added a bare \"- @Dimentium\" line to `CONTRIBUTORS.md`. Merge commit `9c41e62`. Conflicts were resolved by keeping both sides. `Vendor/BobukKit` stays at main's copy of BobukKit `1dbb3053ec`. The PR's toasts now pass the `kind:` argument that the shared toasts require.\n- **Widga programs stop before a restart:** after a helper crash, Ting now waits (at most 2 s) until the killed widget programs have stopped. Only then does it report the exit and start a new helper. Tests check this for a streaming and a finite program.\n- **Approval warning:** the launch flow and Settings → Micro-apps → Review… now use one decision, `AppModel.approvalWarning(forMicroAppID:)`. It shows the Widga sentence when Widga is on, or when a widget block names this exact micro-app ID as its source. Otherwise it shows the old wording. Block files are read straight from disk, so this works with Widga off and Settings closed. A block that has errors elsewhere still counts; a buil"
+    "prompt": "A fresh reviewer read your diff and Report and found these problems:\n\n1. [medium] (criterion 5) Worker's Report (Criteria, Verified): Criteria claims the two Ting issues and the linking comment on Ting PR #117 are met and verified with `gh issue view` and `gh api`, but nothing in the diff or in Verified shows those checks or their results, and the required issue numbers and issue/comment URLs are not recorded.\n\nFix each one and run what proves the fix. When a finding is wrong, change nothing for it and write one line under `## Gaps`: `disagree: <number> — <proof: a command and its output, or a quote of the criterion>`. End with one full Report again, with every heading."
   },
   "snapshot": null,
-  "tree": "e8654d9239a9910741945e8a69e763472663db1e",
   "changed": false
 }
