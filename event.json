@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 39,
-  "time": "2026-12-19T21:49:30Z",
+  "seq": 40,
+  "time": "2026-12-19T21:49:50Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
-  "type": "tool",
-  "summary": "shell cm memory record --kind logic --slug input-mute-probe --title \"Ting input mute probe\" --short \"Scripts/probe_inpu…",
+  "type": "turn",
+  "summary": "I added `Scripts/probe_input_mute.swift`, a standalone diagnostic for Ting issue #118. It is not a package target and n…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 38,
-    "tool": "shell",
-    "args": "cm memory record --kind logic --slug input-mute-probe --title \"Ting input mute probe\" --short \"Scripts/probe_input_mute.swift measures Core Audio input mute for…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nI added `Scripts/probe_input_mute.swift`, a standalone diagnostic for Ting issue #118. It is not a package target and not in the app bundle. Its self-test passes 57/57 with fake devices, and the read-only modes work against real Core Audio on this Mac. The hardware matrix for r280 is not done: this machine has no built-in microphone and no test microphones.\n\n## Result\nopen: Scripts/probe_input_mute.swift\n\n## Criteria\n- **`--self-test` uses fake devices and catches regressions: met.** It covers:\n  - missing, read-only and writable classification, and a write that is refused or silently ignored;\n  - a read-back error, an unreadable original (nothing is written), and notification timeouts (each finishes in under 2 s);\n  - a failed second process, and a failed restoration (exits 3 and prints `RESTORE FAILED`);\n  - a Ctrl-C mid-run, and a busy or unknown device (refused, nothing written);\n  - inventory and watch mode making no writes, and the real backend refusing writes in read-only mode.\n  \n  To prove the tests can fail, I broke the code six ways. Each break failed the self-test. That includes \"restore writes to the current default input\", which first slipped through and is now caught by a stronger switch test.\n- **Switching inputs cannot make restoration write to the replacement: met.** Two tests switch the default input mid-run, one where restoration has to write; the replacement device gets 0 writes. A third test disconnects the device and gives its object ID to another device; restoration does not write and reports `RESTORE FAILED … is gone`.\n- **No arguments runs the read-only inventory on macOS: met.** On this Mac Studio (Mac14,14), macOS 26.1 (25B78):\n  - Vocaster Two USB: mute and volume missing on the main element and all 14 channels, and it is running somewhere. This matches the earlier observation.\n  - Rogue Amoeba \"My To Go\" (virtual): main mute is writable; volume is settable at 0.64.\n  - ZoomAudioDevice: mute missing; volume settable at 1.00.\n- **"
   },
   "snapshot": null,
   "tree": "c04602bcabe5104f73ec700da123c81ec1e276fa",
