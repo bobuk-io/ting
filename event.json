@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 18,
-  "time": "2026-12-19T21:18:31Z",
+  "seq": 19,
+  "time": "2026-12-19T21:18:38Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; f=Sources/TingRuntime/MicroAppServices.swift…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 17,
+    "call": 18,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; f=Sources/TingRuntime/MicroAppServices.swift; sed -i '' 's/^enum MicroAppNotifier {/package…"
   },
   "snapshot": null,
-  "tree": "ceeb36148b3ef07b8fa8f8b1af43fa3b1d3b32e3",
+  "tree": "1df1c351a73eb86b310ddfac947bab1ab0aeb540",
   "changed": true
 }
