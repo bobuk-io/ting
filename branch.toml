@@ -5,4 +5,12 @@ created = "2026-12-19T21:15:18Z"
 base = "4b101ab82360564439d1fcd08b94ff68d2558728"
 status = "open"
 head = "4b101ab82360564439d1fcd08b94ff68d2558728"
+ready_head = "684c2fb04d0ac79945a9568fe669f8e3eb184618"
 external_id = "toastidle#02"
+
+[[revisions]]
+n = 1
+head = "684c2fb04d0ac79945a9568fe669f8e3eb184618"
+base = "184ad725ece598b35e20e3528b57a97c841b9010"
+time = "2026-12-19T21:40:20Z"
+desc = "f5f886527ca2d57b"
