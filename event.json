@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 96,
-  "time": "2026-12-19T22:18:07Z",
+  "seq": 97,
+  "time": "2026-12-19T22:18:10Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"enum Appearance\" -A6 Sources/Ting…",
+  "summary": "shell ps -p 43078 -o pid,ppid,pgid,etime,command | cut -c1-250; echo \"my run pgid: ${CM_RUN_PGID:-unset}\"",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 95,
+    "call": 96,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"enum Appearance\" -A6 Sources/TingCore/Config.swift; grep -n \"struct ThemePalette…"
+    "args": "ps -p 43078 -o pid,ppid,pgid,etime,command | cut -c1-250; echo \"my run pgid: ${CM_RUN_PGID:-unset}\""
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
