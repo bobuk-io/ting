@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-19T21:16:21Z",
+  "seq": 10,
+  "time": "2026-12-19T21:16:23Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"MicroAppNotifier\\|\\.notify\\b\\|case…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; cat Sources/Ting/Model/AppToasts.swift; cat …",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"MicroAppNotifier\\|\\.notify\\b\\|case notify\\|notify(\" Sources | head -20; grep -rn …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; cat Sources/Ting/Model/AppToasts.swift; cat Tests/TingServiceTests/MicroAppToastIntegration…"
   },
   "snapshot": null,
   "tree": "cc738b77fd675dfb6ce472bdf3e2a2f6c782496e",
