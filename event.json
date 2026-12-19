@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 30,
-  "time": "2026-12-19T23:18:51Z",
+  "seq": 31,
+  "time": "2026-12-19T23:18:56Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"line\"|\"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm note add \"Ting release is 0.8.0 (build …",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 29,
+    "call": 30,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"line\"|\"pass\"' | sed 's/\\\\n.*//' | cut -c1-140"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm note add \"Ting release is 0.8.0 (build 53), notes in docs/releases/v0.8.0.md. 0.8.0 is…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
