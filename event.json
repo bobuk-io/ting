@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 82,
-  "time": "2026-12-19T22:16:50Z",
+  "seq": 83,
+  "time": "2026-12-19T22:16:55Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell mkdir -p /tmp/widga117/gh && cat > /tmp/widga117/gh/issue1.md <<'EOF'",
+  "summary": "shell cat > /tmp/widga117/gh/comment.md <<'EOF'",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 81,
+    "call": 82,
     "tool": "shell",
-    "args": "mkdir -p /tmp/widga117/gh && cat > /tmp/widga117/gh/issue1.md <<'EOF'"
+    "args": "cat > /tmp/widga117/gh/comment.md <<'EOF'"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
