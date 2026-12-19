@@ -1,6 +1,12 @@
 // Poppa: fullscreen confetti over every screen or the one under the pointer, on every Space, click-through.
 // Two bursts from the bottom corners: a fast pop, air drag slows the pieces, then they flutter down.
-// It ends once every piece has fallen off the bottom; a burst still going after a minute fades out.
+// Each piece flies on one Core Animation group whose keyframes are worked out once, when the burst starts;
+// the render server plays them, so nothing runs per frame on the main thread. The burst ends when its
+// longest animation does; a piece still in the air after a minute fades out. With Reduce Motion a few
+// pieces stand still on each display and fade.
+//
+// The overlay is a `BobukPanel` of kind `.hud` (transparent, click-through, never key or main, on every
+// Space and over full-screen apps) raised to the screen-saver level.
 import TingCore
 import AppKit
 import BobukUI
@@ -8,110 +14,161 @@ import QuartzCore
 
 @MainActor
 final class PoppaShow {
-    private static let fadeTime: CGFloat = 1.2
-    private static let limit: CGFloat = 60
+    /// Display frames in global screen coordinates: all of them, and the one under the pointer.
+    struct Displays: Equatable {
+        var all: [CGRect]
+        var pointer: CGRect?
 
-    private let presentsWindow: Bool
-    /// True while a burst is in the air.
-    private(set) var isFiring = false
-    private var scenes: [(window: NSWindow, burst: PoppaBurst)] = []
-    private var timer: Timer?
-    private var start: CFTimeInterval = 0
-    private var last: CFTimeInterval = 0
+        @MainActor static var system: Displays {
+            Displays(all: NSScreen.screens.map(\.frame), pointer: Screens.underPointer?.frame)
+        }
 
-    /// `presentsWindow` false: keeps its state but shows no window (tests).
-    init(presentsWindow: Bool) {
-        self.presentsWindow = presentsWindow
+        /// One laptop-sized display, for a show that presents no windows (tests).
+        static let synthetic = Displays(all: [CGRect(x: 0, y: 0, width: 1440, height: 900)],
+                                        pointer: CGRect(x: 0, y: 0, width: 1440, height: 900))
     }
 
-    /// Starts a burst; one already running is replaced.
-    func fire(_ settings: PoppaSettings) {
-        stop()
-        isFiring = true
-        guard presentsWindow else { return }
-        let screens = settings.screens == .all ? NSScreen.screens : Screens.underPointer.map { [$0] } ?? []
-        scenes = screens.map { Self.scene(for: $0, settings: settings) }
-        scenes.forEach { $0.window.orderFrontRegardless() }
-        start = CACurrentMediaTime()
-        last = start
-        let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+    /// One display of a burst: its frame, its overlay (nil when no windows are presented) and its pieces.
+    struct Scene {
+        let frame: CGRect
+        let window: BobukPanel?
+        let burst: PoppaBurst
+    }
+
+    /// Calls `action` once after `delay` seconds.
+    typealias Schedule = (_ delay: TimeInterval, _ action: @escaping @MainActor @Sendable () -> Void) -> Void
+
+    private let presentsWindow: Bool
+    private let displays: () -> Displays
+    private let reduceMotion: () -> Bool
+    private let schedule: Schedule
+    /// True while a burst is in the air.
+    private(set) var isFiring = false
+    private(set) var scenes: [Scene] = []
+    /// Counts bursts, so the end of a burst that was stopped or replaced changes nothing.
+    private(set) var generation = 0
+
+    /// `presentsWindow` false builds the pieces and their animations but shows no window (tests).
+    init(presentsWindow: Bool, displays: (() -> Displays)? = nil,
+         reduceMotion: @escaping () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
+         schedule: Schedule? = nil) {
+        self.presentsWindow = presentsWindow
+        self.displays = displays ?? (presentsWindow ? { .system } : { .synthetic })
+        self.reduceMotion = reduceMotion
+        self.schedule = schedule ?? { delay, action in
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                action()
+            }
         }
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+    }
+
+    /// The displays a burst covers: every display, or the one with the pointer.
+    static func frames(for screens: PoppaSettings.Screens, in displays: Displays) -> [CGRect] {
+        switch screens {
+        case .all: displays.all
+        case .current: displays.pointer.map { [$0] } ?? []
+        }
+    }
+
+    /// Starts a burst with emoji in `skinTone`; one already running is replaced.
+    func fire(_ settings: PoppaSettings, skinTone: EmojjaSkinTone) {
+        stop()
+        generation += 1
+        let frames = Self.frames(for: settings.screens, in: displays())
+        guard !frames.isEmpty else { return }
+        isFiring = true
+        let still = reduceMotion()
+        // The windows go up empty first, so the animations start in a layer tree that is on screen.
+        let windows = frames.map { presentsWindow ? Self.overlay(frame: $0) : nil }
+        windows.forEach { $0?.orderFrontRegardless() }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        scenes = zip(frames, windows).map { frame, window in
+            let burst = PoppaBurst(size: frame.size, settings: settings, skinTone: skinTone, still: still)
+            window?.contentView?.layer?.addSublayer(burst.root)
+            return Scene(frame: frame, window: window, burst: burst)
+        }
+        CATransaction.commit()
+        let current = generation
+        let duration = scenes.map(\.burst.duration).max() ?? 0
+        schedule(duration + 0.1) { [weak self] in self?.burstEnded(current) }
+    }
+
+    /// The scheduled end of burst `generation`: cleans up, unless that burst was already stopped or replaced.
+    func burstEnded(_ generation: Int) {
+        guard generation == self.generation, isFiring else { return }
+        stop()
     }
 
     func stop() {
         isFiring = false
-        timer?.invalidate()
-        timer = nil
-        scenes.forEach { $0.window.orderOut(nil) }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for scene in scenes {
+            scene.burst.root.sublayers = nil
+            scene.burst.root.removeFromSuperlayer()
+            scene.window?.orderOut(nil)
+        }
+        CATransaction.commit()
         scenes = []
     }
 
-    private func tick() {
-        let now = CACurrentMediaTime()
-        let dt = CGFloat(min(now - last, 1.0 / 30))
-        last = now
-        let elapsed = CGFloat(now - start)
-        guard elapsed < Self.limit, scenes.contains(where: { !$0.burst.isDone }) else { return stop() }
-        let alpha = Float(min(1, max(0, (Self.limit - elapsed) / Self.fadeTime)))
-        scenes.forEach { $0.burst.step(dt: dt, elapsed: elapsed, alpha: alpha) }
-    }
-
-    private static func scene(for screen: NSScreen, settings: PoppaSettings) -> (window: NSWindow, burst: PoppaBurst) {
-        let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.ignoresMouseEvents = true
-        window.isReleasedWhenClosed = false
-        window.level = .screenSaver
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
-        window.setFrame(screen.frame, display: false)
-
-        let view = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
+    /// The click-through overlay of one display; not yet on screen.
+    static func overlay(frame: CGRect) -> BobukPanel {
+        let panel = BobukPanel(contentRect: frame, kind: .hud)
+        panel.level = .screenSaver
+        panel.setFrame(frame, display: false)
+        // A layer-hosting view: the pieces are plain sublayers AppKit leaves alone.
+        let view = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        view.layer = CALayer()
         view.wantsLayer = true
-        window.contentView = view
-        return (window, PoppaBurst(root: view.layer!, size: screen.frame.size, settings: settings))
+        panel.contentView = view
+        return panel
     }
 }
 
 private func random(_ range: ClosedRange<CGFloat>) -> CGFloat { CGFloat.random(in: range) }
 
+/// The pieces of one display, each with its animation group installed.
 @MainActor
-private final class PoppaBurst {
-    private struct Piece {
-        let layer: CALayer
-        var position: CGPoint
-        var velocity: CGVector
-        let drag: CGFloat
-        var angle: CGFloat
-        let spin: CGFloat
-        var flip: CGFloat
-        let flipSpeed: CGFloat
-        let swayPhase: CGFloat
-        let swaySpeed: CGFloat
-    }
+final class PoppaBurst {
+    static let animationKey = "poppa"
+    /// A piece still in the air after this many seconds fades out over `fadeTime`.
+    static let limit: CFTimeInterval = 60
+    static let fadeTime: CFTimeInterval = 1.2
+    /// Position keyframes per flying piece.
+    static let keyframes = 24
+    /// Reduce Motion: pieces per display, how long they stay, then how long they fade.
+    static let stillPieces = 12
+    static let stillHold: CFTimeInterval = 1.5
+    static let stillFade: CFTimeInterval = 0.5
 
-    private let gravity: CGFloat
-    private let scale: CGFloat
-    private var pieces: [Piece] = []
+    /// Holds every piece; it fills the display.
+    let root = CALayer()
+    /// When the last piece's animation ends, in seconds from the start.
+    private(set) var duration: CFTimeInterval = 0
 
-    init(root: CALayer, size: CGSize, settings: PoppaSettings) {
-        gravity = CGFloat(settings.gravity)
+    init(size: CGSize, settings: PoppaSettings, skinTone: EmojjaSkinTone, still: Bool) {
+        root.frame = CGRect(origin: .zero, size: size)
         let colors = settings.rgb.map { CGColor(srgbRed: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }
         let emoji = settings.pieceEmoji
         let scale = CGFloat(settings.size)
-        self.scale = scale
         let make: () -> CALayer = {
             // Each toned picture is drawn once and cached.
             guard let pick = emoji.randomElement(),
-                  let image = PoppaPieces.image(settings.skinTone.apply(to: pick), size: scale) else {
+                  let image = PoppaPieces.image(skinTone.apply(to: pick), size: scale) else {
                 return PoppaPieces.layer(settings.shape, color: colors.randomElement()!)
             }
             return PoppaPieces.layer(image)
         }
+        if still {
+            for _ in 0..<min(Self.stillPieces, settings.pieces * 2) {
+                add(Self.standing(make(), in: size, scale: scale))
+            }
+            return
+        }
+        let gravity = CGFloat(settings.gravity)
         let spread = CGFloat(settings.spread) * .pi / 180
         // Each cannon aims at the middle of the top edge, so the two bursts fill most of the screen.
         let target = CGVector(dx: size.width * 0.5, dy: size.height * 1.05)
@@ -120,48 +177,124 @@ private final class PoppaBurst {
         for (origin, aim) in [(CGPoint.zero, aim), (CGPoint(x: size.width, y: 0), .pi - aim)] {
             for _ in 0..<settings.pieces {
                 let direction = aim + random(-spread / 2...spread / 2)
-                pieces.append(Self.piece(make(), in: root, at: origin, aim: direction, reach: reach))
+                add(Self.flying(make(), from: origin, aim: direction, reach: reach, gravity: gravity, scale: scale))
             }
         }
     }
 
-    /// Done once every piece is below the screen and falling.
-    var isDone: Bool { pieces.allSatisfy { $0.position.y < -30 && $0.velocity.dy < 0 } }
+    private func add(_ piece: (layer: CALayer, duration: CFTimeInterval)) {
+        root.addSublayer(piece.layer)
+        duration = max(duration, piece.duration)
+    }
 
-    private static func piece(_ layer: CALayer, in root: CALayer, at origin: CGPoint, aim direction: CGFloat,
-                              reach: CGFloat) -> Piece {
-        layer.position = origin
-        root.addSublayer(layer)
+    /// Reduce Motion: a piece somewhere on the display that stays, then fades.
+    private static func standing(_ layer: CALayer, in size: CGSize, scale: CGFloat) -> (layer: CALayer, duration: CFTimeInterval) {
+        layer.position = CGPoint(x: size.width * random(0.1...0.9), y: size.height * random(0.15...0.85))
+        layer.transform = CATransform3DScale(CATransform3DMakeRotation(random(0...(2 * .pi)), 0, 0, 1), scale, scale, 1)
+        let total = stillHold + stillFade
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [1, 1, 0]
+        fade.keyTimes = [0, NSNumber(value: stillHold / total), 1]
+        layer.add(group([fade], duration: total), forKey: animationKey)
+        return (layer, total)
+    }
 
+    /// A piece shot from `origin`: the path through the air, sway, spin and flutter, in one group.
+    private static func flying(_ layer: CALayer, from origin: CGPoint, aim direction: CGFloat, reach: CGFloat,
+                               gravity: CGFloat, scale: CGFloat) -> (layer: CALayer, duration: CFTimeInterval) {
         let drag = random(1.6...2.6)
         // Distance before drag stops a piece is about speed / drag: 45–125% of the reach.
         let speed = reach * random(0.45...1.25) * drag
-        return Piece(
-            layer: layer, position: origin,
-            velocity: CGVector(dx: cos(direction) * speed, dy: sin(direction) * speed),
-            drag: drag, angle: random(0...(2 * .pi)), spin: random(-6...6),
-            flip: random(0...(2 * .pi)), flipSpeed: random(4...10),
-            swayPhase: random(0...(2 * .pi)), swaySpeed: random(2...4))
+        let path = Flight(origin: origin, velocity: CGVector(dx: cos(direction) * speed, dy: sin(direction) * speed),
+                          drag: drag, gravity: gravity)
+        let end = path.exitTime(below: -30 * max(1, scale), limit: limit)
+        let angle = random(0...(2 * .pi))
+        layer.position = origin
+        layer.transform = CATransform3DScale(CATransform3DMakeRotation(angle, 0, 0, 1), scale, scale, 1)
+
+        // Denser keyframes early, where the pop is fast; the fall after it is nearly straight.
+        let times = (0..<keyframes).map { pow(Double($0) / Double(keyframes - 1), 2) }
+        let position = CAKeyframeAnimation(keyPath: "position")
+        position.values = times.map { NSValue(point: path.position(at: CGFloat($0 * end))) }
+        position.keyTimes = times.map { NSNumber(value: $0) }
+        position.calculationMode = .cubic
+
+        // Sway once the pop is over, as paper does in the air.
+        let swaySpeed = random(2...4)
+        let amplitude = 60 / swaySpeed
+        let sway = CAKeyframeAnimation(keyPath: "position.x")
+        sway.values = (0...8).map { amplitude * sin(CGFloat($0) * .pi / 4) }
+        sway.calculationMode = .cubic
+        sway.isAdditive = true
+        sway.beginTime = Double(random(0.6...1.2))
+        sway.duration = Double(2 * .pi / swaySpeed)
+        sway.repeatCount = .greatestFiniteMagnitude
+
+        let spin = CABasicAnimation(keyPath: "transform.rotation.z")
+        spin.fromValue = angle
+        spin.toValue = angle + random(-6...6) * CGFloat(end)
+
+        // Flutter: the piece turns over, its height going through zero to the back and again.
+        let flipSpeed = random(4...10)
+        let flip = CABasicAnimation(keyPath: "transform.scale.y")
+        flip.fromValue = scale
+        flip.toValue = -scale
+        flip.duration = Double(.pi / flipSpeed)
+        flip.autoreverses = true
+        flip.repeatCount = .greatestFiniteMagnitude
+        flip.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        flip.timeOffset = Double(random(0...(2 * .pi / flipSpeed)))
+
+        var animations: [CAAnimation] = [position, sway, spin, flip]
+        if end >= limit {
+            let fade = CAKeyframeAnimation(keyPath: "opacity")
+            fade.values = [1, 1, 0]
+            fade.keyTimes = [0, NSNumber(value: (end - fadeTime) / end), 1]
+            animations.append(fade)
+        }
+        layer.add(group(animations, duration: end), forKey: animationKey)
+        return (layer, end)
     }
 
-    func step(dt: CGFloat, elapsed: CGFloat, alpha: Float) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        for i in pieces.indices {
-            var p = pieces[i]
-            p.velocity.dx -= p.velocity.dx * p.drag * dt
-            p.velocity.dy -= (gravity + p.velocity.dy * p.drag) * dt
-            // Sway once the pop is over, as paper does in the air.
-            let sway = sin(elapsed * p.swaySpeed + p.swayPhase) * 60 * min(1, elapsed / 1.2)
-            p.position.x += (p.velocity.dx + sway) * dt
-            p.position.y += p.velocity.dy * dt
-            p.angle += p.spin * dt
-            p.flip += p.flipSpeed * dt
-            p.layer.position = p.position
-            p.layer.transform = CATransform3DScale(CATransform3DMakeRotation(p.angle, 0, 0, 1), scale, cos(p.flip) * scale, 1)
-            p.layer.opacity = alpha
-            pieces[i] = p
+    /// One group per piece; it holds its last frame (off screen or faded) until the burst is cleaned up.
+    private static func group(_ animations: [CAAnimation], duration: CFTimeInterval) -> CAAnimationGroup {
+        let group = CAAnimationGroup()
+        group.animations = animations
+        group.duration = duration
+        group.fillMode = .forwards
+        group.isRemovedOnCompletion = false
+        return group
+    }
+}
+
+/// A piece's path under linear air drag and gravity, in closed form:
+/// v̇x = −k·vx, v̇y = −g − k·vy.
+struct Flight {
+    let origin: CGPoint
+    let velocity: CGVector
+    let drag: CGFloat
+    let gravity: CGFloat
+
+    func position(at t: CGFloat) -> CGPoint {
+        let decay = (1 - exp(-drag * t)) / drag
+        let terminal = gravity / drag
+        return CGPoint(x: origin.x + velocity.dx * decay,
+                       y: origin.y + (velocity.dy + terminal) * decay - terminal * t)
+    }
+
+    /// When the piece is back below `floor` and falling; `limit` if it is still up then.
+    func exitTime(below floor: CGFloat, limit: CFTimeInterval) -> CFTimeInterval {
+        let terminal = gravity / drag
+        // Past the top of the arc the height only falls.
+        let peak = velocity.dy > 0 ? log((velocity.dy + terminal) / terminal) / drag : 0
+        var low = peak
+        var high = CGFloat(limit)
+        guard position(at: high).y < floor else { return limit }
+        if position(at: low).y < floor { return Double(low) }
+        for _ in 0..<24 {
+            let mid = (low + high) / 2
+            if position(at: mid).y < floor { high = mid } else { low = mid }
         }
-        CATransaction.commit()
+        return Double(high)
     }
 }

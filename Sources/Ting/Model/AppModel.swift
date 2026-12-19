@@ -131,7 +131,7 @@ final class AppModel {
          clipbawd: ClipbawdHistory? = nil, theme: ThemeStore? = nil, windowManager: WindowManaging? = nil,
          scheduleService: (any ScheduleServing)? = nil, extendedKeys: (() -> ExtendedKeySource?)? = nil,
          openWindows: OpenWindowsSource? = nil, accessibilityCheck: (() -> Bool)? = nil,
-         layoutService: WindowLayoutService? = nil, openAIChat: OpenAIChatSession? = nil) {
+         layoutService: WindowLayoutService? = nil, openAIChat: OpenAIChatSession? = nil, poppa: PoppaShow? = nil) {
         self.presentsWindows = presentsWindows
         openAIChatSession = openAIChat
         // Tests (no windows) never read the keyboards or ask for Input Monitoring.
@@ -166,7 +166,7 @@ final class AppModel {
         // Tests (no windows) keep the recently used in memory only.
         emojja = EmojjaController(presentsWindow: presentsWindows,
                                   recentsURL: presentsWindows ? AppPaths.ting(environment: environment).dataFile("emojja-recent.json") : nil)
-        poppa = PoppaShow(presentsWindow: presentsWindows)
+        self.poppa = poppa ?? PoppaShow(presentsWindow: presentsWindows)
         let previewSchedule = scheduleService == nil && presentsWindows ? SchedulePreview.service() : nil
         let resolvedScheduleService = scheduleService ?? previewSchedule
             ?? (presentsWindows ? EventKitScheduleService() : ScheduleUnavailableService())
@@ -977,7 +977,12 @@ final class AppModel {
     /// A burst of confetti. It takes no keys or clicks, so open panels stay open.
     func firePoppa() {
         guard !isPaused, !isRecordingHotkey else { return }
-        poppa.fire(config.poppa)
+        previewPoppa(config.poppa)
+    }
+
+    /// A burst with these settings, for Settings' Preview; emoji take Emojja's skin tone.
+    func previewPoppa(_ settings: PoppaSettings) {
+        poppa.fire(settings, skinTone: config.emojja.skinTone)
     }
 
     /// Switch Window: the list of open windows.

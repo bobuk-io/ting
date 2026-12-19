@@ -2,7 +2,8 @@ import Foundation
 
 /// Poppa settings: the hotkey and the look of a confetti burst. Missing or unknown values take the default,
 /// numbers out of range the nearest bound. The emoji sets and palettes start as the defaults below and are
-/// the user's to edit, rename or delete; the file holds them only once they differ.
+/// the user's to edit, rename or delete; the file holds them only once they differ. Emoji pieces take the
+/// skin tone of Emojja (`emojja.skinTone`); an old `poppa.skinTone` key is ignored.
 public struct PoppaSettings: Codable, Equatable, Sendable {
     public static let piecesRange: ClosedRange<Double> = 50...1000
     public static let gravityRange: ClosedRange<Double> = 100...2000
@@ -89,7 +90,6 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
     public var emojiSets: [EmojiSet]
     /// The set the Emoji shape throws, by name.
     public var emojiSet: String
-    public var skinTone: EmojjaSkinTone
     /// Colors for the drawn shapes.
     public var palettes: [ColorSet]
     /// The palette in use, by name.
@@ -97,7 +97,7 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
 
     public init(screens: Screens = .all, pieces: Int = 300, gravity: Double = 650, spread: Double = 46, size: Double = 1,
                 shape: Shape = .mixed, emojiSets: [EmojiSet] = defaultEmojiSets, emojiSet: String = "Party",
-                skinTone: EmojjaSkinTone = .none, palettes: [ColorSet] = defaultPalettes, palette: String = "Rainbow") {
+                palettes: [ColorSet] = defaultPalettes, palette: String = "Rainbow") {
         self.screens = screens
         self.pieces = Int(Self.clamp(Double(pieces), Self.piecesRange))
         self.gravity = Self.clamp(gravity, Self.gravityRange)
@@ -107,7 +107,6 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
         // An empty list means the defaults: there is always something to pick.
         self.emojiSets = emojiSets.isEmpty ? Self.defaultEmojiSets : emojiSets
         self.emojiSet = emojiSet
-        self.skinTone = skinTone
         self.palettes = palettes.isEmpty ? Self.defaultPalettes : palettes
         self.palette = palette
     }
@@ -130,6 +129,7 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
     }
 
     /// True when some emoji in the set can take a skin tone (people, hands); faces and objects cannot.
+    /// The tone itself is Emojja's (`EmojjaSettings.skinTone`): one tone for every emoji Ting shows.
     public var takesSkinTone: Bool {
         pieceEmoji.contains { $0.unicodeScalars.contains { $0.properties.isEmojiModifierBase } }
     }
@@ -162,7 +162,7 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hotkey, screens, pieces, gravity, spread, size, shape, emojiSets, emojiSet, skinTone, palettes, palette
+        case hotkey, screens, pieces, gravity, spread, size, shape, emojiSets, emojiSet, palettes, palette
     }
 
     public init(from decoder: Decoder) throws {
@@ -176,7 +176,6 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
                   shape: (try? c.decodeIfPresent(Shape.self, forKey: .shape)) ?? d.shape,
                   emojiSets: (try? c.decodeIfPresent([EmojiSet].self, forKey: .emojiSets)) ?? d.emojiSets,
                   emojiSet: (try? c.decodeIfPresent(String.self, forKey: .emojiSet)) ?? d.emojiSet,
-                  skinTone: (try? c.decodeIfPresent(EmojjaSkinTone.self, forKey: .skinTone)) ?? d.skinTone,
                   palettes: (try? c.decodeIfPresent([ColorSet].self, forKey: .palettes)) ?? d.palettes,
                   palette: (try? c.decodeIfPresent(String.self, forKey: .palette)) ?? d.palette)
         hotkey = try c.decodeIfPresent(Hotkey.self, forKey: .hotkey)
@@ -197,7 +196,6 @@ public struct PoppaSettings: Codable, Equatable, Sendable {
         try c.encode(shape, forKey: .shape)
         if emojiSets != Self.defaultEmojiSets { try c.encode(emojiSets, forKey: .emojiSets) }
         try c.encode(emojiSet, forKey: .emojiSet)
-        try c.encode(skinTone, forKey: .skinTone)
         if palettes != Self.defaultPalettes { try c.encode(palettes, forKey: .palettes) }
         try c.encode(palette, forKey: .palette)
     }

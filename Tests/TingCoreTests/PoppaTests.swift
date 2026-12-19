@@ -48,7 +48,7 @@ struct PoppaTests {
 
     @Test func savesEverythingAndOnlyOwnSets() throws {
         var config = Config()
-        config.poppa = PoppaSettings(screens: .current, pieces: 100, shape: .stars, skinTone: .dark, palette: "Gold")
+        config.poppa = PoppaSettings(screens: .current, pieces: 100, shape: .stars, palette: "Gold")
         config.poppa.hotkey = Hotkey(string: "ctrl+option+p")
         config.items = [.open("p", "Confetti", .poppa)]
         var json = String(decoding: try JSONEncoder().encode(config), as: UTF8.self)
@@ -57,6 +57,18 @@ struct PoppaTests {
         config.poppa.palettes = [.init(name: "Brand", colors: ["#0969DA"])]
         json = String(decoding: try JSONEncoder().encode(config), as: UTF8.self)
         #expect(try decode(json) == config)
+    }
+
+    @Test func emojjaToneIsTheOnlyTone() throws {
+        let config = try decode(#"{"emojja":{"skinTone":"dark"},"poppa":{"skinTone":"light","shape":"emoji"}}"#)
+        #expect(config.emojja.skinTone == .dark)
+        #expect(config.poppa.shape == .emoji)
+        let saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(config)) as? [String: Any]
+        let poppa = try #require(saved?["poppa"] as? [String: Any])
+        #expect(poppa["skinTone"] == nil)
+        #expect(poppa["shape"] as? String == "emoji")
+        #expect((saved?["emojja"] as? [String: Any])?["skinTone"] as? String == "dark")
+        #expect(try decode(#"{"poppa":{"skinTone":"dark"}}"#).emojja.skinTone == .none)
     }
 
     @Test func hotkeyIsReservedAndYieldsToOtherLaunchers() throws {

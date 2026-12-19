@@ -49,8 +49,8 @@ enum PoppaPieces {
         case .streamers: return rect(width: .random(in: 3...4), height: .random(in: 20...30), corner: 1.5, color: color)
         case .stars: return path(star, color: color)
         case .hearts: return path(heart, color: color)
-        // Emoji shapes come through `layer(_ image:)`; paper if one ever gets here.
-        default: return layer(.paper, color: color)
+        // Emoji pieces come through `layer(_ image:)`; a picture that cannot be drawn falls back to paper.
+        case .emoji: return layer(.paper, color: color)
         }
     }
 

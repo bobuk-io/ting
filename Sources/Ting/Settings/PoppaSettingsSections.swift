@@ -2,8 +2,8 @@
 import SwiftUI
 import TingCore
 
-/// Letting go of a slider or picking a shape, palette or tone saves the change and fires a preview.
-/// The emoji sets and palettes are edited in a sheet.
+/// Letting go of a slider or picking a shape or palette saves the change and fires a preview.
+/// The emoji sets and palettes are edited in a sheet. Emoji take Emojja's skin tone, picked above.
 struct PoppaSettingsSections: View {
     @Environment(AppModel.self) private var model
     /// The values while a slider moves; nil shows the saved ones.
@@ -28,7 +28,7 @@ struct PoppaSettingsSections: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                Button("Preview") { model.poppa.fire(draft) }
+                Button("Preview") { model.previewPoppa(draft) }
             }
         } header: { SettingsSectionTitle("Poppa") }
         .id("poppa")
@@ -60,14 +60,8 @@ struct PoppaSettingsSections: View {
                 }
             }
             if draft.shape == .emoji {
-                Picker("Skin tone", selection: Binding(get: { draft.skinTone }, set: { tone in change { $0.skinTone = tone } })) {
-                    ForEach(EmojjaSkinTone.allCases, id: \.self) { tone in
-                        Text("\(tone.sample)  \(tone.title)").tag(tone)
-                    }
-                }
-                .disabled(!draft.takesSkinTone)
                 Text(draft.takesSkinTone
-                     ? "For people and hands, such as 🎅 or 👍."
+                     ? "People and hands, such as 🎅 or 👍, take the skin tone picked in Emojja above."
                      : "Nothing in this set takes a skin tone: only people and hands do, such as 🎅 or 👍, not faces like 🥳.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -98,9 +92,9 @@ struct PoppaSettingsSections: View {
         }
     }
 
-    /// A set's emoji in the chosen skin tone.
+    /// A set's emoji in Emojja's skin tone.
     private func shown(_ emoji: String) -> String {
-        draft.skinTone.apply(to: emoji)
+        model.config.emojja.skinTone.apply(to: emoji)
     }
 
     private var palettePicker: some View {
@@ -213,7 +207,7 @@ struct PoppaSettingsSections: View {
             config.poppa = settings
             config.poppa.hotkey = hotkey
         }
-        model.poppa.fire(settings)
+        model.previewPoppa(settings)
     }
 }
 

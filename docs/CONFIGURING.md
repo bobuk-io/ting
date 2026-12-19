@@ -161,7 +161,7 @@ nothing needs a restart. **Never** write the approvals and remembered values in
   Configure Ting and `chatta:` micro-app steps use ACP),
   `emojja` (`{"hotkey": null, "skinTone": "none"}`; `hotkey` opens Emojja, the emoji and symbols
   picker (both are in **Settings › Emojja & Poppa**); `skinTone` is `none`, `light`, `medium-light`, `medium`, `medium-dark` or `dark` and applies
-  to emoji that have skin tones),
+  to emoji that have skin tones, in Emojja and in Poppa's emoji sets),
   `poppa` (`hotkey`, unset by default, fires confetti; the other keys are its look, see [Poppa](#poppa)),
   `windowSwitch` (`{"hotkey": null}`; `hotkey` opens Switch Window, the list of open windows, see
   [Switch Window](#switch-window); it is in **Settings › Windows › Switch Window**),
@@ -225,7 +225,8 @@ hidden, so an older macOS shows fewer.
 Poppa fires two confetti cannons from the bottom corners of the screen, on every Space and over
 full-screen apps. Clicks and keys go through to the app in front. Fire it from Ting's menu (**Fire
 Poppa**), launcha (`poppa` or `confetti`), a **selecta** binding (`"open": "poppa"`) or the optional
-`poppa.hotkey`. Firing again replaces the burst; it ends when every piece has fallen off the screen.
+`poppa.hotkey`. Firing again replaces the burst; it ends when every piece has fallen off the screen,
+and a piece still in the air after a minute fades out.
 
 **Settings › Emojja & Poppa** tunes it, and each change saves and fires a preview:
 
@@ -240,11 +241,18 @@ Poppa**), launcha (`poppa` or `confetti`), a **selecta** binding (`"open": "popp
 | `shape` | `"mixed"` | `mixed`, `paper`, `dots`, `streamers`, `stars`, `hearts` or `emoji` |
 | `emojiSet` | `"Party"` | The set `emoji` throws, by name |
 | `emojiSets` | built-in holidays | `[{"name": "Party", "emoji": "🎉🥳🎈"}]`; written only once you change them |
-| `skinTone` | `"none"` | As `emojja.skinTone`, for the people and hands in a set |
 | `palette` | `"Rainbow"` | The colors of the drawn shapes, by name |
 | `palettes` | four built-in | `[{"name": "Brand", "colors": ["#0969DA", "#FFFFFF"]}]`; written only once you change them |
 
 A number out of range takes the nearest bound, and a missing or unknown value the default.
+
+People and hands in an emoji set (🎅, 👍) take the one skin tone of Ting, `emojja.skinTone`, picked
+in **Settings › Emojja & Poppa › Emojja**. Poppa has no tone of its own: a `poppa.skinTone` key is
+ignored and is not written back.
+
+With **Reduce Motion** on (System Settings › Accessibility › Display), every burst, Preview included,
+shows up to 12 still pieces on each screen, scattered at random, which fade out over half a second
+after a short moment. Nothing flies, spins or flutters.
 
 ### Switch Window
 
