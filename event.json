@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 66,
-  "time": "2026-12-19T21:06:02Z",
+  "seq": 67,
+  "time": "2026-12-19T21:06:05Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"line\"|\"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --help 2>&1 | head -20",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 65,
+    "call": 66,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"line\"|\"pass\"' | paste - - ; git add -A && git status -…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --help 2>&1 | head -20"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
