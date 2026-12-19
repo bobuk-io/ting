@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 55,
-  "time": "2026-12-19T21:00:56Z",
+  "seq": 56,
+  "time": "2026-12-19T21:01:09Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter 'MicroAppModelTests|Mi…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 54,
+    "call": 55,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter 'MicroAppModelTests|MicroAppInteractionFlowTests|MicroAppToastIntegra…"
   },
   "snapshot": null,
   "tree": "09013fe6f90de393fab0d93a737aaed601161ee9",
-  "changed": true
+  "changed": false
 }
