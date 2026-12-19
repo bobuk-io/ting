@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 32,
-  "time": "2026-12-19T20:57:08Z",
+  "seq": 33,
+  "time": "2026-12-19T20:57:38Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Vendor/BobukKit/Tests/BobukUI…",
+  "summary": "edit Tests/TingServiceTests/MicroAppToastIntegrationTests.swift",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 31,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Vendor/BobukKit/Tests/BobukUITests/ToastControllerTests.swift; grep -rn \"def…"
+    "call": 32,
+    "tool": "edit",
+    "args": "Tests/TingServiceTests/MicroAppToastIntegrationTests.swift"
   },
   "snapshot": null,
-  "tree": "040891aa9e9f44fbf24e412cab6c4395d746f036",
-  "changed": false
+  "tree": "453730cfa42d6439328f6a5efceac1444d2c1c88",
+  "changed": true
 }
