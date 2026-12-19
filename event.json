@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 46,
-  "time": "2026-12-19T22:12:20Z",
+  "seq": 47,
+  "time": "2026-12-19T22:12:34Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 30,86p Sources/TingCore/MicroAppYAM…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,120p Sources/Ting/Micro/MicroApp…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 45,
+    "call": 46,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 30,86p Sources/TingCore/MicroAppYAML.swift; sed -n 120,160p Sources/TingWidga/Widg…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,120p Sources/Ting/Micro/MicroAppFlowController.swift; sed -n 155,170p Sources/T…"
   },
   "snapshot": null,
   "tree": "0ca5c1f01e4a1703d736a10bcf504a1e1f5425ac",
