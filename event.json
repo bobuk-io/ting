@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 19,
-  "time": "2026-12-19T23:14:30Z",
+  "seq": 20,
+  "time": "2026-12-19T23:14:33Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -l '^## Fixed' docs/releases/*.md | t…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --format='%h %s' --follow -- docs/…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 18,
+    "call": 19,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -l '^## Fixed' docs/releases/*.md | tail -3; grep -rln 'unreleased' Tests Scripts So…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --format='%h %s' --follow -- docs/releases/unreleased.md | cat; cat docs/releases…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
