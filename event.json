@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 75,
-  "time": "2026-12-19T20:46:51Z",
+  "seq": 76,
+  "time": "2026-12-19T20:47:12Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --oneline -1 main; git merge-base …",
+  "type": "turn",
+  "summary": "This news needs no action. `main` is still at `e8b7a71`, which merge `6c783b0` already brought into `cm/poppa-01`. The …",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 6,
-    "call": 1,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git log --oneline -1 main; git merge-base --is-ancestor main HEAD && echo \"main already m…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nThis news needs no action. `main` is still at `e8b7a71`, which merge `6c783b0` already brought into `cm/poppa-01`. The Chatta files, the Chatta tests and `docs/releases/unreleased.md` show as changed on this branch only because that merge brought them in, and they are identical to `main`. I never edited them for Poppa.\n\nThe rest of the work is as in my last report. I merged PR #122 with `git merge --no-ff gh/pr-122`, kept Pavel Alay's commits, and finished Poppa in `54bea26`. Each confetti piece now flies on one Core Animation group whose path is worked out once when the burst starts, instead of a 120 Hz timer moving every piece. The overlay is a `BobukPanel(.hud)` at the `.screenSaver` level. Emojja's skin tone is the only skin tone, and Reduce Motion shows still pieces that fade.\n\nWhen I merged `main` in `6c783b0`, two credit files conflicted and I kept both sides. `CONTRIBUTORS.md` has Андрей's #116 and Pavel's \"Poppa (#122)\". `Contributors.swift` follows `main`'s new way of noting pull request numbers in a comment, so About Ting reads \"Poppa\". After that merge, every CM check was green, including the full `swift test`.\n\n## Result\nopen: Sources/Ting/Poppa/PoppaShow.swift\nopen: Tests/TingServiceTests/PoppaServiceTests.swift\nopen: docs/releases/unreleased-poppa.md\n\n## Criteria\n- **Merge keeps Pavel's commits:** met. `git log` shows `3ff56f4` and `1c06064` (author Pavel Alay) under merge `684798c`, and the CM check `merge-base --is-ancestor 1c06064 HEAD` passes.\n- **Latest `main` merged:** met.\n  - `git merge-base --is-ancestor main HEAD` succeeds.\n  - `git diff --stat main HEAD` on the listed Chatta files, tests and `unreleased.md` is empty.\n- **Name Poppa; search, menu, launcha, selecta, hotkey, pause, reservation, config round trips:** met.\n  - `testLaunchaFindsItAsConfetti` covers the `poppa` and `confetti` searches.\n  - `testHotkeyFiresAndLeavesPanelsOpen` covers the global hotkey and the menu item: the test calls the **Fire Poppa** item's action and th"
   },
   "snapshot": null,
   "tree": "0f2f1f07276589dafe8fb3281f5c470cd212a813",
