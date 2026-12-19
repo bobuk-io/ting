@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 73,
-  "time": "2026-12-19T22:15:57Z",
+  "seq": 74,
+  "time": "2026-12-19T22:16:01Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat CONTRIBUTORS.md; echo ----; cat Source…",
+  "summary": "shell gh api users/Dimentium --jq '{name,login}'",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 72,
+    "call": 73,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat CONTRIBUTORS.md; echo ----; cat Sources/TingCore/Contributors.swift; echo ----; grep …"
+    "args": "gh api users/Dimentium --jq '{name,login}'"
   },
   "snapshot": null,
   "tree": "5127af0e423969f90365d2134f48a20001f6b89e",
