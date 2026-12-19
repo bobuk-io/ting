@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 25,
-  "time": "2026-12-19T23:15:27Z",
+  "seq": 26,
+  "time": "2026-12-19T23:15:32Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=docs/releases/v0.8.0.md && perl -0pi -e …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat > docs/releases/unreleased.md <<'EOF'",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 24,
+    "call": 25,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=docs/releases/v0.8.0.md && perl -0pi -e 's/ See \\[Chatta\\]\\(\\.\\.\\/CONFIGURING\\.md\\) \\(#…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat > docs/releases/unreleased.md <<'EOF'"
   },
   "snapshot": null,
-  "tree": "8380510841e2a27b1e01d56af52097013997b3c3",
+  "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
   "changed": true
 }
