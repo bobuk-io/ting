@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 10,
-  "time": "2026-12-19T21:38:27Z",
+  "seq": 11,
+  "time": "2026-12-19T21:38:29Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "edit Scripts/probe_input_mute.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && time swift Scripts/probe_input_mute.swift …",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 9,
-    "tool": "edit",
-    "args": "Scripts/probe_input_mute.swift"
+    "call": 10,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && time swift Scripts/probe_input_mute.swift --self-test 2>&1 | tail -40"
   },
   "snapshot": null,
   "tree": "dc6902c74dd9927c08b4f962eb95808ca144356d",
-  "changed": true
+  "changed": false
 }
