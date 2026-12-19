@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 55,
-  "time": "2026-12-19T20:39:17Z",
+  "seq": 56,
+  "time": "2026-12-19T20:39:21Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '{print $1, $9}' | sort -u | head -40; ls /Applications | grep -iE …",
+  "summary": "shell ls ~/.cache/lm-studio/models 2>/dev/null | head; ls ~/.lmstudio/ ; ls -d ~/.cache/huggingface/hub/* 2>/dev/null |…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 54,
+    "call": 55,
     "tool": "shell",
-    "args": "lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '{print $1, $9}' | sort -u | head -40; ls /Applications | grep -iE \"lm studio|ollama|llama|jan|msty|mlx\" ; ls ~/.o…"
+    "args": "ls ~/.cache/lm-studio/models 2>/dev/null | head; ls ~/.lmstudio/ ; ls -d ~/.cache/huggingface/hub/* 2>/dev/null | head; python3 -c \"import mlx_lm\" 2>&1 | tail -…"
   },
   "snapshot": null,
   "tree": "788babfe71424952937f6bf7e295f74c3d255ed6",
