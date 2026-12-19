@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 69,
-  "time": "2026-12-19T21:06:11Z",
+  "seq": 70,
+  "time": "2026-12-19T21:06:36Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --slug ting-pr119-release…",
+  "type": "turn",
+  "summary": "PR #119 is merged with `--no-ff`, and both of its commits are ancestors of `HEAD`. Ting now uses BobukKit 0.20.0, and t…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 68,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --slug ting-pr119-release-credit --title \"Ting PR #119 lands without a l…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nPR #119 is merged with `--no-ff`, and both of its commits are ancestors of `HEAD`. Ting now uses BobukKit 0.20.0, and the `running_panel: toast` capsule is drawn by the kit's shared `ToastController` instead of Ting's own panel. Every toast in `AppModel` goes through one guarded path. All tests pass. There are two commits on `cm/tingtoast-02`: the merge `aa0f3d1` and `f4f6536`.\n\n## Result\nopen: Sources/Ting/Model/AppToasts.swift\nopen: Tests/TingServiceTests/MicroAppToastIntegrationTests.swift\nopen: Sources/Ting/Micro/MicroAppFlowController.swift\n\n## Criteria\n- **Merge `gh/pr-119` and check both commits are ancestors — met.** The merge is `aa0f3d1`. The CM check line `git merge-base --is-ancestor d60cece… && … 78fe4e7…` passed.\n- **Keep the PR's YAML handling, flow transitions, docs and tests — met.** `MicroApp.swift`, `MicroAppLibrary.swift`, `FORMAT.md`, `runningPanel()` and both PR flow tests are kept and pass.\n- **Credit Pavel Alay — met.** The PR's stray `- @pavel-alay` line is removed. `clickable micro-app running toast (#119)` is added to his row in `CONTRIBUTORS.md`, and `clickable micro-app running toast` to his About Ting text. `ContributorsTests` and the CM grep check pass.\n- **Read the kit docs and take the landed kit — met.** I read the kit's README, AGENTS and COOKBOOK. Then I ran `Scripts/update_bobukkit.sh b25a281045f0…`, which is BobukKit `main` at 0.20.0 on GitHub. The `--check` run against that same revision printed `BobukKit 0.20.0 … (checked)` and exited 0.\n- **Connect the flow to the shared `ToastController` and remove `MicroAppStatusPanel.swift` — met.**\n  - `MicroAppStatus` now lives in `MicroAppFlowController.swift`.\n  - `running` shows the name with a spinner. The toast is clickable, has no timeout, and Running does not open.\n  - A click opens Running: `openStatus()` is called from the kit's click action.\n  - Success with no output shows a click-through ✓ in the same toast for three seconds.\n  - `running_panel: panel` stays the defau"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
