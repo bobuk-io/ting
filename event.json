@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 22,
-  "time": "2026-12-19T20:35:14Z",
+  "seq": 23,
+  "time": "2026-12-19T20:35:17Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1425,1460p Sources/Ting/Model/AppMo…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"func run(\\|run(item\\|self.run(\\|\\…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 21,
+    "call": 22,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1425,1460p Sources/Ting/Model/AppModel.swift; grep -rn \"open(\\\"\\|\\.open(\" Tests/Ti…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"func run(\\|run(item\\|self.run(\\|\\.run(\" Sources/Ting/Model/AppModel.swift | head…"
   },
   "snapshot": null,
   "tree": "35157bdd798d89640684e1f2548acc7f760da917",
