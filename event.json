@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 71,
-  "time": "2026-12-19T20:46:23Z",
+  "seq": 72,
+  "time": "2026-12-19T20:46:26Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | grep -E '\"green\"|…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -F - <<'EOF'",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 5,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | grep -E '\"green\"|\"pass\"|\"line\"|\"millis\"'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -F - <<'EOF'"
   },
   "snapshot": null,
   "tree": "0f2f1f07276589dafe8fb3281f5c470cd212a813",
