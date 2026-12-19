@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-19T21:12:44Z",
+  "seq": 12,
+  "time": "2026-12-19T21:12:55Z",
   "session": "tingwidth-01-run-620",
   "agent": "cm",
   "branch": "cm/tingwidth-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add CONTRIBUTORS.md docs/releases/unre…",
+  "type": "turn",
+  "summary": "I merged bobuk-io/ting PR #120 (Serhiy Zabolotnyy, fixes issue #114) into `cm/tingwidth-01` with `git merge --no-ff`, w…",
   "data": {
     "request": "tingwidth",
     "ticket": "tingwidth#01",
     "run": 620,
     "role": "work",
     "turn": 1,
-    "call": 10,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git add CONTRIBUTORS.md docs/releases/unreleased.md && git commit -q -m \"Credit Serhiy Za…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nI merged bobuk-io/ting PR #120 (Serhiy Zabolotnyy, fixes issue #114) into `cm/tingwidth-01` with `git merge --no-ff`, which keeps their commit `f95c2cc`. Settings pages now fill the detail pane at any window width. I also added the credit to `CONTRIBUTORS.md` and to the notes for the next release. Both commits are in the branch, ready for the Ting Merge train. Nothing was pushed.\n\n## Result\nopen: Sources/Ting/Settings/SettingsRoot.swift\nopen: Tests/TingServiceTests/SettingsLayoutTests.swift\nopen: docs/releases/unreleased.md\n\n## Criteria\n- **Regression test at 900 and 1740 pt: met.** `testWindowsFormFillsDetailPaneWhenResized` uses a temporary `ConfigStore` and resizes the window body from the minimum width (900 pt) to 1740 pt. At each width it checks that the Windows form starts at sidebar + divider (216 + 1 pt) and ends at the right edge of the window body.\n- **The test fails on the old code at 1740 pt: met.** With the old `SettingsRoot.swift` put back, the form ends at 997 pt (216 + 1 + the 780 cap) instead of 1740.\n- **The 780 pt cap is removed and everything else is kept: met.** The only source change is one line: the page frame is now `.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)`. The 216 pt sidebar, minimum window size, spacing and search code are unchanged.\n- **Ting builds and the full suite passes: met** (results under Verified).\n- **Credit: met.** Issue #114 is added to Serhiy Zabolotnyy's existing entry in `CONTRIBUTORS.md`, and a \"Fixed\" item with a thank-you is in `docs/releases/unreleased.md`.\n\n## Changes\n- Merge commit `403715c` brings in PR #120 unchanged:\n  - `SettingsRoot.swift`: removes the width cap.\n  - `SettingsLayoutTests.swift`: adds the resize regression test.\n- Commit `3e14768`:\n  - `CONTRIBUTORS.md`: adds \"Settings forms that fill the window (#114)\".\n  - `docs/releases/unreleased.md`: adds a \"Fixed\" section for the change and thanks Serhiy Zabolotnyy (@Disconnecter).\n- I did not edit `Sources/TingCore/C"
   },
   "snapshot": null,
   "tree": "942a71d0474dbbfcf30ba137667c3cb311d61eb2",
