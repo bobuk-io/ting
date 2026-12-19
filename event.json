@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 10,
-  "time": "2026-12-19T23:13:53Z",
+  "seq": 11,
+  "time": "2026-12-19T23:13:57Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --format='%h %an %s' v0.7.37..HEAD…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff v0.7.37..HEAD --stat -- Vendor/Bo…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 9,
+    "call": 10,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --format='%h %an %s' v0.7.37..HEAD --no-merges | cat; ls Vendor/BobukKit; grep -n…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff v0.7.37..HEAD --stat -- Vendor/BobukKit/Sources | cat; git diff v0.7.37..HEAD --…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
