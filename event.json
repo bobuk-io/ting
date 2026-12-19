@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-19T21:26:45Z",
+  "seq": 34,
+  "time": "2026-12-19T21:26:48Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1/Vendor/BobukKit\"; sed -n 50,104p Sources/Bobuk…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 140,152p Vendor/BobukKit/Tests/BobukU…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 32,
+    "call": 33,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1/Vendor/BobukKit\"; sed -n 50,104p Sources/BobukUI/Toast.swift; grep -n \"Environment(\\|environm…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 140,152p Vendor/BobukKit/Tests/BobukUITests/ToastControllerTests.swift; sed -n 190,2…"
   },
   "snapshot": null,
   "tree": "744b0c31880b5c4eb3416a778828a60267aa6d82",
