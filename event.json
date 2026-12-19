@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 66,
-  "time": "2026-12-19T20:44:01Z",
+  "seq": 67,
+  "time": "2026-12-19T20:44:11Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff CONTRIBUTORS.md Sources/TingCore/…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 5,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff CONTRIBUTORS.md Sources/TingCore/Contributors.swift | cut -c1-400"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "783ddcb2f12aaac71f232772c6c538f96175228b",
-  "changed": false
+  "tree": "efb34339e400a604d11ca1e83e5a4ec91bebd415",
+  "changed": true
 }
