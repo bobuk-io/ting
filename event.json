@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-19T21:33:42Z",
+  "seq": 9,
+  "time": "2026-12-19T21:35:46Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls -R .spruce | head; cm harness --help 2>…",
+  "summary": "shell cd /tmp && mkdir -p probe-argv && cat > probe-argv/a.swift <<'EOF'",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls -R .spruce | head; cm harness --help 2>&1 | head -20; cm memory search \"check line\" 2>…"
+    "args": "cd /tmp && mkdir -p probe-argv && cat > probe-argv/a.swift <<'EOF'"
   },
   "snapshot": null,
   "tree": "74b1654b45f20d1381b46180b9189a1a758ca642",
