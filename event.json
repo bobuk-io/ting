@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 6,
-  "time": "2026-12-19T20:53:27Z",
+  "seq": 7,
+  "time": "2026-12-19T20:53:28Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git merge --no-ff gh/pr-119 -m \"Merge PR #…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff HEAD^1 HEAD -- Sources Tests docs…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 5,
+    "call": 6,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git merge --no-ff gh/pr-119 -m \"Merge PR #119: clickable micro-app running toast\" 2>&1 | …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff HEAD^1 HEAD -- Sources Tests docs CONTRIBUTORS.md"
   },
   "snapshot": null,
   "tree": "a7eaf59e16a40b1d7ffffe465bec96b5d1d0af4c",
-  "changed": true
+  "changed": false
 }
