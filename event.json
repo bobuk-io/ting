@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 35,
-  "time": "2026-12-19T21:27:31Z",
+  "seq": 36,
+  "time": "2026-12-19T21:27:57Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; swift test --skip-build --filter 'MicroAppIn…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 34,
+    "call": 35,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; swift test --skip-build --filter 'MicroAppInteractionFlowTests|MicroAppFlowTests|MicroAppTo…"
   },
   "snapshot": null,
   "tree": "2c64c76a5609c3c5430704d708f1eb60d0578881",
-  "changed": true
+  "changed": false
 }
