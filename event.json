@@ -1,22 +1,23 @@
 {
   "format": 1,
-  "seq": 130,
-  "time": "2026-12-19T22:27:25Z",
+  "seq": 131,
+  "time": "2026-12-19T22:27:39Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
-  "type": "prompt",
-  "summary": "A fresh reviewer read your diff and Report and found these problems:",
+  "type": "tool",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short; git diff --stat; for n…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 2,
-    "call": 0,
-    "tool": null,
-    "prompt": "A fresh reviewer read your diff and Report and found these problems:\n\n1. [medium] (criterion 5) Worker's Report (Criteria, Verified): Criteria claims the two Ting issues and the linking comment on Ting PR #117 are met and verified with `gh issue view` and `gh api`, but nothing in the diff or in Verified shows those checks or their results, and the required issue numbers and issue/comment URLs are not recorded.\n\nFix each one and run what proves the fix. When a finding is wrong, change nothing for it and write one line under `## Gaps`: `disagree: <number> — <proof: a command and its output, or a quote of the criterion>`. End with one full Report again, with every heading."
+    "call": 1,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git status --short; git diff --stat; for n in 123 124; do gh issue view $n -R bobuk-io/ti…"
   },
   "snapshot": null,
+  "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
   "changed": false
 }
