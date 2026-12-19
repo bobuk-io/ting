@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 78,
-  "time": "2026-12-19T22:16:25Z",
+  "seq": 79,
+  "time": "2026-12-19T22:16:31Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 20,60p Scripts/release/package.sh; …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && OUT=$(mktemp -d /tmp/widga117-pkg.XXXXXX) …",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 77,
+    "call": 78,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 20,60p Scripts/release/package.sh; sed -n 160,200p Scripts/release/package.sh; cat…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && OUT=$(mktemp -d /tmp/widga117-pkg.XXXXXX) && echo \"$OUT\" > /tmp/widga117/outdir && echo \"…"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
