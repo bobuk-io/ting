@@ -5,4 +5,12 @@ created = "2026-12-19T21:40:42Z"
 base = "8da83def824ba9934be5cb2f7c7a309a604118ab"
 status = "open"
 head = "8da83def824ba9934be5cb2f7c7a309a604118ab"
+ready_head = "bc213438c694a68ab9de8923e7ec812a5cde1b1e"
 external_id = "widga117#01"
+
+[[revisions]]
+n = 1
+head = "bc213438c694a68ab9de8923e7ec812a5cde1b1e"
+base = "650dbff203780f35736afd3fd10680f618f8576c"
+time = "2026-12-19T22:31:20Z"
+desc = "b7646d19fba5602c"
