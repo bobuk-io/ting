@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 27,
-  "time": "2026-12-19T20:35:26Z",
+  "seq": 28,
+  "time": "2026-12-19T20:36:12Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"onRun\" Sources/Ting/Leader/*.swif…",
+  "summary": "edit Tests/TingServiceTests/PoppaServiceTests.swift",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 26,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"onRun\" Sources/Ting/Leader/*.swift | head -4; grep -rn \"class LeaderController\" …"
+    "call": 27,
+    "tool": "edit",
+    "args": "Tests/TingServiceTests/PoppaServiceTests.swift"
   },
   "snapshot": null,
-  "tree": "35157bdd798d89640684e1f2548acc7f760da917",
-  "changed": false
+  "tree": "c8145932ef65c4e5a5c9bfe0818532164d12474d",
+  "changed": true
 }
