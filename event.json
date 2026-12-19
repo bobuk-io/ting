@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 25,
-  "time": "2026-12-19T21:42:37Z",
+  "seq": 26,
+  "time": "2026-12-19T21:42:49Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift Scripts/probe_input_mute.swift --wat…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 24,
+    "call": 25,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e 's/    let version = ProcessInfo\\.proces…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift Scripts/probe_input_mute.swift --watch 3; echo \"rc=$?\"; swift Scripts/probe_input_m…"
   },
   "snapshot": null,
   "tree": "e6ff515bd202fd195229cc0ddf08ba6637e0a15b",
-  "changed": true
+  "changed": false
 }
