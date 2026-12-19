@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 26,
-  "time": "2026-12-19T21:24:43Z",
+  "seq": 27,
+  "time": "2026-12-19T21:24:45Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"submitForm\\|\\.form(\\|session.form\"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 570,590p docs/micro-apps/FORMAT.md; s…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 25,
+    "call": 26,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"submitForm\\|\\.form(\\|session.form\" Tests/TingServiceTests/*.swift | head -5; grep…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 570,590p docs/micro-apps/FORMAT.md; sed -n 140,160p Tests/TingServiceTests/MicroAppE…"
   },
   "snapshot": null,
   "tree": "4c817b3ad28c90b2d9ce85311aac36f69364940f",
