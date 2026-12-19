@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 10,
-  "time": "2026-12-19T22:02:50Z",
+  "seq": 11,
+  "time": "2026-12-19T22:03:09Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && for f in README.md docs/CONFIGURING.md Sou…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && for f in Sources/Ting/Launcha/LaunchaModel…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 9,
+    "call": 10,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && for f in README.md docs/CONFIGURING.md Sources/TingCore/Config.swift Sources/Ting/Setting…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && for f in Sources/Ting/Launcha/LaunchaModel.swift Sources/Ting/Model/AppModel.swift; do ec…"
   },
   "snapshot": null,
   "tree": "3b13d2dee67998eee38fdd66fab28c4150f9e7df",
