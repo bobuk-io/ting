@@ -74,6 +74,8 @@ final class AppModel {
     /// Captures and restores saved window layouts.
     @ObservationIgnored let windowLayouts: WindowLayoutService
     @ObservationIgnored private let toast: ToastController
+    /// The clickable toast of a `running_panel: toast` micro-app run.
+    @ObservationIgnored private lazy var microStatus = MicroAppStatusPanel(theme: theme)
     @ObservationIgnored private let launchaModel: LaunchaModel
     @ObservationIgnored let launcha: LaunchaController
     @ObservationIgnored let lowkey: LowkeyIntegration
@@ -414,6 +416,11 @@ final class AppModel {
         launchaModel.onOpenEmojja = { [weak self] in self?.openEmojja() }
         microFlow.clipboardSnapshot = { [weak self] in self?.clipbawd.microAppSnapshot() }
         microFlow.onToast = { [weak self] message in self?.toast.show(message) }
+        microStatus.onClick = { [weak self] in self?.microFlow.openStatus() }
+        microFlow.onStatus = { [weak self] status in
+            guard let status else { self?.microStatus.hide(); return }
+            self?.microStatus.show(status)
+        }
         microFlow.onAccessibilityNeeded = { [weak self] in self?.accessibility.show() }
         accessibility.onGranted = { [weak self] in self?.toast.show("Accessibility is on. Try the action again.") }
         microFlow.folderDisplay = { [weak self] in self?.microStore.displayPath ?? "the micro-apps folder" }
