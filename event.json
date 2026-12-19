@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 37,
-  "time": "2026-12-19T21:28:44Z",
+  "seq": 38,
+  "time": "2026-12-19T21:28:53Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; swift test --skip-build --filter 'MicroAppIn…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's|  - command: sleep 0.1; printf …",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 36,
+    "call": 37,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; swift test --skip-build --filter 'MicroAppInteractionFlowTests|MicroAppFlowTests|MicroAppTo…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's|  - command: sleep 0.1; printf \\x27%s\\x27 \\\\\\\\\"${params.topic}\\\\\\\\\"\\\\\\\\n\"|  - …"
   },
   "snapshot": null,
   "tree": "2c64c76a5609c3c5430704d708f1eb60d0578881",
