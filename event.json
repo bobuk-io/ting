@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 87,
-  "time": "2026-12-19T22:17:19Z",
+  "seq": 88,
+  "time": "2026-12-19T22:17:21Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && ls Sources/Ting/App/; grep -rn \"TING_CONFI…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Sources/Ting/App/TingMain.swift | head…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 86,
+    "call": 87,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && ls Sources/Ting/App/; grep -rn \"TING_CONFIG\\|isTestRun\\|onlyOne\\|terminate\" Sources/Ting/…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Sources/Ting/App/TingMain.swift | head -60; sed -n 1,80p Sources/Ting/App/TingApp.swi…"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
