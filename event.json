@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "seq": 12,
-  "time": "2026-12-19T21:53:21Z",
+  "seq": 13,
+  "time": "2026-12-19T21:53:34Z",
   "session": "widga117-01-run-625",
   "agent": "cm",
   "branch": "cm/widga117-01",
-  "type": "prompt",
-  "summary": "Your last message is not a Report. End now with one message that has the headings `## Done`, `## Result`, `## Criteria`…",
+  "type": "turn",
+  "summary": "Nothing was changed. The Ticket is on hold at its first gate. BobukKit PR #5 is still **OPEN** on GitHub, and its head …",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
@@ -15,8 +15,9 @@
     "turn": 2,
     "call": 0,
     "tool": null,
-    "prompt": "Your last message is not a Report. End now with one message that has the headings `## Done`, `## Result`, `## Criteria`, `## Changes`, `## Verified`, `## Gaps` and `## Questions`."
+    "reply": "## Done\nNothing was changed. The Ticket is on hold at its first gate. BobukKit PR #5 is still **OPEN** on GitHub, and its head `eaa235e` is **not** in BobukKit `main`'s history. CM landed the PR as a squash (`3c7f539`, which has one parent, `e67a996`). The Ticket says to hold until GitHub shows the PR merged with its head an ancestor of `main`, so I did not merge `gh/pr-117` or start any other step. I asked how to proceed with `cm ask` (question id 16, answered by the analyst), and it has no answer yet.\n\n## Result\nopen: https://github.com/bobuk-io/BobukKit/pull/5\nopen: https://github.com/bobuk-io/ting/pull/117\n\n## Criteria\n- **Hold until BobukKit PR #5 is merged with its head in `main`:** not met, so the work is held. `gh pr view 5` shows `state: OPEN, mergedAt: null`. The compare of `main...eaa235e` shows `diverged`, 1 ahead and 3 behind. Commit `3c7f539` \"Merge BobukKit PR #5 for 0.19.0\" has one parent only.\n- **`git merge gh/pr-117` as the first change; ancestry of the PR head (`033d473`) recorded:** not done because of the hold.\n- **Kit pinned to the accepted merge SHA in `main`, with `WidgetResidentTests`:** not done. No merge SHA from `main` that contains `eaa235e` exists yet.\n- **One warning decision for `ApprovalBody`, with tests:** not done.\n- **Signed release package, helper checks, `check_bundle`, `check_privacy`, separate macOS session:** not done.\n- **Two Ting issues and one linking comment on PR #117:** not done.\n- **Landing blocker raised before queueing; ancestry checked on Ting `main`:** partly done. My question spells out the same squash problem for Ting PR #117: Spruce would drop @Dimentium's 14 commits.\n\n## Changes\nNone. The branch `cm/widga117-01` is clean at `8da83de`.\n\n## Verified\n- `gh pr view 5 -R bobuk-io/BobukKit --json state,mergedAt,mergeCommit,headRefOid`: OPEN, not merged, head `eaa235ecdc42`.\n- `gh api repos/bobuk-io/BobukKit/compare/main...eaa235e`: `diverged`, merge base `e67a996e50bc`.\n- `gh api repos/bobuk-io/BobukKit/commits/3c7f"
   },
   "snapshot": null,
+  "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
   "changed": false
 }
