@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 59,
-  "time": "2026-12-19T21:01:20Z",
+  "seq": 60,
+  "time": "2026-12-19T21:01:21Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd ~/GitHub/bobuk-io/landing 2>/dev/null && ls; grep -rli \"running_panel\\|Running panel\\|micro-app\" src 2>/dev/nu…",
+  "summary": "shell cd ~/GitHub/bobuk-io/landing && grep -n -i \"micro-app\\|toast\\|release\\|0\\.7\\.\" src/data/apps/ting.ts | head -20; …",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 58,
+    "call": 59,
     "tool": "shell",
-    "args": "cd ~/GitHub/bobuk-io/landing 2>/dev/null && ls; grep -rli \"running_panel\\|Running panel\\|micro-app\" src 2>/dev/null | head; ls \"/Users/bobuk/Library/Application…"
+    "args": "cd ~/GitHub/bobuk-io/landing && grep -n -i \"micro-app\\|toast\\|release\\|0\\.7\\.\" src/data/apps/ting.ts | head -20; grep -n -i \"running\\|toast\" src/data/guides/tin…"
   },
   "snapshot": null,
   "tree": "09013fe6f90de393fab0d93a737aaed601161ee9",
