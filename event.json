@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 48,
-  "time": "2026-12-19T20:37:56Z",
+  "seq": 49,
+  "time": "2026-12-19T20:38:00Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm memory record --slug ting-poppa-landing…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && echo \"--- in final Poppa sources:\"; grep -…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 47,
+    "call": 48,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm memory record --slug ting-poppa-landing --kind decision --title \"Ting Poppa: landing p…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && echo \"--- in final Poppa sources:\"; grep -nE \"Timer|CADisplayLink|displayLink|step\\(|tick…"
   },
   "snapshot": null,
   "tree": "de257e6a87234ffd98dbd39f19cbb4bac1532b6b",
