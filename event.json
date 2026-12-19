@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-19T23:15:22Z",
+  "seq": 25,
+  "time": "2026-12-19T23:15:27Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln '\"Pipeline\"' Sources | head; gre…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=docs/releases/v0.8.0.md && perl -0pi -e …",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln '\"Pipeline\"' Sources | head; grep -n 'Chatta' docs/CONFIGURING.md | head -3"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=docs/releases/v0.8.0.md && perl -0pi -e 's/ See \\[Chatta\\]\\(\\.\\.\\/CONFIGURING\\.md\\) \\(#…"
   },
   "snapshot": null,
-  "tree": "94e35de2f58fb7c5fa30bac16ea3cc40a0a2a0a0",
-  "changed": false
+  "tree": "8380510841e2a27b1e01d56af52097013997b3c3",
+  "changed": true
 }
