@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 26,
-  "time": "2026-12-19T20:29:21Z",
+  "seq": 27,
+  "time": "2026-12-19T20:29:22Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"func defaultURL\" -A8 Sources/Ting…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 300,350p Sources/Ting/Chatta/OpenAI…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 25,
+    "call": 26,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"func defaultURL\" -A8 Sources/Ting/Services/ConfigStore.swift; sed -n 120,140p So…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 300,350p Sources/Ting/Chatta/OpenAIChatClient.swift"
   },
   "snapshot": null,
   "tree": "b3c83dfebdd8aa50f77700ca6e1b77e2458c26cb",
