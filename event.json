@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-19T20:29:14Z",
+  "seq": 25,
+  "time": "2026-12-19T20:29:18Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 100,175p Sources/Ting/Chatta/Chatta…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"TING_CONFIG\" Tests/ Sources/ | g…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 100,175p Sources/Ting/Chatta/ChattaController.swift; sed -n 1,120p Tests/TingServi…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"TING_CONFIG\" Tests/ Sources/ | grep -v \"^Sources/Ting/Resources\" | head -20; gr…"
   },
   "snapshot": null,
   "tree": "b3c83dfebdd8aa50f77700ca6e1b77e2458c26cb",
