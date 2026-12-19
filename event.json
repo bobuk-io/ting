@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-19T22:08:25Z",
+  "seq": 25,
+  "time": "2026-12-19T22:08:27Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rln \"final class WidgetResident\\|cla…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"onExit\\|killpg\\|inheritSession\\|C…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rln \"final class WidgetResident\\|class WidgetResident\" Sources"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"onExit\\|killpg\\|inheritSession\\|ChildProcess\\|func start\\|func stop\\|terminat\\|g…"
   },
   "snapshot": null,
   "tree": "3721054d3cc62a37f695d2bb48a463aadcdcbc10",
