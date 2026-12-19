@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 51,
-  "time": "2026-12-19T22:12:52Z",
+  "seq": 52,
+  "time": "2026-12-19T22:12:53Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "edit Sources/TingWidga/WidgetCatalog.swift",
+  "summary": "edit Sources/Ting/Services/WidgaStore.swift",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 50,
+    "call": 51,
     "tool": "edit",
-    "args": "Sources/TingWidga/WidgetCatalog.swift"
+    "args": "Sources/Ting/Services/WidgaStore.swift"
   },
   "snapshot": null,
-  "tree": "b4a09ba1baa1d495b7800f3e3965d3829f7b4da8",
+  "tree": "5a45dd2d98e00c470ea66d3901507854915fed46",
   "changed": true
 }
