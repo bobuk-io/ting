@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-19T23:13:28Z",
+  "seq": 6,
+  "time": "2026-12-19T23:13:37Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for c in 4b101ab acf6e6e 184ad72 8da83de 6…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for n in 114 115 116 117 118 119 120 122; …",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for c in 4b101ab acf6e6e 184ad72 8da83de 650dbff ed73153 e97ce3b a29ad14 77f46b2; do echo…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && for n in 114 115 116 117 118 119 120 122; do gh pr view $n -R bobuk-io/ting --json number…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
