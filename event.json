@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 57,
-  "time": "2026-12-19T20:39:27Z",
+  "seq": 58,
+  "time": "2026-12-19T20:39:33Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff main --stat && git diff main -- S…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short; git log --oneline --gr…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 56,
+    "call": 57,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff main --stat && git diff main -- Sources/Ting/Chatta/ChattaView.swift Sources/Tin…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short; git log --oneline --graph -4 | cat"
   },
   "snapshot": null,
   "tree": "788babfe71424952937f6bf7e295f74c3d255ed6",
