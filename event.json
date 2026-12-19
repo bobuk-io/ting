@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 17,
-  "time": "2026-12-19T20:28:18Z",
+  "seq": 18,
+  "time": "2026-12-19T20:28:20Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | grep -E \"error|warning:…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 16,
+    "call": 17,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift build 2>&1 | grep -E \"error|warning: |Build\" | head -30"
   },
   "snapshot": null,
   "tree": "b3c83dfebdd8aa50f77700ca6e1b77e2458c26cb",
-  "changed": true
+  "changed": false
 }
