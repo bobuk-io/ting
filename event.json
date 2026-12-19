@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-19T21:17:11Z",
+  "seq": 12,
+  "time": "2026-12-19T21:24:43Z",
   "session": "formcenter-01-run-622",
   "agent": "cm",
   "branch": "cm/formcenter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/-> (SettingsWindow, NSView)/-…",
   "data": {
     "request": "formcenter",
     "ticket": "formcenter#01",
     "run": 622,
     "role": "work",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/-> (SettingsWindow, NSView)/-> (ChromeWindow, NSView)/; s/private func resiz…"
   },
   "snapshot": null,
-  "tree": "1422473a6b889a7ac554768a7598a51241bd578a",
+  "tree": "c5f2a9208732b1f79b5765ba6cb5ad15b72b29d8",
   "changed": true
 }
