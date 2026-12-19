@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 3,
-  "time": "2026-12-19T21:41:02Z",
+  "seq": 4,
+  "time": "2026-12-19T21:41:08Z",
   "session": "widga117-01-run-625",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell gh api repos/bobuk-io/BobukKit/compare/main...eaa235ecdc42e6f2db81988b4e5609161f1ac3ff --jq '{status,ahead_by,beh…",
+  "summary": "shell gh api repos/bobuk-io/BobukKit/commits/3c7f539943 --jq '{sha,parents:[.parents[].sha],msg:.commit.message}'; gh p…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 625,
     "role": "work",
     "turn": 1,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "gh api repos/bobuk-io/BobukKit/compare/main...eaa235ecdc42e6f2db81988b4e5609161f1ac3ff --jq '{status,ahead_by,behind_by,merge_base:.merge_base_commit.sha}'; gh …"
+    "args": "gh api repos/bobuk-io/BobukKit/commits/3c7f539943 --jq '{sha,parents:[.parents[].sha],msg:.commit.message}'; gh pr view 5 -R bobuk-io/BobukKit --json commits --…"
   },
   "snapshot": null,
   "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
