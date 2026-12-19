@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 46,
-  "time": "2026-12-19T21:32:20Z",
+  "seq": 47,
+  "time": "2026-12-19T21:32:29Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; cm note add \"toastidle#02 completion behavio…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; git add -A && git commit -q -F - <<'EOF'",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 45,
+    "call": 46,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; cm note add \"toastidle#02 completion behavior (for the micro-app guide): a run that succeed…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; git add -A && git commit -q -F - <<'EOF'"
   },
   "snapshot": null,
   "tree": "3498e12a56c560a859695a693b6591c11212950b",
