@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 20,
-  "time": "2026-12-19T23:14:33Z",
+  "seq": 21,
+  "time": "2026-12-19T23:14:52Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --format='%h %s' --follow -- docs/…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show 4dd4544 --format='%B' --stat | he…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 19,
+    "call": 20,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --format='%h %s' --follow -- docs/releases/unreleased.md | cat; cat docs/releases…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show 4dd4544 --format='%B' --stat | head -20; grep -n 'Type\\b\\|Pipeline' docs/CONFIGU…"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
