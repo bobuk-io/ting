@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 69,
-  "time": "2026-12-19T22:15:11Z",
+  "seq": 70,
+  "time": "2026-12-19T22:15:15Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git grep -n \"full rights\\|trust every line…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat 033d473 | grep Tests; git …",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 68,
+    "call": 69,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git grep -n \"full rights\\|trust every line\\|Approve only code\" -- ':!Vendor' | head"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat 033d473 | grep Tests; git show --stat b85d62a | grep Tests"
   },
   "snapshot": null,
   "tree": "5127af0e423969f90365d2134f48a20001f6b89e",
