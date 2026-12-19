@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 90,
-  "time": "2026-12-19T22:17:34Z",
+  "seq": 91,
+  "time": "2026-12-19T22:17:41Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"func defaultURL\" -A5 Sources | h…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"static let ting\\b\\|static let ti…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 89,
+    "call": 90,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"func defaultURL\" -A5 Sources | head -30; grep -rn \"\\.file(\\\"\" Sources/Ting | he…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"static let ting\\b\\|static let ting =\\|static var ting\" -A6 Sources/Ting | head …"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
