@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 34,
-  "time": "2026-12-19T21:26:48Z",
+  "seq": 35,
+  "time": "2026-12-19T21:27:31Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 140,152p Vendor/BobukKit/Tests/BobukU…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 33,
+    "call": 34,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 140,152p Vendor/BobukKit/Tests/BobukUITests/ToastControllerTests.swift; sed -n 190,2…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "744b0c31880b5c4eb3416a778828a60267aa6d82",
-  "changed": false
+  "tree": "2c64c76a5609c3c5430704d708f1eb60d0578881",
+  "changed": true
 }
