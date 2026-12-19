@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-19T22:03:09Z",
+  "seq": 12,
+  "time": "2026-12-19T22:03:27Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && for f in Sources/Ting/Launcha/LaunchaModel…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && mkdir -p /tmp/widga117 && cat > /tmp/widga…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && for f in Sources/Ting/Launcha/LaunchaModel.swift Sources/Ting/Model/AppModel.swift; do ec…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && mkdir -p /tmp/widga117 && cat > /tmp/widga117/resolve.py <<'EOF'"
   },
   "snapshot": null,
-  "tree": "3b13d2dee67998eee38fdd66fab28c4150f9e7df",
-  "changed": false
+  "tree": "9cc81697cc973fdbda5c2a39cbb3b41096d60500",
+  "changed": true
 }
