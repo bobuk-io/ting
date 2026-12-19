@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-19T21:44:15Z",
+  "seq": 34,
+  "time": "2026-12-19T21:49:11Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -30",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 32,
+    "call": 33,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e 's/func machineHeader\\(_ mode: String\\) …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -30"
   },
   "snapshot": null,
   "tree": "cd160bf2dbe02248978c9c9fb96edc844f8b4d72",
-  "changed": true
+  "changed": false
 }
