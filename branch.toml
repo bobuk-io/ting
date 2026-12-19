@@ -3,9 +3,11 @@ name = "cm/tingwidth-01"
 author = "CM"
 created = "2026-12-19T21:08:38Z"
 base = "4b101ab82360564439d1fcd08b94ff68d2558728"
-status = "open"
-head = "4b101ab82360564439d1fcd08b94ff68d2558728"
+status = "merged"
+head = "3e14768864a95d8d849796eab97f10dce68f249d"
 ready_head = "3e14768864a95d8d849796eab97f10dce68f249d"
+merged_as = "acf6e6eac1277574af75d3ed0b7033591abe508e"
+merged_by = "CM <cm@localhost>"
 external_id = "tingwidth#01"
 
 [[revisions]]
