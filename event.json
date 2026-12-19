@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 117,
-  "time": "2026-12-19T22:23:18Z",
+  "seq": 118,
+  "time": "2026-12-19T22:23:22Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell pgrep -fl \"widga117-pkg|widga117-probe|widga117-run\" || echo \"no leftover test-app processes\"; pgrep -lf \"/Applic…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | tail -30",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 116,
+    "call": 117,
     "tool": "shell",
-    "args": "pgrep -fl \"widga117-pkg|widga117-probe|widga117-run\" || echo \"no leftover test-app processes\"; pgrep -lf \"/Applications/Ting.app\" | head -2"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | tail -30"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
