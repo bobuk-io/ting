@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 41,
-  "time": "2026-12-19T21:29:22Z",
+  "seq": 42,
+  "time": "2026-12-19T21:29:26Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; swift build --build-tests 2>&1 | grep -E \"er…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -n -i \"toast\\|notif\\|running_panel\\|^#\"…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 40,
+    "call": 41,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; swift build --build-tests 2>&1 | grep -E \"error|warning: \" | head; swift test --skip-build …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -n -i \"toast\\|notif\\|running_panel\\|^#\" README.md | head -60"
   },
   "snapshot": null,
   "tree": "2649be8dc9059fa77a1c103f5775558a82795d2c",
