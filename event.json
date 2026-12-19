@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 53,
-  "time": "2026-12-19T21:00:29Z",
+  "seq": 54,
+  "time": "2026-12-19T21:00:44Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/XCTFail(\"DEBUG \\\\(flow.sessio…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 52,
+    "call": 53,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/XCTFail(\"DEBUG \\\\(flow.session.state) \\\\(flow.statusShown)\")/XCTFail(\"DEBUG …"
   },
   "snapshot": null,
-  "tree": "a6374b030f50e10172a8617e6cb674882716e6ec",
+  "tree": "a4f12c3f15adbd2da7e99865d73f7dd80cb607ac",
   "changed": true
 }
