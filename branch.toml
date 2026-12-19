@@ -5,4 +5,12 @@ created = "2026-12-19T21:32:37Z"
 base = "184ad725ece598b35e20e3528b57a97c841b9010"
 status = "open"
 head = "184ad725ece598b35e20e3528b57a97c841b9010"
+ready_head = "6b781e0c0f3bdc640957e71f58bee1793e9aa97c"
 external_id = "micmute#01"
+
+[[revisions]]
+n = 1
+head = "6b781e0c0f3bdc640957e71f58bee1793e9aa97c"
+base = "8da83def824ba9934be5cb2f7c7a309a604118ab"
+time = "2026-12-19T22:03:32Z"
+desc = "e3c174c7f28bbc4b"
