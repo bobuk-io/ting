@@ -3,9 +3,11 @@ name = "cm/micmute-01"
 author = "CM"
 created = "2026-12-19T21:32:37Z"
 base = "184ad725ece598b35e20e3528b57a97c841b9010"
-status = "open"
-head = "184ad725ece598b35e20e3528b57a97c841b9010"
+status = "merged"
+head = "6b781e0c0f3bdc640957e71f58bee1793e9aa97c"
 ready_head = "6b781e0c0f3bdc640957e71f58bee1793e9aa97c"
+merged_as = "650dbff203780f35736afd3fd10680f618f8576c"
+merged_by = "CM <cm@localhost>"
 external_id = "micmute#01"
 
 [[revisions]]
