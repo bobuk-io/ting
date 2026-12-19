@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 36,
-  "time": "2026-12-19T20:57:57Z",
+  "seq": 37,
+  "time": "2026-12-19T20:58:02Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter 'MicroAppToastIntegrat…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 11,29p Tests/TingServiceTests/Micro…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 35,
+    "call": 36,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter 'MicroAppToastIntegrationTests|MicroAppInteractionFlowTests' 2>&1 | g…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 11,29p Tests/TingServiceTests/MicroAppLivePanelTests.swift; grep -n \"liveOutput\" S…"
   },
   "snapshot": null,
   "tree": "ea555936a4fbfa5356257a4ea6763ba8d265cf13",
