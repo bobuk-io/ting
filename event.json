@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-19T20:30:31Z",
+  "seq": 5,
+  "time": "2026-12-19T20:30:32Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat HEAD | head -40 && cat AGE…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Sources/Ting/Poppa/PoppaShow.swift Sou…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat HEAD | head -40 && cat AGENTS.md"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Sources/Ting/Poppa/PoppaShow.swift Sources/Ting/Poppa/PoppaPieces.swift"
   },
   "snapshot": null,
   "tree": "e853e646a0ab983a7e45256d5cde6318568f3912",
