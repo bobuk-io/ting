@@ -1,23 +1,22 @@
 {
   "format": 1,
-  "seq": 57,
+  "seq": 58,
   "time": "2026-12-19T20:43:11Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
-  "type": "turn",
-  "summary": "The news from tinglocal#01 changes nothing here. My own edits to the two shared files are already small and in a few pl…",
+  "type": "prompt",
+  "summary": "CM: news from the other Tickets.",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
-    "turn": 2,
+    "turn": 3,
     "call": 0,
     "tool": null,
-    "reply": "## Done\nThe news from tinglocal#01 changes nothing here. My own edits to the two shared files are already small and in a few places, so I left them as they are. The rest of the work from before stands: I merged PR #122 with `git merge --no-ff gh/pr-122`, kept Pavel Alay's commits, and finished Poppa in `54bea26` on `cm/poppa-01`. Each confetti piece now flies on one Core Animation group whose path is worked out once when the burst starts, instead of a 120 Hz timer moving every piece. The overlay is a `BobukPanel(.hud)` at the `.screenSaver` level. Emojja's skin tone is now the only skin tone. Reduce Motion shows still pieces that fade. The docs and credits are updated, and the full `swift test` passes through CM's repository check.\n\n## Result\nopen: Sources/Ting/Poppa/PoppaShow.swift\nopen: Tests/TingServiceTests/PoppaServiceTests.swift\nopen: docs/releases/unreleased-poppa.md\n\n## Criteria\n- **Merge keeps Pavel's commits:** met. `git log` shows `3ff56f4` and `1c06064` (author Pavel Alay) under merge `684798c`, and the CM check `merge-base --is-ancestor 1c06064 HEAD` passes.\n- **Name Poppa; search, menu, launcha, selecta, hotkey, pause, reservation, config round trips:** met.\n  - `testLaunchaFindsItAsConfetti` covers the `poppa` and `confetti` searches.\n  - `testHotkeyFiresAndLeavesPanelsOpen` covers the global hotkey and the menu item: the test calls the **Fire Poppa** item's action and the burst fires.\n  - `testSelectaBindingFiresPoppa` runs an `open: poppa` binding.\n  - `testPausedTingFiresNothing` covers pause.\n  - `hotkeyIsReservedAndYieldsToOtherLaunchers` and `testHotkeyConflictsWithEmojja` cover hotkey reservation.\n  - `savesEverythingAndOnlyOwnSets` covers config round trips.\n- **Timer and `PoppaBurst.step` replaced by one group per piece with bounded keyframes:** met.\n  - Each piece's group holds 24 position keyframes, sway, spin and flutter. A piece still in the air after 60 s fades out.\n  - The two cannons, the drawn shapes, the emoji and the 1000-per-cannon"
+    "prompt": "CM: news from the other Tickets.\n- tinglocal#01 (Prepare Configure Ting local models for review) also changes the file CONTRIBUTORS.md. Keep your change there small; the one that lands second merges.\nGo on with your work. If you were done, check whether this changes it, then end again with your full Report."
   },
   "snapshot": null,
-  "tree": "0f1f7c72abfb5ba2397253fc55d41a5c61714105",
   "changed": false
 }
