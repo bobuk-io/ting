@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 40,
-  "time": "2026-12-19T20:58:13Z",
+  "seq": 41,
+  "time": "2026-12-19T20:58:40Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/model.microApps.first { $0.ap…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 39,
+    "call": 40,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/model.microApps.first { $0.app?.id == \"demo\" }/model.microApps.first { $0.fi…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "bd9a731f4debdbbaa0111bc5f3e53033d5a16168",
+  "tree": "1c3e38331f16614729be732416a0bfbde1e13c04",
   "changed": true
 }
