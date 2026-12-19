@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 42,
-  "time": "2026-12-19T20:32:55Z",
+  "seq": 43,
+  "time": "2026-12-19T20:32:58Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cp Sources/Ting/Chatta/LocalConfigureWorks…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"lost-illusion\" -B1 -A3 CONTRIBUTO…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 41,
+    "call": 42,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cp Sources/Ting/Chatta/LocalConfigureWorkspace.swift /tmp/lcw.bak && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"lost-illusion\" -B1 -A3 CONTRIBUTORS.md Sources/TingCore/Contributors.swift; cat …"
   },
   "snapshot": null,
   "tree": "16c1ed339621a2cda9e3b2e11ca25f23c6f9f7fc",
