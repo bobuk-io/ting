@@ -11,4 +11,8 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 - **Configure Ting with a local model.** Configure Ting still uses the ACP agent by default. With an API connection on this Mac or your private network, choose **Local API model** in its header. The model can list Ting's files and read `config.json` and micro-app files. Ting sends the contents of each file it reads, and the conversation, to that server. The model proposes one complete file per turn. Ting validates it and shows the diff, and nothing is written until you click **Apply Change**. Apply refuses a file that changed on disk after the review, and Ting does not follow a symlinked Ting folder. A symlinked `config.json` is still edited through its link (#116, Андрей).
 - **Clear network errors.** The transcript tells apart Local Network access denied, a refused connection and a timeout.
 
-Thanks to Андрей (@lost-illusion).
+## Fixed
+
+- **Settings forms stay centered.** In a wide Settings window the form pages keep a readable column, so labels stay close to their controls, and center it to the right of the sidebar instead of leaving an empty strip on one side. Bindings and Quicklinks still use the whole width (#114, #120, Serhiy Zabolotnyy, @Disconnecter).
+
+Thanks to Андрей (@lost-illusion) and Serhiy Zabolotnyy (@Disconnecter).
