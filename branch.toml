@@ -3,9 +3,11 @@ name = "cm/poppa-01"
 author = "CM"
 created = "2026-12-19T20:30:19Z"
 base = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
-status = "open"
-head = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
+status = "merged"
+head = "6c783b09965861fc06ff9ca392a5ef0414be4004"
 ready_head = "6c783b09965861fc06ff9ca392a5ef0414be4004"
+merged_as = "2382b56df5cc1332f35bd3d8991aba1fa3a35549"
+merged_by = "CM <cm@localhost>"
 external_id = "poppa#01"
 
 [[revisions]]
