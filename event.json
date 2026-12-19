@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 112,
-  "time": "2026-12-19T22:22:19Z",
+  "seq": 113,
+  "time": "2026-12-19T22:22:27Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell umask 077; defaults export io.bobuk.ting /tmp/widga117/d0.plist; /tmp/widga117/scripts/probe.sh /tmp/widga117-pkg…",
+  "summary": "shell defaults read io.bobuk.ting tingAppearance; defaults read io.bobuk.ting tingThemePalette | head -c 120; echo",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 111,
+    "call": 112,
     "tool": "shell",
-    "args": "umask 077; defaults export io.bobuk.ting /tmp/widga117/d0.plist; /tmp/widga117/scripts/probe.sh /tmp/widga117-pkg.UfYx90/Ting.app \"/Users/bobuk/Library/Applicat…"
+    "args": "defaults read io.bobuk.ting tingAppearance; defaults read io.bobuk.ting tingThemePalette | head -c 120; echo"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
