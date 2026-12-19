@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 20,
-  "time": "2026-12-19T20:34:50Z",
+  "seq": 21,
+  "time": "2026-12-19T20:34:59Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build 2>&1 | grep -E \"error|warning:…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's/        static var system: Di…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 19,
+    "call": 20,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build 2>&1 | grep -E \"error|warning: |Compiling|Build\" | grep -v \"^.*Compiling\" | h…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's/        static var system: Displays {/        @MainActor static var system: …"
   },
   "snapshot": null,
-  "tree": "ccc689fa6f3f8b481479489aef8e106992837e07",
-  "changed": false
+  "tree": "35157bdd798d89640684e1f2548acc7f760da917",
+  "changed": true
 }
