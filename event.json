@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "seq": 29,
+  "seq": 30,
   "time": "2026-12-19T20:36:12Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
@@ -13,7 +13,7 @@
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 28,
+    "call": 29,
     "tool": "edit",
     "args": "Tests/TingServiceTests/PoppaServiceTests.swift"
   },
