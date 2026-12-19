@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 20,
-  "time": "2026-12-19T20:28:27Z",
+  "seq": 21,
+  "time": "2026-12-19T20:28:30Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls .git 2>/dev/null; git rev-parse -q --ve…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && wc -l Vendor/BobukKit/{README,AGENTS,COOKB…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 19,
+    "call": 20,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls .git 2>/dev/null; git rev-parse -q --verify MERGE_HEAD && git commit -q -F - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && wc -l Vendor/BobukKit/{README,AGENTS,COOKBOOK}.md; cat Vendor/BobukKit/AGENTS.md; grep -n…"
   },
   "snapshot": null,
   "tree": "b3c83dfebdd8aa50f77700ca6e1b77e2458c26cb",
