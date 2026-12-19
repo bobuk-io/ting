@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "seq": 24,
-  "time": "2026-12-19T21:42:32Z",
+  "seq": 25,
+  "time": "2026-12-19T21:42:37Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
@@ -13,11 +13,11 @@
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 23,
+    "call": 24,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e 's/(    \\/\\/ Switching the default input…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && f=Scripts/probe_input_mute.swift && perl -0pi -e 's/    let version = ProcessInfo\\.proces…"
   },
   "snapshot": null,
-  "tree": "30848e623f6e38ebd237cf24bb1dfe09d0e5287e",
+  "tree": "e6ff515bd202fd195229cc0ddf08ba6637e0a15b",
   "changed": true
 }
