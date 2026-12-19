@@ -3,9 +3,11 @@ name = "cm/formcenter-01"
 author = "CM"
 created = "2026-12-19T21:16:05Z"
 base = "acf6e6eac1277574af75d3ed0b7033591abe508e"
-status = "open"
-head = "acf6e6eac1277574af75d3ed0b7033591abe508e"
+status = "merged"
+head = "0cb6c7e3110f9e9bd15da7e9858b29e085a4f36f"
 ready_head = "0cb6c7e3110f9e9bd15da7e9858b29e085a4f36f"
+merged_as = "184ad725ece598b35e20e3528b57a97c841b9010"
+merged_by = "CM <cm@localhost>"
 external_id = "formcenter#01"
 
 [[revisions]]
