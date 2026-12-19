@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 31,
-  "time": "2026-12-19T23:18:56Z",
+  "seq": 32,
+  "time": "2026-12-19T23:19:11Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm note add \"Ting release is 0.8.0 (build …",
+  "type": "turn",
+  "summary": "I prepared Ting 0.8.0, build 53, in commit `2a9de2d` on `cm/ting080-01`. The notes are written, the entries are out of …",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 30,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm note add \"Ting release is 0.8.0 (build 53), notes in docs/releases/v0.8.0.md. 0.8.0 is…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nI prepared Ting 0.8.0, build 53, in commit `2a9de2d` on `cm/ting080-01`. The notes are written, the entries are out of both unreleased files, and `prepare.sh 0.8.0` raised the version. Comparing main with v0.7.37 (29 commits) shows new user-facing features, not only fixes, so 0.8.0 is the right version. Each Ticket of the Request is accounted for:\n- **chatta115#02** (`4ae1493`, #115): Chatta talks to an OpenAI-compatible API, works with servers on the local network and keeps each API key with its endpoint. New feature.\n- **tinglocal#01** (`e8b7a71`, #116): Configure Ting can use a local API model. New feature.\n- **poppa#01** (`2382b56`, #122): Poppa confetti. New feature.\n- **widga117#01** (`ed73153`, plus @Dimentium's commits for #117): Widga desktop widgets, widget visibility from selecta, launcha and a `widga:` step, an approval warning, experimental Swift steps and the offline checker. New feature.\n- **tingtoast#02** (`4b101ab`, #119): with `running_panel: toast`, a micro-app shows a clickable running toast instead of the Running panel.\n- **toastidle#02** (`8da83de`): late completion notifications for micro-apps. Toasts now start their timer at your next input, stay 3 s or 6 s, and stack up to three.\n- **tingwidth#01 and formcenter#01** (`acf6e6e` and `184ad72`, #114 and #120): Settings forms stay centered. This is under Fixed.\n- **micmute#01** (`650dbff`, #118): only adds the diagnostic script `Scripts/probe_input_mute.swift`. Nothing the user sees changed, so it is left out of the notes.\n\n0.8.0 is the first release with late completion notifications. I left that in a `cm note` for ting080#02.\n\n## Result\nopen: docs/releases/v0.8.0.md\n\n## Criteria\n- **Comparison and version choice: met.** The direct Chatta, Poppa and Widga features justify 0.8.0. The comparison is above.\n- **English notes in the v0.7.37 format: met.** They have New, Changed and Fixed sections, a Thanks line, and a closing line on BobukKit 0.21.0 and going back to 0.7.37. They have separa"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
