@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 113,
-  "time": "2026-12-19T22:22:27Z",
+  "seq": 114,
+  "time": "2026-12-19T22:22:38Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell defaults read io.bobuk.ting tingAppearance; defaults read io.bobuk.ting tingThemePalette | head -c 120; echo",
+  "summary": "shell python3 -I -c \"",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 112,
+    "call": 113,
     "tool": "shell",
-    "args": "defaults read io.bobuk.ting tingAppearance; defaults read io.bobuk.ting tingThemePalette | head -c 120; echo"
+    "args": "python3 -I -c \""
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
