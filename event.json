@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-19T20:30:42Z",
+  "seq": 10,
+  "time": "2026-12-19T20:30:45Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Vendor/BobukKit/README.md Vendor/Bobuk…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && f=$(grep -rl \"class BobukPanel\" Vendor/Bob…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Vendor/BobukKit/README.md Vendor/BobukKit/AGENTS.md && sed -n 1,260p Vendor/BobukKit/…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && f=$(grep -rl \"class BobukPanel\" Vendor/BobukKit/Sources); echo $f; sed -n 1,140p $f; grep…"
   },
   "snapshot": null,
   "tree": "e853e646a0ab983a7e45256d5cde6318568f3912",
