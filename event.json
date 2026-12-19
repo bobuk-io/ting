@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 7,
-  "time": "2026-12-19T20:27:12Z",
+  "seq": 8,
+  "time": "2026-12-19T20:27:14Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff --diff-filter=U | head -400",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show 75c7c8c -- Sources/Ting/Chatta/Op…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 6,
+    "call": 7,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git diff --diff-filter=U | head -400"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show 75c7c8c -- Sources/Ting/Chatta/OpenAIChatClient.swift Sources/Ting/Chatta/OpenAI…"
   },
   "snapshot": null,
   "tree": "7ad470677c560f5b84a7a7e16f57c30958c84e5c",
