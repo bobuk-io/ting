@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 47,
-  "time": "2026-12-19T20:33:21Z",
+  "seq": 48,
+  "time": "2026-12-19T20:33:24Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"Configure Ting\" Sources/ README.…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 46,
+    "call": 47,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"Configure Ting\" Sources/ README.md | grep -v \"^Sources/Ting/Resources\" | head"
   },
   "snapshot": null,
   "tree": "ae6a3bf3e985721dc37bac6ea7d9f9f8420e87a0",
-  "changed": true
+  "changed": false
 }
