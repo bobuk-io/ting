@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 56,
-  "time": "2026-12-19T22:13:55Z",
+  "seq": 57,
+  "time": "2026-12-19T22:14:02Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "edit Tests/TingServiceTests/WidgaApprovalWarningTests.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"init(configURL\" Sources/Ting/Ser…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 55,
-    "tool": "edit",
-    "args": "Tests/TingServiceTests/WidgaApprovalWarningTests.swift"
+    "call": 56,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"init(configURL\" Sources/Ting/Services/MicroAppStore.swift Sources/Ting/*/MicroA…"
   },
   "snapshot": null,
   "tree": "753fa2fafe2c5385499267a615107a3959ff5f1e",
-  "changed": true
+  "changed": false
 }
