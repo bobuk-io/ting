@@ -3,9 +3,11 @@ name = "cm/tingtoast-02"
 author = "CM"
 created = "2026-12-19T20:53:08Z"
 base = "2382b56df5cc1332f35bd3d8991aba1fa3a35549"
-status = "open"
-head = "2382b56df5cc1332f35bd3d8991aba1fa3a35549"
+status = "merged"
+head = "f4f65360a3b6b3a25129d940737995b6739bc83f"
 ready_head = "f4f65360a3b6b3a25129d940737995b6739bc83f"
+merged_as = "4b101ab82360564439d1fcd08b94ff68d2558728"
+merged_by = "CM <cm@localhost>"
 external_id = "tingtoast#02"
 
 [[revisions]]
