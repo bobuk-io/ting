@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 37,
-  "time": "2026-12-19T21:49:23Z",
+  "seq": 38,
+  "time": "2026-12-19T21:49:26Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cm memory record --help 2>&1 | head -15",
+  "summary": "shell cm memory record --kind logic --slug input-mute-probe --title \"Ting input mute probe\" --short \"Scripts/probe_inpu…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 36,
+    "call": 37,
     "tool": "shell",
-    "args": "cm memory record --help 2>&1 | head -15"
+    "args": "cm memory record --kind logic --slug input-mute-probe --title \"Ting input mute probe\" --short \"Scripts/probe_input_mute.swift measures Core Audio input mute for…"
   },
   "snapshot": null,
   "tree": "c04602bcabe5104f73ec700da123c81ec1e276fa",
