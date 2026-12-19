@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 59,
-  "time": "2026-12-19T22:14:11Z",
+  "seq": 60,
+  "time": "2026-12-19T22:14:13Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && awk 'NR>=380 && NR<=470 && /func |init\\(/ …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && awk 'NR<=456 && /^    (private )?(func|ini…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 58,
+    "call": 59,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && awk 'NR>=380 && NR<=470 && /func |init\\(/ {print NR\": \"$0}' Sources/Ting/Model/AppModel.s…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && awk 'NR<=456 && /^    (private )?(func|init)/ {l=NR\": \"$0} END{} NR==456{print l}' Source…"
   },
   "snapshot": null,
   "tree": "753fa2fafe2c5385499267a615107a3959ff5f1e",
