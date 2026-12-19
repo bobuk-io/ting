@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "seq": 15,
+  "seq": 16,
   "time": "2026-12-19T20:34:21Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
@@ -13,7 +13,7 @@
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 14,
+    "call": 15,
     "tool": "edit",
     "args": "Sources/Ting/Poppa/PoppaShow.swift"
   },
