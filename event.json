@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 28,
-  "time": "2026-12-19T21:24:50Z",
+  "seq": 29,
+  "time": "2026-12-19T21:25:28Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's/flow.onToast = { \\[weak self\\] …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 27,
+    "call": 28,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's/flow.onToast = { \\[weak self\\] in self?.toasts.append(\\$0) }/flow.onToast = { …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "7943444f6e40f420be3895b27263e46086e124b1",
+  "tree": "3da48f435cf568fb241bc8e16096cd81d2fc6fa4",
   "changed": true
 }
