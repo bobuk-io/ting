@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 46,
-  "time": "2026-12-19T20:37:49Z",
+  "seq": 47,
+  "time": "2026-12-19T20:37:53Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's/burst cannon emoji sets palet…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm memory record --slug ting-poppa-landing…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 45,
+    "call": 46,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's/burst cannon emoji sets palette colors gravity spread hotkey screen display …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm memory record --slug ting-poppa-landing --kind decision --title \"Ting Poppa: landing p…"
   },
   "snapshot": null,
   "tree": "de257e6a87234ffd98dbd39f19cbb4bac1532b6b",
-  "changed": true
+  "changed": false
 }
