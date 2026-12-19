@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 57,
-  "time": "2026-12-19T22:14:02Z",
+  "seq": 58,
+  "time": "2026-12-19T22:14:08Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"init(configURL\" Sources/Ting/Ser…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"microFlow.approvalWarning\" -B30 S…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 56,
+    "call": 57,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"init(configURL\" Sources/Ting/Services/MicroAppStore.swift Sources/Ting/*/MicroA…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"microFlow.approvalWarning\" -B30 Sources/Ting/Model/AppModel.swift | grep -n \"fun…"
   },
   "snapshot": null,
   "tree": "753fa2fafe2c5385499267a615107a3959ff5f1e",
