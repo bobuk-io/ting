@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 39,
-  "time": "2026-12-19T20:58:06Z",
+  "seq": 40,
+  "time": "2026-12-19T20:58:13Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func folderURL\" -A10 Sourc…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/model.microApps.first { $0.ap…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 38,
+    "call": 39,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func folderURL\" -A10 Sources/Ting/Services/MicroAppStore.swift 2>/dev/nul…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/model.microApps.first { $0.app?.id == \"demo\" }/model.microApps.first { $0.fi…"
   },
   "snapshot": null,
-  "tree": "ea555936a4fbfa5356257a4ea6763ba8d265cf13",
-  "changed": false
+  "tree": "bd9a731f4debdbbaa0111bc5f3e53033d5a16168",
+  "changed": true
 }
