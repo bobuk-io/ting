@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 2,
-  "time": "2026-12-19T20:26:49Z",
+  "seq": 3,
+  "time": "2026-12-19T20:26:53Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -5 && git remote -v && g…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git fetch origin pull/116/head 2>&1 | tail…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 1,
+    "call": 2,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git log --oneline -5 && git remote -v && git fetch gh pull/116/head:gh/pr-116 2>&1 | tail…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git fetch origin pull/116/head 2>&1 | tail -2; git log --oneline main..FETCH_HEAD; echo -…"
   },
   "snapshot": null,
   "tree": "9435c44f5154b6315bd757dd950c756387b86eae",
