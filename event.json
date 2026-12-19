@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 53,
-  "time": "2026-12-19T20:42:23Z",
+  "seq": 54,
+  "time": "2026-12-19T20:42:47Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git status --short && git co…",
+  "type": "turn",
+  "summary": "I merged PR #122 with `git merge --no-ff gh/pr-122`. Pavel Alay's commits `3ff56f4` and `1c06064` are kept. I then fini…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 52,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git status --short && git commit -q -F - <<'EOF'"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nI merged PR #122 with `git merge --no-ff gh/pr-122`. Pavel Alay's commits `3ff56f4` and `1c06064` are kept. I then finished Poppa in `54bea26` on `cm/poppa-01`. Each confetti piece now flies on one Core Animation group whose path is worked out once when the burst starts, instead of a 120 Hz timer moving every piece. The overlay is a `BobukPanel(.hud)` at the `.screenSaver` level. Emojja's skin tone is now the only skin tone. Reduce Motion shows still pieces that fade. The docs and credits are updated, and the full `swift test` passes through CM's repository check.\n\n## Result\nopen: Sources/Ting/Poppa/PoppaShow.swift\nopen: Tests/TingServiceTests/PoppaServiceTests.swift\nopen: docs/releases/unreleased-poppa.md\n\n## Criteria\n- **Merge keeps Pavel's commits:** met. `git log` shows `3ff56f4` and `1c06064` (author Pavel Alay) under merge `684798c`, and the CM check `merge-base --is-ancestor 1c06064 HEAD` passes.\n- **Name Poppa; search, menu, launcha, selecta, hotkey, pause, reservation, config round trips:** met.\n  - `testLaunchaFindsItAsConfetti` covers the `poppa` and `confetti` searches.\n  - `testHotkeyFiresAndLeavesPanelsOpen` covers the global hotkey and the menu item: the test calls the **Fire Poppa** item's action and the burst fires.\n  - `testSelectaBindingFiresPoppa` runs an `open: poppa` binding.\n  - `testPausedTingFiresNothing` covers pause.\n  - `hotkeyIsReservedAndYieldsToOtherLaunchers` and `testHotkeyConflictsWithEmojja` cover hotkey reservation.\n  - `savesEverythingAndOnlyOwnSets` covers config round trips.\n- **Timer and `PoppaBurst.step` replaced by one group per piece with bounded keyframes:** met.\n  - Each piece's group holds 24 position keyframes, sway, spin and flutter. A piece still in the air after 60 s fades out.\n  - The two cannons, the drawn shapes, the emoji and the 1000-per-cannon limit are unchanged.\n  - The diff removes `Timer`, `tick()` and `step(...)`. A search of the Poppa sources finds no timer, display link or run-loop work. The only"
   },
   "snapshot": null,
   "tree": "0f1f7c72abfb5ba2397253fc55d41a5c61714105",
