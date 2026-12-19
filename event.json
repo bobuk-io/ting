@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 51,
-  "time": "2026-12-19T20:37:09Z",
+  "seq": 52,
+  "time": "2026-12-19T20:37:12Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -15",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -B1 -A2 '\"li…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 50,
+    "call": 51,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -15"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -B1 -A2 '\"line\"' | grep -E \"line|pass\"; sed -n 1,22p Source…"
   },
   "snapshot": null,
   "tree": "ae6a3bf3e985721dc37bac6ea7d9f9f8420e87a0",
