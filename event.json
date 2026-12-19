@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 12,
-  "time": "2026-12-19T21:17:04Z",
+  "seq": 13,
+  "time": "2026-12-19T21:17:06Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; F=Sources/Ting/Model/AppModel.swift; sed -n …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"onToast?(\" Sources | grep -v Micro…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 11,
+    "call": 12,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; F=Sources/Ting/Model/AppModel.swift; sed -n 205,216p $F; echo ----; sed -n 385,470p $F; ech…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"onToast?(\" Sources | grep -v MicroAppFlowController; grep -n \"func toastMessage\" …"
   },
   "snapshot": null,
   "tree": "cc738b77fd675dfb6ce472bdf3e2a2f6c782496e",
