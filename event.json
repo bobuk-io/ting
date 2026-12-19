@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 16,
-  "time": "2026-12-19T23:14:20Z",
+  "seq": 17,
+  "time": "2026-12-19T23:14:23Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i 'running_panel\\|runningPanel' S…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show v0.7.37:Sources/TingCore/MicroApp…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 15,
+    "call": 16,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n -i 'running_panel\\|runningPanel' Sources/TingCore/*.swift | head -5; git show v0.…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git show v0.7.37:Sources/TingCore/MicroApp.swift | grep -n 'topKeys' | head -5; git show …"
   },
   "snapshot": null,
   "tree": "6c3bb616cc01909b823efe9e549a061e4b9aef1d",
