@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 47,
-  "time": "2026-12-19T22:12:34Z",
+  "seq": 48,
+  "time": "2026-12-19T22:12:38Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,120p Sources/Ting/Micro/MicroApp…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"\\.approval(\" Tests | head -8; gr…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 46,
+    "call": 47,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,120p Sources/Ting/Micro/MicroAppFlowController.swift; sed -n 155,170p Sources/T…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"\\.approval(\" Tests | head -8; grep -rn \"microFlow.start\\|microFlow = \\|let micr…"
   },
   "snapshot": null,
   "tree": "0ca5c1f01e4a1703d736a10bcf504a1e1f5425ac",
