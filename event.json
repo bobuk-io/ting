@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 38,
-  "time": "2026-12-19T20:32:28Z",
+  "seq": 39,
+  "time": "2026-12-19T20:32:33Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^@testable import Ting$/impor…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 37,
+    "call": 38,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^@testable import Ting$/import TingCore\\n@testable import Ting/' Tests/TingS…"
   },
   "snapshot": null,
-  "tree": "36da06463fc01ae00c7ce9f3830b63fa3ea098b5",
+  "tree": "db7b3a3da1ce5b2a9f867e036fdd69bd0d01b18b",
   "changed": true
 }
