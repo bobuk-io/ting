@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 102,
-  "time": "2026-12-19T22:19:14Z",
+  "seq": 103,
+  "time": "2026-12-19T22:19:17Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "edit /tmp/widga117/scripts/runtime_check.py",
+  "summary": "shell tail -5 /tmp/widga117/package.log; ps -p 43078 -o pid,etime 2>/dev/null | tail -1",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 101,
-    "tool": "edit",
-    "args": "/tmp/widga117/scripts/runtime_check.py"
+    "call": 102,
+    "tool": "shell",
+    "args": "tail -5 /tmp/widga117/package.log; ps -p 43078 -o pid,etime 2>/dev/null | tail -1"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
