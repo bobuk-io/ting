@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 34,
-  "time": "2026-12-19T20:31:05Z",
+  "seq": 35,
+  "time": "2026-12-19T20:31:09Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 176,225p Sources/Ting/Chatta/Chatta…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"ting.microapp/2\" Tests/TingServi…",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 33,
+    "call": 34,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 176,225p Sources/Ting/Chatta/ChattaController.swift; grep -n \"func setMode\" -A25 S…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"ting.microapp/2\" Tests/TingServiceTests/*.swift | head -5; grep -n \"ting.microa…"
   },
   "snapshot": null,
   "tree": "af655d19c51d4138c9ca83373e7a3e967e828034",
