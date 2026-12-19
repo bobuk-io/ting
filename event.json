@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 25,
-  "time": "2026-12-19T20:35:21Z",
+  "seq": 26,
+  "time": "2026-12-19T20:35:24Z",
   "session": "poppa-01-run-614",
   "agent": "cm",
   "branch": "cm/poppa-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"var onRun\\|onRun?(\" Sources/Ting…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"  let leader\\|var leader\\|leader:…",
   "data": {
     "request": "poppa",
     "ticket": "poppa#01",
     "run": 614,
     "role": "work",
     "turn": 1,
-    "call": 24,
+    "call": 25,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"var onRun\\|onRun?(\" Sources/Ting | head; grep -rn \"leader.onRun\\|\\.leader\\.\\(on…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"  let leader\\|var leader\\|leader:\" Sources/Ting/Model/AppModel.swift | head -3; …"
   },
   "snapshot": null,
   "tree": "35157bdd798d89640684e1f2548acc7f760da917",
