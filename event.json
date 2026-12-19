@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 80,
-  "time": "2026-12-19T22:16:34Z",
+  "seq": 81,
+  "time": "2026-12-19T22:16:37Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell gh pr view 117 -R bobuk-io/ting --comments 2>&1 | tail -80",
+  "summary": "shell gh issue list -R bobuk-io/ting --state all --limit 200 --json number,title,state --jq '.[] | select(.title|test(\"…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 79,
+    "call": 80,
     "tool": "shell",
-    "args": "gh pr view 117 -R bobuk-io/ting --comments 2>&1 | tail -80"
+    "args": "gh issue list -R bobuk-io/ting --state all --limit 200 --json number,title,state --jq '.[] | select(.title|test(\"widg|Widga|approv|Launcha|launcha|Selecta|selec…"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
