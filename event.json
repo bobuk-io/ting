@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 27,
-  "time": "2026-12-19T21:24:45Z",
+  "seq": 28,
+  "time": "2026-12-19T21:24:50Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 570,590p docs/micro-apps/FORMAT.md; s…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's/flow.onToast = { \\[weak self\\] …",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 26,
+    "call": 27,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 570,590p docs/micro-apps/FORMAT.md; sed -n 140,160p Tests/TingServiceTests/MicroAppE…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -i '' 's/flow.onToast = { \\[weak self\\] in self?.toasts.append(\\$0) }/flow.onToast = { …"
   },
   "snapshot": null,
-  "tree": "4c817b3ad28c90b2d9ce85311aac36f69364940f",
-  "changed": false
+  "tree": "7943444f6e40f420be3895b27263e46086e124b1",
+  "changed": true
 }
