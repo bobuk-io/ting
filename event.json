@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 3,
-  "time": "2026-12-19T21:08:50Z",
+  "seq": 4,
+  "time": "2026-12-19T21:08:53Z",
   "session": "tingwidth-01-run-620",
   "agent": "cm",
   "branch": "cm/tingwidth-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && gh pr view 120 --repo bobuk-io/ting --json…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls docs/releases | sort -V | tail -3; ls d…",
   "data": {
     "request": "tingwidth",
     "ticket": "tingwidth#01",
     "run": 620,
     "role": "work",
     "turn": 1,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && gh pr view 120 --repo bobuk-io/ting --json title,author,body,comments,headRefOid,baseRefN…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && ls docs/releases | sort -V | tail -3; ls docs/; grep -rn \"next release\\|Unreleased\\|unrel…"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
