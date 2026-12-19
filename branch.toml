@@ -3,9 +3,11 @@ name = "cm/toastidle-02"
 author = "CM"
 created = "2026-12-19T21:15:18Z"
 base = "4b101ab82360564439d1fcd08b94ff68d2558728"
-status = "open"
-head = "4b101ab82360564439d1fcd08b94ff68d2558728"
+status = "merged"
+head = "684c2fb04d0ac79945a9568fe669f8e3eb184618"
 ready_head = "684c2fb04d0ac79945a9568fe669f8e3eb184618"
+merged_as = "8da83def824ba9934be5cb2f7c7a309a604118ab"
+merged_by = "CM <cm@localhost>"
 external_id = "toastidle#02"
 
 [[revisions]]
