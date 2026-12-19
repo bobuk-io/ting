@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 67,
-  "time": "2026-12-19T21:06:05Z",
+  "seq": 68,
+  "time": "2026-12-19T21:06:08Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --help 2>&1 | head -20",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --slug ting-pr119-release…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 66,
+    "call": 67,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --help 2>&1 | head -20"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm memory record --slug ting-pr119-release-credit --title \"Ting PR #119 lands without a l…"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
