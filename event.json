@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 123,
-  "time": "2026-12-19T22:23:36Z",
+  "seq": 124,
+  "time": "2026-12-19T22:23:41Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cm memory area 2>&1 | head -30",
+  "summary": "shell cm memory record --slug ting-live-run-shared-defaults --kind logic --title \"A Ting run on a temporary TING_CONFIG…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 122,
+    "call": 123,
     "tool": "shell",
-    "args": "cm memory area 2>&1 | head -30"
+    "args": "cm memory record --slug ting-live-run-shared-defaults --kind logic --title \"A Ting run on a temporary TING_CONFIG still writes the person's io.bobuk.ting defaul…"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
