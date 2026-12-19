@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 64,
-  "time": "2026-12-19T21:03:49Z",
+  "seq": 65,
+  "time": "2026-12-19T21:05:57Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell until grep -q \"^exit \" /tmp/ting-tingtoast02-full.log; do sleep 5; done; grep -E \"^exit |Executed [0-9]+ tests|✔ …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -15",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 63,
+    "call": 64,
     "tool": "shell",
-    "args": "until grep -q \"^exit \" /tmp/ting-tingtoast02-full.log; do sleep 5; done; grep -E \"^exit |Executed [0-9]+ tests|✔ Test run|✘|error:\" /tmp/ting-tingtoast02-full.l…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -15"
   },
   "snapshot": null,
   "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
