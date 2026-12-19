@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-19T21:32:52Z",
+  "seq": 5,
+  "time": "2026-12-19T21:32:58Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && gh issue view 118 --comments 2>&1 | head -…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && gh issue view 118 -R bobuk-io/ting --comme…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && gh issue view 118 --comments 2>&1 | head -80; sw_vers; sysctl -n hw.model; which swift; s…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && gh issue view 118 -R bobuk-io/ting --comments 2>&1 | head -80; git remote -v; system_prof…"
   },
   "snapshot": null,
   "tree": "74b1654b45f20d1381b46180b9189a1a758ca642",
