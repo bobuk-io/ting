@@ -3,9 +3,11 @@ name = "cm/tinglocal-01"
 author = "CM"
 created = "2026-12-19T20:26:44Z"
 base = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
-status = "open"
-head = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
+status = "merged"
+head = "7abf94deee815d6cdaa8264785432c1380537e0a"
 ready_head = "7abf94deee815d6cdaa8264785432c1380537e0a"
+merged_as = "e8b7a71b1c98521f12b90417159fa7d95ea1091d"
+merged_by = "CM <cm@localhost>"
 external_id = "tinglocal#01"
 
 [[revisions]]
