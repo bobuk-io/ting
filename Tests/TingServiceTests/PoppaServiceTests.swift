@@ -41,6 +41,14 @@ final class PoppaServiceTests: XCTestCase {
         XCTAssertTrue(menu.items.contains { $0.title == "Fire Poppa (\(key.display))" })
     }
 
+    func testEmojiPicturesAreTwiceThePieceSize() throws {
+        for (scale, side) in [(1.0, 44), (3.0, 132), (1.0, 44)] {
+            let image = try XCTUnwrap(PoppaPieces.image("🎄", size: scale))
+            XCTAssertEqual(image.width, side)
+            XCTAssertEqual(image.height, side)
+        }
+    }
+
     func testPausedTingFiresNothing() {
         let (model, _) = appModel()
         model.isPaused = true

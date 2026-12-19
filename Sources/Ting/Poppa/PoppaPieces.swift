@@ -6,12 +6,17 @@ import QuartzCore
 @MainActor
 enum PoppaPieces {
     private static let emojiSize: CGFloat = 22
+    /// The pictures of the last burst's size; another size starts over.
     private static var images: [String: CGImage] = [:]
+    private static var imagesScale: CGFloat = 0
 
     /// An emoji drawn once at 2x the piece size, then shared by every piece showing it.
     static func image(_ emoji: String, size scale: CGFloat) -> CGImage? {
-        let key = "\(emoji)@\(scale)"
-        if let image = images[key] { return image }
+        if scale != imagesScale {
+            images = [:]
+            imagesScale = scale
+        }
+        if let image = images[emoji] { return image }
         let text = NSAttributedString(string: emoji, attributes: [.font: NSFont.systemFont(ofSize: emojiSize * 0.8)])
         let size = NSSize(width: emojiSize, height: emojiSize)
         let image = NSImage(size: size, flipped: false) { rect in
@@ -19,9 +24,10 @@ enum PoppaPieces {
             text.draw(at: NSPoint(x: (rect.width - fit.width) / 2, y: (rect.height - fit.height) / 2))
             return true
         }
-        var rect = NSRect(x: 0, y: 0, width: size.width * 2 * scale, height: size.height * 2 * scale)
+        // The hint alone sets the pixels: a larger rect would multiply with it.
+        var rect = NSRect(origin: .zero, size: size)
         let cg = image.cgImage(forProposedRect: &rect, context: nil, hints: [.ctm: AffineTransform(scale: 2 * scale)])
-        images[key] = cg
+        images[emoji] = cg
         return cg
     }
 
