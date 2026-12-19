@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 34,
-  "time": "2026-12-19T21:49:11Z",
+  "seq": 35,
+  "time": "2026-12-19T21:49:14Z",
   "session": "micmute-01-run-623",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -30",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n '/^final class RestoreLedger/,/^\\/\\…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 623,
     "role": "work",
     "turn": 1,
-    "call": 33,
+    "call": 34,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | tail -30"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n '/^final class RestoreLedger/,/^\\/\\/ MARK: - Inventory/p' Scripts/probe_input_mute…"
   },
   "snapshot": null,
   "tree": "cd160bf2dbe02248978c9c9fb96edc844f8b4d72",
