@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 23,
-  "time": "2026-12-19T23:15:20Z",
+  "seq": 24,
+  "time": "2026-12-19T23:15:22Z",
   "session": "ting080-01-run-631",
   "agent": "cm",
   "branch": "cm/ting080-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n '^#' docs/CONFIGURING.md | grep -i…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln '\"Pipeline\"' Sources | head; gre…",
   "data": {
     "request": "ting080",
     "ticket": "ting080#01",
     "run": 631,
     "role": "work",
     "turn": 1,
-    "call": 22,
+    "call": 23,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n '^#' docs/CONFIGURING.md | grep -i 'chatta\\|poppa'; grep -n -i 'Type\\|Pipeline' S…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rln '\"Pipeline\"' Sources | head; grep -n 'Chatta' docs/CONFIGURING.md | head -3"
   },
   "snapshot": null,
   "tree": "94e35de2f58fb7c5fa30bac16ea3cc40a0a2a0a0",
