@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 42,
-  "time": "2026-12-19T21:29:26Z",
+  "seq": 43,
+  "time": "2026-12-19T21:29:27Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -n -i \"toast\\|notif\\|running_panel\\|^#\"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 69,112p README.md",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 41,
+    "call": 42,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -n -i \"toast\\|notif\\|running_panel\\|^#\" README.md | head -60"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; sed -n 69,112p README.md"
   },
   "snapshot": null,
   "tree": "2649be8dc9059fa77a1c103f5775558a82795d2c",
