@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-19T22:03:06Z",
+  "seq": 6,
+  "time": "2026-12-19T22:03:18Z",
   "session": "micmute-01-run-627",
   "agent": "cm",
   "branch": "cm/micmute-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short | head -5; git diff 2ad…",
+  "type": "turn",
+  "summary": "The red `swift test` check was not caused by my change. The branch's merge from `main` brought in a BobukKit toast upda…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 627,
     "role": "fix",
     "turn": 1,
-    "call": 4,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short | head -5; git diff 2ad5c86 HEAD --stat -- Scripts/probe_input_mute.sw…"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nThe red `swift test` check was not caused by my change. The branch's merge from `main` brought in a BobukKit toast update, and the failing build compiled `Toast.swift` without the new file that defines `ToastKind` and `ToastStack`. Those files are present and the build now succeeds without any edit. All four checks are green, so nothing needed fixing and there is no new commit. The probe hardware matrix is still pending.\n\n## Result\nopen: Scripts/probe_input_mute.swift\n\n## Criteria\n- **`--self-test` uses fake devices and catches regressions: met.**\n  - It passes 57/57 checks. It covers property classification (missing, read-only, writable), write and read-back errors, notification timeouts, and failed restoration (which prints `RESTORE FAILED` and exits 3).\n  - It also covers interruption by a signal, and refusing a busy or unknown device without writing anything.\n  - It proves the inventory and watch modes never write.\n  - In the first run I broke the code six ways on purpose (for example, restoring to the current default input), and the self-test failed every time.\n- **Switching inputs cannot make restoration write to the replacement: met.**\n  - Two tests switch the default input mid-run; the replacement device gets 0 writes.\n  - A third test disconnects the test device and gives its Core Audio object ID to another device. Restoration does not write and reports that the device is gone.\n- **No arguments runs the read-only inventory on macOS: met.** The check `swift Scripts/probe_input_mute.swift` passes on this Mac Studio (Mac14,14), macOS 26.1 (25B78).\n  - Vocaster Two USB: no input mute and no volume on the main element or any of its 14 channels.\n  - \"My To Go\" (virtual): writable mute, adjustable volume.\n  - ZoomAudioDevice: no mute, adjustable volume.\n- **«you check» hardware matrix for r280: not met, still pending.** This Mac has no built-in microphone, USB microphone or Bluetooth headset. The built-in, USB-microphone and Bluetooth rows, external mute c"
   },
   "snapshot": null,
   "tree": "5350a2335ce4273c77791634ee97f46ea94926ef",
