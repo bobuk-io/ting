@@ -5,4 +5,12 @@ created = "2026-12-19T20:30:19Z"
 base = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
 status = "open"
 head = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
+ready_head = "6c783b09965861fc06ff9ca392a5ef0414be4004"
 external_id = "poppa#01"
+
+[[revisions]]
+n = 1
+head = "6c783b09965861fc06ff9ca392a5ef0414be4004"
+base = "e8b7a71b1c98521f12b90417159fa7d95ea1091d"
+time = "2026-12-19T20:50:06Z"
+desc = "4e3bd978045fb53b"
