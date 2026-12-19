@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 8,
-  "time": "2026-12-19T21:43:10Z",
+  "seq": 9,
+  "time": "2026-12-19T21:53:15Z",
   "session": "widga117-01-run-625",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell for i in $(seq 1 18); do if cm status >/dev/null 2>&1; then echo \"up after $i tries\"; cm status; exit 0; fi; slee…",
+  "summary": "shell cm ask --wait 1800 \"widga117#01 is held at its first gate. BobukKit PR #5 is still OPEN on GitHub. BobukKit main …",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 625,
     "role": "work",
     "turn": 1,
-    "call": 7,
+    "call": 8,
     "tool": "shell",
-    "args": "for i in $(seq 1 18); do if cm status >/dev/null 2>&1; then echo \"up after $i tries\"; cm status; exit 0; fi; sleep 10; done; echo \"still down after 3 min\""
+    "args": "cm ask --wait 1800 \"widga117#01 is held at its first gate. BobukKit PR #5 is still OPEN on GitHub. BobukKit main has it only as squash 3c7f539 (single parent e6…"
   },
   "snapshot": null,
   "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
