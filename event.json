@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 3,
-  "time": "2026-12-19T21:56:58Z",
+  "seq": 4,
+  "time": "2026-12-19T22:02:56Z",
   "session": "micmute-01-run-627",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"public.*ToastKind\\|public.*ToastS…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"green\"|…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 627,
     "role": "fix",
     "turn": 1,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"public.*ToastKind\\|public.*ToastStack\" Vendor/BobukKit/Sources/BobukCore/ToastLi…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"green\"|\"line\"|\"pass\"'"
   },
   "snapshot": null,
   "tree": "5350a2335ce4273c77791634ee97f46ea94926ef",
