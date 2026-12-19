@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 70,
-  "time": "2026-12-19T22:15:15Z",
+  "seq": 71,
+  "time": "2026-12-19T22:15:49Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat 033d473 | grep Tests; git …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --filter 'LaunchaModelTests|Lau…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 69,
+    "call": 70,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git show --stat 033d473 | grep Tests; git show --stat b85d62a | grep Tests"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --filter 'LaunchaModelTests|LaunchaTests|LaunchaServiceTests|WidgetResidentTes…"
   },
   "snapshot": null,
   "tree": "5127af0e423969f90365d2134f48a20001f6b89e",
