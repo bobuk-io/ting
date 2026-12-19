@@ -1,0 +1,8 @@
+format = 1
+name = "cm/ting080-01"
+author = "CM"
+created = "2026-12-19T23:13:06Z"
+base = "ed73153dc6b00ca8c824c6fd224d691669f23b5a"
+status = "open"
+head = "ed73153dc6b00ca8c824c6fd224d691669f23b5a"
+external_id = "ting080#01"
