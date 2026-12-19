@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 105,
-  "time": "2026-12-19T22:20:39Z",
+  "seq": 106,
+  "time": "2026-12-19T22:20:44Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && APP=/tmp/widga117-pkg.UfYx90/Ting.app; H=$…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && APP=/tmp/widga117-pkg.UfYx90/Ting.app; swi…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 104,
+    "call": 105,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && APP=/tmp/widga117-pkg.UfYx90/Ting.app; H=$APP/Contents/MacOS/ting-widgets"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && APP=/tmp/widga117-pkg.UfYx90/Ting.app; swift Scripts/check_bundle.swift \"$APP\"; echo \"che…"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
