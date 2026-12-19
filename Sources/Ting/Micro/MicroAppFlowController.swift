@@ -103,6 +103,14 @@ final class MicroAppFlowSession {
     var formMaxHeight = CGFloat(MicroAppFormLayout.maxFormHeight(panelHeight: MicroAppFormLayout.panelCap))
 }
 
+/// The capsule of a `running_panel: toast` run, with the micro-app's name (`MicroAppFlowController.onStatus`).
+enum MicroAppStatus: Equatable {
+    /// The run works: the name and a spinner; a click shows the Running panel.
+    case running(String)
+    /// The run ended with nothing to show: a check mark replaces the spinner, then the capsule hides itself.
+    case done(String)
+}
+
 @MainActor
 final class MicroAppFlowController: NSObject {
     let session = MicroAppFlowSession()
