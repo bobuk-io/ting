@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 9,
-  "time": "2026-12-19T21:53:15Z",
+  "seq": 10,
+  "time": "2026-12-19T21:53:20Z",
   "session": "widga117-01-run-625",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cm ask --wait 1800 \"widga117#01 is held at its first gate. BobukKit PR #5 is still OPEN on GitHub. BobukKit main …",
+  "summary": "shell cat \"/private/tmp/claude-501/-Users-bobuk-Library-Application-Support-CM-machine-slots-r9-1/c86703c8-e892-499f-b5…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 625,
     "role": "work",
     "turn": 1,
-    "call": 8,
+    "call": 9,
     "tool": "shell",
-    "args": "cm ask --wait 1800 \"widga117#01 is held at its first gate. BobukKit PR #5 is still OPEN on GitHub. BobukKit main has it only as squash 3c7f539 (single parent e6…"
+    "args": "cat \"/private/tmp/claude-501/-Users-bobuk-Library-Application-Support-CM-machine-slots-r9-1/c86703c8-e892-499f-b5b7-22777fd9029f/tasks/b492tcajd.output\"; cm ask…"
   },
   "snapshot": null,
   "tree": "761a8e9b7f8618dc9b9519ed5f936e298650bc69",
