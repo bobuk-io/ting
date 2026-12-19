@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 22,
-  "time": "2026-12-19T22:08:15Z",
+  "seq": 23,
+  "time": "2026-12-19T22:08:18Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && gh api repos/bobuk-io/BobukKit/commits/mai…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rln \"WidgetResidentTests\" Tests; ls …",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 21,
+    "call": 22,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && gh api repos/bobuk-io/BobukKit/commits/main --jq .sha; gh api repos/bobuk-io/BobukKit/com…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rln \"WidgetResidentTests\" Tests; ls Tests/; ls Tests/*/ | head -80"
   },
   "snapshot": null,
   "tree": "3721054d3cc62a37f695d2bb48a463aadcdcbc10",
