@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 57,
-  "time": "2026-12-19T21:01:15Z",
+  "seq": 58,
+  "time": "2026-12-19T21:01:19Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter 'MicroAppModelTests|Mi…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-tingtoast02-full.lo…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 56,
+    "call": 57,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test --filter 'MicroAppModelTests|MicroAppInteractionFlowTests|MicroAppToastIntegra…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && swift test > /tmp/ting-tingtoast02-full.log 2>&1; echo \"exit $?\" >> /tmp/ting-tingtoast02…"
   },
   "snapshot": null,
   "tree": "09013fe6f90de393fab0d93a737aaed601161ee9",
