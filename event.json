@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 3,
-  "time": "2026-12-19T21:15:42Z",
+  "seq": 4,
+  "time": "2026-12-19T21:16:04Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cat Scripts/update_bobukkit.sh | head -60; cat Vendor/BobukKit/VERSION; cm ticket list --request 278 2>/dev/null …",
+  "summary": "shell Scripts/update_bobukkit.sh 2>&1 | tail -5; cat Vendor/BobukKit/VERSION; git status --short | head -30",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "cat Scripts/update_bobukkit.sh | head -60; cat Vendor/BobukKit/VERSION; cm ticket list --request 278 2>/dev/null | grep -E '\"name\"|\"column\"|\"branch\"'"
+    "args": "Scripts/update_bobukkit.sh 2>&1 | tail -5; cat Vendor/BobukKit/VERSION; git status --short | head -30"
   },
   "snapshot": null,
-  "tree": "4b0079f95700d9322b5e98be24af5715436e50dd",
-  "changed": false
+  "tree": "cc738b77fd675dfb6ce472bdf3e2a2f6c782496e",
+  "changed": true
 }
