@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 38,
-  "time": "2026-12-19T20:58:04Z",
+  "seq": 39,
+  "time": "2026-12-19T20:58:06Z",
   "session": "tingtoast-02-run-618",
   "agent": "cm",
   "branch": "cm/tingtoast-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 375,402p Sources/TingRuntime/MicroA…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func folderURL\" -A10 Sourc…",
   "data": {
     "request": "tingtoast",
     "ticket": "tingtoast#02",
     "run": 618,
     "role": "work",
     "turn": 1,
-    "call": 37,
+    "call": 38,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 375,402p Sources/TingRuntime/MicroAppRunner.swift"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"static func folderURL\" -A10 Sources/Ting/Services/MicroAppStore.swift 2>/dev/nul…"
   },
   "snapshot": null,
   "tree": "ea555936a4fbfa5356257a4ea6763ba8d265cf13",
