@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 116,
-  "time": "2026-12-19T22:23:15Z",
+  "seq": 117,
+  "time": "2026-12-19T22:23:18Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
   "type": "tool",
-  "summary": "shell python3 -I - <<'EOF'",
+  "summary": "shell pgrep -fl \"widga117-pkg|widga117-probe|widga117-run\" || echo \"no leftover test-app processes\"; pgrep -lf \"/Applic…",
   "data": {
     "request": "widga117",
     "ticket": "widga117#01",
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 115,
+    "call": 116,
     "tool": "shell",
-    "args": "python3 -I - <<'EOF'"
+    "args": "pgrep -fl \"widga117-pkg|widga117-probe|widga117-run\" || echo \"no leftover test-app processes\"; pgrep -lf \"/Applications/Ting.app\" | head -2"
   },
   "snapshot": null,
   "tree": "e8654d9239a9910741945e8a69e763472663db1e",
