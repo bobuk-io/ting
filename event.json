@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-19T21:17:06Z",
+  "seq": 14,
+  "time": "2026-12-19T21:17:15Z",
   "session": "toastidle-02-run-621",
   "agent": "cm",
   "branch": "cm/toastidle-02",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"onToast?(\" Sources | grep -v Micro…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1/Vendor/BobukKit\"; cat Sources/BobukCore/ToastL…",
   "data": {
     "request": "toastidle",
     "ticket": "toastidle#02",
     "run": 621,
     "role": "work",
     "turn": 1,
-    "call": 12,
+    "call": 13,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\"; grep -rn \"onToast?(\" Sources | grep -v MicroAppFlowController; grep -n \"func toastMessage\" …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1/Vendor/BobukKit\"; cat Sources/BobukCore/ToastLifetime.swift | head -150; grep -n \"func \\|publ…"
   },
   "snapshot": null,
   "tree": "cc738b77fd675dfb6ce472bdf3e2a2f6c782496e",
