@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 4,
-  "time": "2026-12-19T22:02:56Z",
+  "seq": 5,
+  "time": "2026-12-19T22:03:06Z",
   "session": "micmute-01-run-627",
   "agent": "cm",
   "branch": "cm/micmute-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"green\"|…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short | head -5; git diff 2ad…",
   "data": {
     "request": "micmute",
     "ticket": "micmute#01",
     "run": 627,
     "role": "fix",
     "turn": 1,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cm run checks-now 2>&1 | grep -E '\"green\"|\"line\"|\"pass\"'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git status --short | head -5; git diff 2ad5c86 HEAD --stat -- Scripts/probe_input_mute.sw…"
   },
   "snapshot": null,
   "tree": "5350a2335ce4273c77791634ee97f46ea94926ef",
