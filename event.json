@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 54,
-  "time": "2026-12-19T20:39:15Z",
+  "seq": 55,
+  "time": "2026-12-19T20:39:17Z",
   "session": "tinglocal-01-run-612",
   "agent": "cm",
   "branch": "cm/tinglocal-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git commit -q -a --amend --no-edit && git …",
+  "summary": "shell lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '{print $1, $9}' | sort -u | head -40; ls /Applications | grep -iE …",
   "data": {
     "request": "tinglocal",
     "ticket": "tinglocal#01",
     "run": 612,
     "role": "work",
     "turn": 1,
-    "call": 53,
+    "call": 54,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && git commit -q -a --amend --no-edit && git log --oneline -1; for u in http://localhost:114…"
+    "args": "lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk '{print $1, $9}' | sort -u | head -40; ls /Applications | grep -iE \"lm studio|ollama|llama|jan|msty|mlx\" ; ls ~/.o…"
   },
   "snapshot": null,
   "tree": "788babfe71424952937f6bf7e295f74c3d255ed6",
