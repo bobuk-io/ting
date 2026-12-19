@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "seq": 124,
-  "time": "2026-12-19T22:23:41Z",
+  "seq": 125,
+  "time": "2026-12-19T22:23:47Z",
   "session": "widga117-01-run-630",
   "agent": "cm",
   "branch": "cm/widga117-01",
@@ -13,7 +13,7 @@
     "run": 630,
     "role": "work",
     "turn": 1,
-    "call": 123,
+    "call": 124,
     "tool": "shell",
     "args": "cm memory record --slug ting-live-run-shared-defaults --kind logic --title \"A Ting run on a temporary TING_CONFIG still writes the person's io.bobuk.ting defaul…"
   },
