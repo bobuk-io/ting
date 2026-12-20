@@ -5,4 +5,12 @@ created = "2026-12-20T02:44:33Z"
 base = "812f88e82664be4545253a11c7b9ba8be30baae6"
 status = "open"
 head = "812f88e82664be4545253a11c7b9ba8be30baae6"
+ready_head = "1837dfcdbe5bf774a62963f38e10a0cf15232043"
 external_id = "panelmenu#01"
+
+[[revisions]]
+n = 1
+head = "1837dfcdbe5bf774a62963f38e10a0cf15232043"
+base = "66b0d147d1a581a8c84f24b2c7e242c9ca872fcd"
+time = "2026-12-20T04:19:07Z"
+desc = "9964cca8f4793393"
