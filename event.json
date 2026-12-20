@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 77,
-  "time": "2026-12-20T02:09:02Z",
+  "seq": 78,
+  "time": "2026-12-20T02:09:07Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 70,80p Tests/TingServiceTests/Micro…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"followsFiles\" Sources/Ting/Launch…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 76,
+    "call": 77,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 70,80p Tests/TingServiceTests/MicroAppLinkWarningTests.swift; sed -n 175,215p Test…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"followsFiles\" Sources/Ting/Launcha/LaunchaModel.swift | head -3; sed -n 160,176p…"
   },
   "snapshot": null,
   "tree": "52e28576289599d7d36f0147e4c69471312dd0be",
