@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 31,
-  "time": "2026-12-20T02:19:53Z",
+  "seq": 32,
+  "time": "2026-12-20T02:19:56Z",
   "session": "keeppanels-01-run-647",
   "agent": "cm",
   "branch": "cm/keeppanels-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Tests/TingServiceTests/MicroA…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 120,160p Tests/TingServiceTests/App…",
   "data": {
     "request": "keeppanels",
     "ticket": "keeppanels#01",
     "run": 647,
     "role": "work",
     "turn": 1,
-    "call": 30,
+    "call": 31,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Tests/TingServiceTests/MicroAppFormFlowTests.swift; grep -rn \"Hotkey(\" Tests…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 120,160p Tests/TingServiceTests/AppShortcutServiceTests.swift; grep -n \"timeout\\|T…"
   },
   "snapshot": null,
   "tree": "d2224bb9ecde347a974f7d1e02e5e63d860b41f8",
