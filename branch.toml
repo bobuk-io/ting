@@ -5,4 +5,12 @@ created = "2026-12-20T02:12:55Z"
 base = "3c8fc6fcb82ce7660b41b5e445f80852f519e8ae"
 status = "open"
 head = "78c70b64c83e305806b48230cb5bff62ed832ead"
+ready_head = "78c70b64c83e305806b48230cb5bff62ed832ead"
 external_id = "widgaapprove#01"
+
+[[revisions]]
+n = 1
+head = "78c70b64c83e305806b48230cb5bff62ed832ead"
+base = "3c8fc6fcb82ce7660b41b5e445f80852f519e8ae"
+time = "2026-12-20T02:12:58Z"
+desc = "fc79b91f4b18b246"
