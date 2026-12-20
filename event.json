@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 20,
-  "time": "2026-12-20T02:15:30Z",
+  "seq": 21,
+  "time": "2026-12-20T02:15:34Z",
   "session": "keeppanels-01-run-647",
   "agent": "cm",
   "branch": "cm/keeppanels-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 40,80p Tests/TingServiceTests/Windo…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,150p Tests/TingServiceTests/Micro…",
   "data": {
     "request": "keeppanels",
     "ticket": "keeppanels#01",
     "run": 647,
     "role": "work",
     "turn": 1,
-    "call": 19,
+    "call": 20,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 40,80p Tests/TingServiceTests/WindowManagerTests.swift; sed -n 150,224p Tests/Ting…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,150p Tests/TingServiceTests/MicroAppToastIntegrationTests.swift"
   },
   "snapshot": null,
   "tree": "9eb6039512fa1e13c55268465791cf0d206a1a4e",
