@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 87,
-  "time": "2026-12-20T02:15:21Z",
+  "seq": 88,
+  "time": "2026-12-20T02:15:23Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell",
+  "summary": "shell grep -nE \"error|failed\" /tmp/tingfooter/fulltest.log | grep -v \"passed\" | head -10",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 86,
+    "call": 87,
     "tool": "shell",
-    "args": ""
+    "args": "grep -nE \"error|failed\" /tmp/tingfooter/fulltest.log | grep -v \"passed\" | head -10"
   },
   "snapshot": null,
   "tree": "992e0bd17a599bbde1d6e0411d4b9e4b3853a225",
