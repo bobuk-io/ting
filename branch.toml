@@ -1,0 +1,7 @@
+format = 1
+name = "direct/widga-panels"
+author = "Grigory Bakunov"
+created = "2026-12-20T02:20:49Z"
+base = "a732d3bb64dc1387a56b6f6a1f7a3f01c837d8f5"
+status = "open"
+head = "50f0ed2f841b2ee4f4d2f07ec8b9016295368690"
