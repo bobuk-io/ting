@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 36,
-  "time": "2026-12-20T01:53:03Z",
+  "seq": 37,
+  "time": "2026-12-20T01:53:19Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 80,170p Tests/TingServiceTests/Laun…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"enum MicroAppPanelLayout\" -A25 S…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 35,
+    "call": 36,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 80,170p Tests/TingServiceTests/LaunchaModelTests.swift; grep -n \"func waitFor\\|fun…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"enum MicroAppPanelLayout\" -A25 Sources | head -40; sed -n 1,40p Tests/TingCoreT…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
