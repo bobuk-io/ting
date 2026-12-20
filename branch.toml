@@ -16,3 +16,12 @@ head = "07140438e493ad26cd3b1963219cba94e4825b22"
 base = "f634e93b48cbc7b7cba72af48c4d0eff91c387ee"
 time = "2026-12-20T22:53:52Z"
 desc = "ca7f6d2c5cb743c9"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 126
+url = "https://github.com/bobuk-io/ting/pull/126"
+author = "lmn451"
+head_repo = "lmn451/ting"
+head_branch = "worktree/fix-launcha-spotlight-freeze"
