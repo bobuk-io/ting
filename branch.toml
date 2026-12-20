@@ -5,4 +5,12 @@ created = "2026-12-20T02:43:35Z"
 base = "562dbd869980d84d9ca5698c2c31347371933862"
 status = "open"
 head = "9ce1285f3c92426cc0ddb45277b11f904aefa51d"
+ready_head = "9ce1285f3c92426cc0ddb45277b11f904aefa51d"
 external_id = "tingfooter#01"
+
+[[revisions]]
+n = 1
+head = "9ce1285f3c92426cc0ddb45277b11f904aefa51d"
+base = "562dbd869980d84d9ca5698c2c31347371933862"
+time = "2026-12-20T02:43:41Z"
+desc = "43223a8f7657d597"
