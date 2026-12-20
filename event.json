@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 70,
-  "time": "2026-12-20T02:11:50Z",
+  "seq": 71,
+  "time": "2026-12-20T02:12:07Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -m \"Move the s…",
+  "type": "turn",
+  "summary": "Ting #123 was already done. The only change after the news is that I made my edits to the two files tingfooter#01 also …",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 2,
-    "call": 4,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -m \"Move the shared approval views out of MicroAppFlowView"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nTing #123 was already done. The only change after the news is that I made my edits to the two files tingfooter#01 also changes as small as I could. The shared approval views (`ApprovalDetails`, `ApprovalWarningText`) moved from `MicroAppFlowView.swift` into a new file of their own. This is on `cm/widgaapprove-01` in two commits, `ca83162` and `78c70b6`; nothing was pushed.\n\nOpening a locked widget from Launcha now shows one approval panel (a `BobukPanel`). It lists every micro-app that the widget and its enabled child widgets would run without approval of the current version. Confirming approves them all and shows the widget. Selecta bindings, the micro-app `widga` step and other callers of `toggleWidget` work as before.\n\n## Result\nimage: /tmp/ting-widget-approval-preview/widget-approval.png\n\n## Criteria\n- **One panel listing the right sources: met.** `testActivationListsUnapprovedSourcesOfTheWholeEnabledTreeOnce` checks for exactly one panel listing `[alpha, beta, eta]`. That list includes hidden children and children without a Launcha entry, and a source named by two blocks appears once. It leaves out the disabled branch, an unrelated widget, the built-in clock, the already-approved `gamma`, and `eta`'s old approved version. The selection logic is also tested on its own in `WidgetApprovalTests`.\n- **File name, code and the same warning: met.** `testEachSourceShowsItsFileCodeAndTheSharedWarning` checks the file name and code shown for each source. It also checks that the warning equals `approvalWarning(forMicroAppID:)`, the Settings Review… warning and the launch flow's warning. Two new shared warning tests cover Widga on, and Widga off with a block that references the micro-app.\n- **One confirmation approves the batch everywhere: met.** `testConfirmationApprovesTheBatchForSettingsAndTheResident` checks:\n  - the grants are merged without losing an unrelated grant;\n  - `microApprovals` updates and Settings sees the grants;\n  - the resident is given the same "
   },
   "snapshot": null,
   "tree": "ab0c965875fc0ed948fd7c21da115a5580ac44e6",
