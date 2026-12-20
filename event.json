@@ -1,22 +1,23 @@
 {
   "format": 1,
-  "seq": 66,
-  "time": "2026-12-20T02:06:17Z",
+  "seq": 67,
+  "time": "2026-12-20T02:06:33Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
-  "type": "prompt",
-  "summary": "CM: news from the other Tickets.",
+  "type": "tool",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 2,
-    "call": 0,
-    "tool": null,
-    "prompt": "CM: news from the other Tickets.\n- tingfooter#01 (Unify clickable footers across Ting panels) also changes the file Sources/Ting/Micro/MicroAppFlowController.swift. Keep your change there small; the one that lands second merges.\n- tingfooter#01 (Unify clickable footers across Ting panels) also changes the file Sources/Ting/Micro/MicroAppFlowView.swift. Keep your change there small; the one that lands second merges.\nGo on with your work. If you were done, check whether this changes it, then end again with your full Report."
+    "call": 1,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "changed": false
+  "tree": "ab0c965875fc0ed948fd7c21da115a5580ac44e6",
+  "changed": true
 }
