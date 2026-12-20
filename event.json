@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-20T02:14:18Z",
+  "seq": 14,
+  "time": "2026-12-20T02:15:10Z",
   "session": "keeppanels-01-run-647",
   "agent": "cm",
   "branch": "cm/keeppanels-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1490,1625p Sources/Ting/Model/AppMo…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"enum MicroAppRunResult\\|struct M…",
   "data": {
     "request": "keeppanels",
     "ticket": "keeppanels#01",
     "run": 647,
     "role": "work",
     "turn": 1,
-    "call": 12,
+    "call": 13,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1490,1625p Sources/Ting/Model/AppModel.swift && sed -n 1715,1745p Sources/Ting/Mod…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"enum MicroAppRunResult\\|struct MicroAppRunProgress\\|struct MicroAppInteraction\\…"
   },
   "snapshot": null,
   "tree": "ab0c965875fc0ed948fd7c21da115a5580ac44e6",
