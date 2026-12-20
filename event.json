@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 78,
-  "time": "2026-12-20T02:09:07Z",
+  "seq": 79,
+  "time": "2026-12-20T02:09:50Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"followsFiles\" Sources/Ting/Launch…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^private struct PanelFooterBu…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 77,
+    "call": 78,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -n \"followsFiles\" Sources/Ting/Launcha/LaunchaModel.swift | head -3; sed -n 160,176p…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/^private struct PanelFooterButton: View {/struct PanelFooterButton: View {/'…"
   },
   "snapshot": null,
-  "tree": "52e28576289599d7d36f0147e4c69471312dd0be",
-  "changed": false
+  "tree": "eb8b0b13a92ea3a0abffd065032683051dc26b39",
+  "changed": true
 }
