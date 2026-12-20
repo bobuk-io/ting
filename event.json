@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 30,
-  "time": "2026-12-20T02:19:25Z",
+  "seq": 31,
+  "time": "2026-12-20T02:19:53Z",
   "session": "keeppanels-01-run-647",
   "agent": "cm",
   "branch": "cm/keeppanels-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --filter \"ConfigTests\" 2>&1 | g…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Tests/TingServiceTests/MicroA…",
   "data": {
     "request": "keeppanels",
     "ticket": "keeppanels#01",
     "run": 647,
     "role": "work",
     "turn": 1,
-    "call": 29,
+    "call": 30,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --filter \"ConfigTests\" 2>&1 | grep -E \"keepPanels|warning:\" | head"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Tests/TingServiceTests/MicroAppFormFlowTests.swift; grep -rn \"Hotkey(\" Tests…"
   },
   "snapshot": null,
   "tree": "d2224bb9ecde347a974f7d1e02e5e63d860b41f8",
