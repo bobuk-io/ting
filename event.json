@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 74,
-  "time": "2026-12-20T02:08:13Z",
+  "seq": 75,
+  "time": "2026-12-20T02:08:46Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && rm Tests/TingServiceTests/ZZProbe.swift; s…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 73,
+    "call": 74,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && rm Tests/TingServiceTests/ZZProbe.swift; sed -n 160,230p Sources/Ting/Micro/MicroAppFlowC…"
   },
   "snapshot": null,
-  "tree": "50d0a27e2e7b1d65f9328aea75d6026f1a791f17",
+  "tree": "52e28576289599d7d36f0147e4c69471312dd0be",
   "changed": true
 }
