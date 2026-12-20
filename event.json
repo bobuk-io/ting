@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 40,
-  "time": "2026-12-20T01:55:02Z",
+  "seq": 41,
+  "time": "2026-12-20T01:55:06Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/kind: .shell/kind: .command/'…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && export TING_CONFIG=/tmp/tingfooter/cfg/con…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 39,
+    "call": 40,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/kind: .shell/kind: .command/' Tests/TingServiceTests/ZZFooterShots.swift && …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && export TING_CONFIG=/tmp/tingfooter/cfg/config.json FOOTER_SHOTS_DIR=/tmp/tingfooter/befor…"
   },
   "snapshot": null,
   "tree": "bc38f6c000aa2f7c5370007ab4acfe4aa4c1faf0",
-  "changed": true
+  "changed": false
 }
