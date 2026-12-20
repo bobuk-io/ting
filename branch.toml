@@ -3,9 +3,11 @@ name = "cm/widgaapprove-01"
 author = "CM"
 created = "2026-12-20T02:12:55Z"
 base = "3c8fc6fcb82ce7660b41b5e445f80852f519e8ae"
-status = "open"
+status = "merged"
 head = "78c70b64c83e305806b48230cb5bff62ed832ead"
 ready_head = "78c70b64c83e305806b48230cb5bff62ed832ead"
+merged_as = "a732d3bb64dc1387a56b6f6a1f7a3f01c837d8f5"
+merged_by = "CM <cm@localhost>"
 external_id = "widgaapprove#01"
 
 [[revisions]]
