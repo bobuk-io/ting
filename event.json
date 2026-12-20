@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 30,
-  "time": "2026-12-20T01:52:46Z",
+  "seq": 31,
+  "time": "2026-12-20T01:52:48Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 200,260p Tests/TingServiceTests/Pic…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Tests/TingServiceTests/Clipba…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 29,
+    "call": 30,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 200,260p Tests/TingServiceTests/PickerLayoutTests.swift; grep -n \"ClipbawdHistory(…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,60p Tests/TingServiceTests/ClipbawdServiceTests.swift; sed -n 270,300p Tests/Tin…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
