@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 13,
-  "time": "2026-12-20T01:50:02Z",
+  "seq": 14,
+  "time": "2026-12-20T01:50:04Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,120p Sources/Ting/Schedule/Schedu…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,130p Sources/Ting/Schedule/Schedu…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 12,
+    "call": 13,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,120p Sources/Ting/Schedule/ScheduleView.swift; grep -n \"func \\|var on\\|case \\|Sh…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 1,130p Sources/Ting/Schedule/SchedulePanel.swift; sed -n 240,366p Sources/Ting/Sch…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
