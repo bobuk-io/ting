@@ -3,9 +3,11 @@ name = "cm/spotstart-01"
 author = "CM"
 created = "2026-12-20T22:39:47Z"
 base = "f634e93b48cbc7b7cba72af48c4d0eff91c387ee"
-status = "open"
-head = "f634e93b48cbc7b7cba72af48c4d0eff91c387ee"
+status = "merged"
+head = "0ae1e7ca29dac354c869e366314d1af128641d62"
 ready_head = "07140438e493ad26cd3b1963219cba94e4825b22"
+merged_as = "16637172acf149315fd3528f75b2d91f2aa7cacd"
+merged_by = "CM <cm@localhost>"
 external_id = "spotstart#01"
 
 [[revisions]]
