@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 44,
-  "time": "2026-12-20T01:59:43Z",
+  "seq": 45,
+  "time": "2026-12-20T01:59:53Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && f=Tests/TingServiceTests/LaunchaWidgetAppr…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 43,
+    "call": 44,
     "tool": "shell",
-    "args": ""
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && f=Tests/TingServiceTests/LaunchaWidgetApprovalTests.swift && sed -i '' 's/^import BobukTe…"
   },
   "snapshot": null,
-  "tree": "0aea688e055ef4170a6a9fc0a65f0d80ae3d4703",
-  "changed": false
+  "tree": "b9a5fa6b305c6fbc7e89b420b8445c9c11126ec1",
+  "changed": true
 }
