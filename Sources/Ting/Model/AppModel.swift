@@ -798,13 +798,21 @@ final class AppModel {
         return (hidden, visible)
     }
 
-    /// Return on a locked widget row in Selecta. Panels never grant or bypass an approval:
-    /// they open the review, and the resident rereads the grants as usual.
+    /// Return on a locked widget row in Selecta. Panels never grant or bypass an approval: they
+    /// open the widget approval panel that Launcha uses (#123), whose confirmation approves the
+    /// widget's sources and shows it; the resident rereads the grants as usual. Settings →
+    /// Micro-apps is the fallback when there is nothing to review there.
     func openWidgetRow(_ row: WidgetPanelRow) {
         switch row.lock {
         case .approval(let micro):
             launcha.close()
-            microAppReviewOpener(micro)
+            if config.widga.enabled, let review = widgetApprovalReview(for: row.id), !review.sources.isEmpty {
+                widgetApprovals.present(review, showHeader: config.showPanelHeader,
+                                        onApprove: { [weak self] in self?.approveWidgetSources(review) },
+                                        onCancel: {})
+            } else {
+                microAppReviewOpener(micro)
+            }
         case .accessibility: accessibility.show()
         case .stopped: reloadWidgaCatalog()
         case nil: break

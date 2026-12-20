@@ -99,7 +99,9 @@ resident already has, as follows.
 
 - A widget waiting for its first result shows its ID and a gray block.
 - An unapproved micro-app shows a lock. Select it with the arrows and press
-  Return to open its review in Settings → Micro-apps. A Dock badge block
+  Return: the same approval panel as in Launcha lists the widget's
+  micro-apps, and confirming approves them and shows the widget. With nothing
+  to list there, Settings → Micro-apps opens instead. A Dock badge block
   without Accessibility access opens the Allow prompt instead.
 - A failed source keeps its last data, dimmed, with an orange dot and its
   age, such as `12 min ago`. A scheduled source is dimmed when its data is

@@ -113,7 +113,7 @@ struct LeaderWidgetRowView: View {
 
     private var hint: String {
         switch row.lock {
-        case .approval: "Opens the approval in Settings"
+        case .approval: "Opens the approval of the widget's micro-apps"
         case .accessibility: "Asks for Accessibility access"
         case .stopped: "Reloads Widga"
         case nil: ""
