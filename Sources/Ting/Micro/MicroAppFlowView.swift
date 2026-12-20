@@ -149,7 +149,8 @@ private func formFooter(_ form: MicroAppForm) -> [String] {
     return footer
 }
 
-private struct Card<Content: View>: View {
+/// The card of the micro-app panels, also used by the widget approval panel of Launcha.
+struct Card<Content: View>: View {
     let title: String
     let showHeader: Bool
     var width: CGFloat = CGFloat(MicroAppPanelLayout.defaultCardWidth)
@@ -269,9 +270,42 @@ struct ApprovalBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(onCancel == nil ? "Run this micro-app?" : "Approve this micro-app?").font(.system(size: 15, weight: .semibold))
-            Text(warning.text)
-                .font(.system(size: 12)).foregroundStyle(Color.tingMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            ApprovalWarningText(warning: warning)
+            ApprovalDetails(app: app, file: file)
+            HStack {
+                Spacer()
+                if let onCancel {
+                    Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
+                }
+                Button(onCancel == nil ? "Approve and Run" : "Approve", action: onApprove)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .controlSize(.small)
+            }
+        }
+    }
+}
+
+/// The sentence of `MicroAppApprovalWarning` above the code under review.
+struct ApprovalWarningText: View {
+    let warning: MicroAppApprovalWarning
+
+    var body: some View {
+        Text(warning.text)
+            .font(.system(size: 12)).foregroundStyle(Color.tingMuted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// What a person reviews before approving one micro-app version: its name, file, tools, what it
+/// reads and sends, and its whole code with the libraries it calls.
+struct ApprovalDetails: View {
+    let app: MicroApp
+    let file: String
+    /// The code grows with its lines up to this height, then scrolls.
+    var maxCodeHeight: CGFloat = 300
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
                 GridRow {
                     MonoLabel("name", size: 9, weight: .regular).foregroundStyle(Color.tingMuted)
@@ -308,24 +342,15 @@ struct ApprovalBody: View {
             }
             MonoLabel(app.command == nil ? "file" : "command", size: 9, weight: .regular).foregroundStyle(Color.tingMuted).padding(.top, 4)
             SelectableText(text: app.approvalText, monospaced: true, takesFocus: false)
-                .frame(height: commandHeight)
+                .frame(height: Self.codeHeight(app, maximum: maxCodeHeight))
                 .background(Color.tingInk.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
-            HStack {
-                Spacer()
-                if let onCancel {
-                    Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
-                }
-                Button(onCancel == nil ? "Approve and Run" : "Approve", action: onApprove)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .controlSize(.small)
-            }
         }
     }
 
-    /// Grows with the command, then scrolls.
-    private var commandHeight: CGFloat {
+    /// Grows with the code, then scrolls.
+    static func codeHeight(_ app: MicroApp, maximum: CGFloat = 300) -> CGFloat {
         let lines = app.approvalText.split(separator: "\n", omittingEmptySubsequences: false).count
-        return min(300, max(44, CGFloat(lines) * 16 + 16))
+        return min(maximum, max(44, CGFloat(lines) * 16 + 16))
     }
 }
 
