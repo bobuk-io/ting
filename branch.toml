@@ -3,9 +3,11 @@ name = "cm/keeppanels-01"
 author = "CM"
 created = "2026-12-20T03:12:24Z"
 base = "777edd9cad5c1a80de16d04d75008e1ef43ec403"
-status = "open"
-head = "777edd9cad5c1a80de16d04d75008e1ef43ec403"
+status = "merged"
+head = "9b634cfc5496f537f7aca252720c46c0ca501fec"
 ready_head = "9b634cfc5496f537f7aca252720c46c0ca501fec"
+merged_as = "66b0d147d1a581a8c84f24b2c7e242c9ca872fcd"
+merged_by = "CM <cm@localhost>"
 external_id = "keeppanels#01"
 
 [[revisions]]
