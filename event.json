@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 40,
-  "time": "2026-12-20T01:57:53Z",
+  "seq": 41,
+  "time": "2026-12-20T01:57:59Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"hotkeys: HotkeyService(\" Tests/T…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|    @ObservationIgnored priva…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 39,
+    "call": 40,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"hotkeys: HotkeyService(\" Tests/TingServiceTests | head -3; grep -n \"init(\" Sour…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|    @ObservationIgnored private let launchaModel: LaunchaModel|    /// Inter…"
   },
   "snapshot": null,
-  "tree": "7103f6e1cbcd6525de08be3f2391054cb6fa7182",
-  "changed": false
+  "tree": "45de70aec298c49c2d0d0a70fa4e4fedf1a6b031",
+  "changed": true
 }
