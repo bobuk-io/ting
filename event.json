@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 14,
-  "time": "2026-12-20T01:52:00Z",
+  "seq": 15,
+  "time": "2026-12-20T01:52:04Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 260,290p Sources/Ting/Launcha/Launc…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"struct \\|private struct\\|BobukPan…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 13,
+    "call": 14,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 260,290p Sources/Ting/Launcha/LaunchaModel.swift && sed -n 555,600p Sources/Ting/L…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"struct \\|private struct\\|BobukPanel\\|func \" Sources/Ting/Micro/MicroAppFlowView.…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
