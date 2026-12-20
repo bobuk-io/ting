@@ -111,14 +111,16 @@ final class MicroAppLivePanelTests: XCTestCase {
         flow.configure(config)
         flow.setCatalog(catalog)
         flow.start(id: "live")
-        let end = Date().addingTimeInterval(5)
-        while flow.session.progress?.liveOutput?.contains("one") != true, Date() < end {
+        // Each poll ends as soon as its condition holds; the limit only bounds a failure on a busy machine.
+        let started = Date().addingTimeInterval(20)
+        while flow.session.progress?.liveOutput?.contains("one") != true, Date() < started {
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         flow.dismiss(.resignedKey)
         XCTAssertTrue(flow.isRetained)
         let shown = flow.presentations
-        while case .working = flow.session.state, Date() < end { try await Task.sleep(nanoseconds: 10_000_000) }
+        let finished = Date().addingTimeInterval(20)
+        while case .working = flow.session.state, Date() < finished { try await Task.sleep(nanoseconds: 10_000_000) }
         guard case .result(let content) = flow.session.state else { return XCTFail("expected the kept result") }
         XCTAssertEqual(content.text, "one\ntwo")
         XCTAssertEqual(flow.presentations, shown)

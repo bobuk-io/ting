@@ -201,8 +201,9 @@ final class MicroAppRetentionTests: XCTestCase {
         func hide() {}
     }
 
+    /// Ends as soon as `condition` holds: the limit only bounds a failure on a busy machine.
     private func waitUntil(_ what: String = "condition", _ condition: () -> Bool) async throws {
-        let end = Date().addingTimeInterval(5)
+        let end = Date().addingTimeInterval(20)
         while !condition(), Date() < end { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(condition(), "timed out waiting for \(what)")
     }

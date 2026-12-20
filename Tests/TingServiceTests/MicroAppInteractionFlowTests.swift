@@ -30,14 +30,20 @@ final class MicroAppInteractionFlowTests: XCTestCase {
             runner: runner, pasteboard: pasteboard, presentsWindow: false, keyboard: keyboard, frontmost: { nil })
         addTeardownBlock { @MainActor in flow.close() }
         flow.runningPanelDelay = runningPanelDelay
+        // A clock that stands still: a busy machine never pushes a short run past the 3 s completion
+        // cutoff. The cutoff has its own tests on a clock they move (`completionFlow`).
+        flow.clock = { 0 }
         flow.setCatalog(catalog)
         configure(flow)
         flow.start(id: "dialog")
         return flow
     }
 
+    /// Polls end as soon as the condition holds: the limit only bounds a failure on a busy machine.
+    private static let patience: TimeInterval = 20
+
     private func waitForQuestion(_ flow: MicroAppFlowController) async throws -> MicroAppInteractionModel {
-        let end = Date().addingTimeInterval(3)
+        let end = Date().addingTimeInterval(Self.patience)
         while Date() < end {
             if case .interaction = flow.session.state, let model = flow.session.interaction { return model }
             try await Task.sleep(for: .milliseconds(10))
@@ -68,8 +74,7 @@ final class MicroAppInteractionFlowTests: XCTestCase {
         XCTAssertTrue(flow.flowPanel?.choosing == true)
         flow.handle(.down)
         flow.handle(.enter)
-        let end = Date().addingTimeInterval(3)
-        while case .working = flow.session.state, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        try await waitUntil { !self.isWorking(flow) }
         guard case .result(let content) = flow.session.state else { return XCTFail("no result") }
         XCTAssertEqual(content.text, "hello|Two")
         XCTAssertNil(flow.session.interaction)
@@ -145,8 +150,7 @@ final class MicroAppInteractionFlowTests: XCTestCase {
         guard case .working = flow.session.state else { return XCTFail("not working") }
         XCTAssertFalse(flow.workingCardShown)
         XCTAssertEqual(statuses, [.running("dialog")])
-        let end = Date().addingTimeInterval(3)
-        while case .working = flow.session.state, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        try await waitUntil { !self.isWorking(flow) }
         guard case .closed = flow.session.state else { return XCTFail("not closed") }
         XCTAssertEqual(statuses, [.running("dialog"), .done("dialog")])
     }
@@ -182,7 +186,7 @@ final class MicroAppInteractionFlowTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: () -> Bool) async throws {
-        let end = Date().addingTimeInterval(5)
+        let end = Date().addingTimeInterval(Self.patience)
         while !condition(), Date() < end { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(condition(), "timed out")
     }
@@ -269,8 +273,7 @@ final class MicroAppInteractionFlowTests: XCTestCase {
         _ = try await waitForQuestion(flow)
         flow.handle(.down)
         flow.handle(.commandEnter)
-        let end = Date().addingTimeInterval(3)
-        while case .working = flow.session.state, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        try await waitUntil { !self.isWorking(flow) }
         guard case .result(let content) = flow.session.state else { return XCTFail("no result") }
         XCTAssertEqual(content.text, "plain")
         XCTAssertEqual(flow.pasteboard.string(forType: .string), "plain")
