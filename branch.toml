@@ -16,3 +16,12 @@ head = "ef4eeb76d5c5e6669dcbacaee51fdb1ed5cd19c9"
 base = "f634e93b48cbc7b7cba72af48c4d0eff91c387ee"
 time = "2026-12-20T22:51:58Z"
 desc = "42388cb53f7923ba"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 125
+url = "https://github.com/bobuk-io/ting/pull/125"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "fix/poppa-overlapping-bursts"
