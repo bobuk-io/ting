@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 57,
-  "time": "2026-12-20T02:00:38Z",
+  "seq": 58,
+  "time": "2026-12-20T02:00:40Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"enum SequenceKey\" Sources | head…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"SequenceKey\" Vendor/BobukKit/Sou…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 56,
+    "call": 57,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"enum SequenceKey\" Sources | head -2; grep -rn \"static func name(keyCode\" -A25 S…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"SequenceKey\" Vendor/BobukKit/Sources -l | head -3; grep -rn \"func name(keyCode\"…"
   },
   "snapshot": null,
   "tree": "85c749c0751ab386455352027185598398254228",
