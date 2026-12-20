@@ -211,6 +211,14 @@ final class PanelFooterTests: XCTestCase {
         XCTAssertEqual(ScheduleView.settingsLabel, "Schedule settings")
     }
 
+    func testWidgetApprovalPanelCommands() {
+        let spy = Spy()
+        let commands = WidgetApprovalView.footerCommands(onApprove: spy.record("approve"), onCancel: spy.record("cancel"))
+        XCTAssertEqual(texts(commands), ["⌘↩ approve and show", "esc cancel"])
+        assertFooterStyle(commands)
+        assertEachCallsOnce(commands, spy, ["approve", "cancel"])
+    }
+
     // MARK: Leader menu
 
     private func leader(_ items: [Item]) -> LeaderController {
@@ -481,6 +489,9 @@ final class PanelFooterTests: XCTestCase {
         result.append(PanelFooterCase(name: "leader menu group", commands: leaderCommands(leader), settings: settings,
                                       width: LeaderController.width * scale - 40))
         leader.close()
+        result.append(PanelFooterCase(name: "widget approval",
+                                      commands: WidgetApprovalView.footerCommands(onApprove: {}, onCancel: {}),
+                                      width: WidgetApprovalView.width - 40, followsTextScale: false))
         for state in try microStates() {
             result.append(PanelFooterCase(name: "micro-app \(state.name)",
                                           commands: MicroAppFlowView.footerCommands(session: state.session, onKey: { _ in }),

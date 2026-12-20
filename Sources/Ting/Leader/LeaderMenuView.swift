@@ -3,6 +3,7 @@
 import AppKit
 import SwiftUI
 import TingCore
+import TingWidga
 import BobukUI
 
 struct LeaderMenuView: View {
@@ -11,6 +12,7 @@ struct LeaderMenuView: View {
     var onSelectSchedule: (String) -> Void = { _ in }
     /// A click on a footer command: `LeaderController.perform(_:)`, as its key.
     let onCommand: (LeaderCommand) -> Void
+    var onSelectWidgetRow: (WidgetPanelRow) -> Void = { _ in }
     let onDismiss: () -> Void
     var onOpenSettings: (() -> Void)? = nil
 
@@ -22,7 +24,7 @@ struct LeaderMenuView: View {
                 .onTapGesture(perform: onDismiss)
             SoundList(session: session, onSelect: onSelect, onSelectSchedule: onSelectSchedule,
                       footer: Self.footerCommands(session: session, onCommand: onCommand),
-                      onOpenSettings: onOpenSettings)
+                      onSelectWidgetRow: onSelectWidgetRow, onOpenSettings: onOpenSettings)
                 // With macOS keyboard navigation on, AppKit focuses a row or the gear when the panel
                 // becomes key and draws its ring beside Ting's own selection, which ↑↓ move (#46).
                 .focusEffectDisabled()
@@ -34,7 +36,7 @@ struct LeaderMenuView: View {
 
 extension LeaderMenuView {
     /// The footer: what ↩ and the event shortcuts do for the selected row (#42 review), the section
-    /// jumps while the calendar shows, and ← in a group. No ↑↓ hint: arrows in a list are expected (#98).
+    /// jumps while the calendar or the widgets show, and ← in a group. No ↑↓ hint: arrows in a list are expected (#98).
     static func footerCommands(session: LeaderSession, onCommand: @escaping (LeaderCommand) -> Void) -> [PanelFooterCommand] {
         var commands: [PanelFooterCommand] = []
         if let row = session.selectedScheduleRow {
@@ -42,17 +44,21 @@ extension LeaderMenuView {
                 commands.append(.init(session.joinScheduleShortcut.display, "join", spoken: "join the meeting") { onCommand(.joinMeeting) })
             }
             commands.append(.init(session.openScheduleShortcut.display, "open", spoken: "open the event") { onCommand(.openEvent) })
+        } else if let row = session.selectedWidgetRow {
+            let action = row.lock == .stopped ? "reload" : row.lock == .accessibility ? "allow" : "approve"
+            commands.append(.init("↩", action, spoken: "\(action) the widget") { onCommand(.open) })
         } else {
             commands.append(.init("↩", "open") { onCommand(.open) })
         }
-        if !session.scheduleRows.isEmpty {
+        if !session.scheduleRows.isEmpty || !session.selectableWidgetRows.isEmpty {
             let calendarAtTop = session.schedulePosition == .top
+            let section = session.scheduleRows.isEmpty ? "widgets" : "calendar"
             if calendarAtTop || !session.items.isEmpty {
-                let target = calendarAtTop ? "calendar" : "bindings"
+                let target = calendarAtTop ? section : "bindings"
                 commands.append(.init("⌘↑", target, spoken: "jump to \(target)") { onCommand(.jump(.top)) })
             }
             if !calendarAtTop || !session.items.isEmpty {
-                let target = calendarAtTop ? "bindings" : "calendar"
+                let target = calendarAtTop ? "bindings" : section
                 commands.append(.init("⌘↓", target, spoken: "jump to \(target)") { onCommand(.jump(.bottom)) })
             }
         }
@@ -67,8 +73,12 @@ private struct SoundList: View {
     let onSelect: (String) -> Void
     let onSelectSchedule: (String) -> Void
     let footer: [PanelFooterCommand]
+    let onSelectWidgetRow: (WidgetPanelRow) -> Void
     let onOpenSettings: (() -> Void)?
     @Environment(\.panelTextScale) private var scale
+
+    /// My Schedule and the widgets form one section beside the bindings.
+    private var hasSection: Bool { !session.scheduleRows.isEmpty || !session.widgetRows.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -88,8 +98,8 @@ private struct SoundList: View {
             }
             .padding(.vertical, 14)
             VStack(spacing: 1) {
-                if session.schedulePosition == .top { scheduleRows }
-                if session.schedulePosition == .top, !session.scheduleRows.isEmpty, !session.items.isEmpty {
+                if session.schedulePosition == .top { sectionRows }
+                if session.schedulePosition == .top, hasSection, !session.items.isEmpty {
                     ScheduleSectionDivider()
                 }
                 if session.items.isEmpty {
@@ -101,10 +111,10 @@ private struct SoundList: View {
                 ForEach(session.items, id: \.key) { item in
                     Row(item: item, microApps: session.microApps, selected: session.selectedItem?.key == item.key) { onSelect(item.key) }
                 }
-                if session.schedulePosition == .bottom, !session.scheduleRows.isEmpty, !session.items.isEmpty {
+                if session.schedulePosition == .bottom, hasSection, !session.items.isEmpty {
                     ScheduleSectionDivider()
                 }
-                if session.schedulePosition == .bottom { scheduleRows }
+                if session.schedulePosition == .bottom { sectionRows }
             }
             .padding(.horizontal, -8)
             PanelFooter(commands: footer, settings: onOpenSettings.map { PanelFooterSettings(action: $0) })
@@ -117,6 +127,16 @@ private struct SoundList: View {
         .pickerPanel(palette: TingPickerStyle.palette)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ting menu")
+    }
+
+    @ViewBuilder private var sectionRows: some View {
+        scheduleRows
+        if !session.scheduleRows.isEmpty, !session.widgetRows.isEmpty { ScheduleSectionDivider() }
+        ForEach(session.widgetRows) { row in
+            LeaderWidgetRowView(row: row, selected: session.selectedWidgetRow?.id == row.id) {
+                onSelectWidgetRow(row)
+            }
+        }
     }
 
     private var scheduleRows: some View {
