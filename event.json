@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-20T02:14:04Z",
+  "seq": 12,
+  "time": "2026-12-20T02:14:16Z",
   "session": "keeppanels-01-run-647",
   "agent": "cm",
   "branch": "cm/keeppanels-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,160p Vendor/BobukKit/Sources/Bobu…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"launcha\\.\\(open\\|toggle\\|close\\)\\…",
   "data": {
     "request": "keeppanels",
     "ticket": "keeppanels#01",
     "run": 647,
     "role": "work",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,160p Vendor/BobukKit/Sources/BobukUI/BobukPanel.swift"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"launcha\\.\\(open\\|toggle\\|close\\)\\|openLauncha\\|microFlow\\.\\(toggle\\|start\\|close…"
   },
   "snapshot": null,
   "tree": "ab0c965875fc0ed948fd7c21da115a5580ac44e6",
