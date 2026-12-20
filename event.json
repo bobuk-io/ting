@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 31,
-  "time": "2026-12-20T01:55:47Z",
+  "seq": 32,
+  "time": "2026-12-20T01:55:50Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "edit Sources/Ting/Launcha/WidgetApprovalPanel.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"microFlow\\b\\|let microFlow\\|var m…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 30,
-    "tool": "edit",
-    "args": "Sources/Ting/Launcha/WidgetApprovalPanel.swift"
+    "call": 31,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -n \"microFlow\\b\\|let microFlow\\|var microFlow\" Sources/Ting/Model/AppModel.swift | h…"
   },
   "snapshot": null,
   "tree": "eccf6baa8c123233d713df6a0c63a4fd715ce7a6",
-  "changed": true
+  "changed": false
 }
