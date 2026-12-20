@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 52,
-  "time": "2026-12-20T02:01:59Z",
+  "seq": 53,
+  "time": "2026-12-20T02:02:19Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --skip-build --filter WidgaAppr…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 51,
+    "call": 52,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift test --skip-build --filter WidgaApprovalWarningTests 2>&1 | grep -E \"passed|failed\"…"
   },
   "snapshot": null,
   "tree": "427f0bd818c9d0c2f5c7bbf5dcb38243516e671b",
-  "changed": true
+  "changed": false
 }
