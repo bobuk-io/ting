@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 43,
-  "time": "2026-12-20T01:59:26Z",
+  "seq": 44,
+  "time": "2026-12-20T01:59:43Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"struct WidgetError\" -A12 Sources…",
+  "summary": "shell",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 42,
+    "call": 43,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"struct WidgetError\" -A12 Sources/TingWidga | head -20; grep -n \"  let leader\\|v…"
+    "args": ""
   },
   "snapshot": null,
   "tree": "0aea688e055ef4170a6a9fc0a65f0d80ae3d4703",
