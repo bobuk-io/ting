@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 17,
-  "time": "2026-12-20T01:52:09Z",
+  "seq": 18,
+  "time": "2026-12-20T01:52:41Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"func load\\|libraries\\|readFiles\"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"class MicroAppApprovalStore\\|str…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 16,
+    "call": 17,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"func load\\|libraries\\|readFiles\" Sources/Ting/Services/MicroAppStore.swift | he…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"class MicroAppApprovalStore\\|struct MicroAppApprovalStore\" -A30 Sources | head …"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
