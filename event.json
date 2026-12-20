@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 41,
-  "time": "2026-12-20T01:55:06Z",
+  "seq": 42,
+  "time": "2026-12-20T01:55:25Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && export TING_CONFIG=/tmp/tingfooter/cfg/con…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 40,
+    "call": 41,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && export TING_CONFIG=/tmp/tingfooter/cfg/config.json FOOTER_SHOTS_DIR=/tmp/tingfooter/befor…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "bc38f6c000aa2f7c5370007ab4acfe4aa4c1faf0",
-  "changed": false
+  "tree": "fb2401077223a7ee34bc57f37a9fcb114531785d",
+  "changed": true
 }
