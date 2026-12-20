@@ -104,6 +104,37 @@ final class MicroAppInteractionFlowTests: XCTestCase {
         XCTAssertFalse(flow.workingCardShown)
     }
 
+    func testFocusLossAtZeroClosesTheQuestionAndKeepsNothing() async throws {
+        let flow = try flow("  - ask: Topic\n  - text: ${input}\n")
+        XCTAssertEqual(flow.keepPanelsFor, .zero)
+        let ask = try await waitForQuestion(flow)
+        ask.text = "half"
+        flow.dismiss(.resignedKey)
+        XCTAssertEqual(flow.session.state, .closed)
+        XCTAssertNil(flow.session.interaction)
+        XCTAssertFalse(flow.isRetained)
+        XCTAssertFalse(flow.restore())
+        // The same hotkey starts the micro-app again with a fresh question.
+        flow.toggle(id: "dialog")
+        let again = try await waitForQuestion(flow)
+        XCTAssertEqual(again.text, "")
+    }
+
+    func testFocusLossWithKeepPanelsHidesTheQuestionAndTheHotkeyBringsItBack() async throws {
+        let flow = try flow("  - ask: Topic\n  - text: ${input}\n") { $0.keepPanelsFor = .seconds(30) }
+        let ask = try await waitForQuestion(flow)
+        ask.text = "kept"
+        flow.dismiss(.resignedKey)
+        XCTAssertTrue(flow.isRetained)
+        flow.toggle(id: "dialog")
+        XCTAssertFalse(flow.isRetained)
+        XCTAssertTrue(flow.session.interaction === ask)
+        flow.handle(.enter)
+        try await waitUntil { !self.isWorking(flow) }
+        guard case .result(let content) = flow.session.state else { return XCTFail("no result") }
+        XCTAssertEqual(content.text, "kept")
+    }
+
     private let copyList = #"  - text: '[{"title": "Docs", "value": "open", "copy": "https://example.com"}, {"title": "Plain", "value": "plain"}]'"#
 
     func testRunningToastShowsAToastAndNoWorkingCard() async throws {
