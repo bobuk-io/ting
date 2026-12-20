@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 63,
-  "time": "2026-12-20T02:05:52Z",
+  "seq": 64,
+  "time": "2026-12-20T02:05:57Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff Sources/Ting/Model/AppModel.swift…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -F - <<'EOF'",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 62,
+    "call": 63,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff Sources/Ting/Model/AppModel.swift Sources/Ting/Services/WidgaController.swift | …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -F - <<'EOF'"
   },
   "snapshot": null,
   "tree": "e9e2e3ca6eaddeefe477add35586b56fd5fe5841",
