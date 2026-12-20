@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
-  "time": "2026-12-20T01:51:38Z",
+  "seq": 6,
+  "time": "2026-12-20T01:51:41Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Vendor/BobukKit/README.md && grep -n \"…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 183,330p Vendor/BobukKit/COOKBOOK.m…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cat Vendor/BobukKit/README.md && grep -n \"^#\" Vendor/BobukKit/COOKBOOK.md"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 183,330p Vendor/BobukKit/COOKBOOK.md && sed -n 467,510p Vendor/BobukKit/COOKBOOK.m…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
