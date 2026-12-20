@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 64,
-  "time": "2026-12-20T02:05:57Z",
+  "seq": 65,
+  "time": "2026-12-20T02:06:17Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
-  "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -F - <<'EOF'",
+  "type": "turn",
+  "summary": "Ting #123 is in place and committed on `cm/widgaapprove-01` as `ca83162`; nothing was pushed. When you open a locked wi…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 63,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -F - <<'EOF'"
+    "call": 0,
+    "tool": null,
+    "reply": "## Done\nTing #123 is in place and committed on `cm/widgaapprove-01` as `ca83162`; nothing was pushed. When you open a locked widget from Launcha, Ting now shows one approval panel (a `BobukPanel`). It lists every micro-app the widget and its enabled child widgets would run without approval of the current version. Confirming approves them all and shows the widget. Selecta bindings, the micro-app `widga` step and other callers of `toggleWidget` work as before.\n\n## Result\nimage: /tmp/ting-widget-approval-preview/widget-approval.png\n\n## Criteria\n- **One panel listing the right sources: met.** `testActivationListsUnapprovedSourcesOfTheWholeEnabledTreeOnce` checks for exactly one panel listing `[alpha, beta, eta]`. That list includes hidden children and children without a Launcha entry, and a source named by two blocks appears once. It leaves out the disabled branch, an unrelated widget, the built-in clock, the already-approved `gamma`, and `eta`'s old approved version. The pure selection logic is tested on its own in `WidgetApprovalTests.enabledTreeIncludesHiddenAndUnlistedDescendantsButNotDisabledBranches`.\n- **File name, code and the same warning: met.** `testEachSourceShowsItsFileCodeAndTheSharedWarning` checks the file name and code shown for each source. It also checks that the warning equals `approvalWarning(forMicroAppID:)`, the Settings Review… warning and the launch flow's warning. Two new shared warning tests cover Widga on, and Widga off with a block that references the micro-app.\n- **One confirmation approves the batch everywhere: met.** `testConfirmationApprovesTheBatchForSettingsAndTheResident` checks:\n  - the grants are merged without losing an unrelated grant;\n  - `microApprovals` updates and Settings sees the grants;\n  - the resident is given the same approvals file and receives `refreshApprovals`;\n  - revoking in Settings asks for review again.\n- **The widget shows after approval: met.** `testApprovalShowsTheWidgetOnceAndKeepsOtherConstraints` covers a "
   },
   "snapshot": null,
   "tree": "e9e2e3ca6eaddeefe477add35586b56fd5fe5841",
