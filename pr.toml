@@ -1,0 +1,52 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 126
+url = "https://github.com/bobuk-io/ting/pull/126"
+author = "lmn451"
+title = "fix(launcha): keep the launcher responsive during Spotlight startup"
+state = "open"
+base = "main"
+head_branch = "worktree/fix-launcha-spotlight-freeze"
+head_sha = "6a861eda7abc9b8db80db1586e07d3271b5d7787"
+head_repo = "lmn451/ting"
+created = "2026-12-20T17:17:01Z"
+synced = "2026-12-20T22:57:12Z"
+body = """
+## Evidence
+On Ting 0.7.36 (macOS 15.8.4), all 92 main-thread samples over one second showed LaunchaSpotlight.search → startQuery → NSMetadataQuery.startQuery → MDQuerySetSearchScope → accurate_realpath → open. The same process had a pending Network Volumes prompt. At termination, the kernel logged a read denial on the sampled thread for an NFS mount directly under the home folder. On 0.8.0 the same path received an immediate denial. This links the wait to network volume access, but does not establish a Spotlight defect.
+
+Both releases and main have the same startup code. After debounce, the main actor schedules the 10-second timeout and immediately starts the query synchronously. The timeout cannot run while startup blocks.
+
+## Change
+- Use a serial background operation queue for scope discovery, query startup, notifications, result reads and cleanup. Set the metadata query's operation queue explicitly.
+- Cancel without waiting for startup. Keep the deadline and state on the main actor. Discard late results and failures by search generation.
+- Preserve the current search scopes, including eligible mounted folders, to avoid silently losing results. A permission prompt can still appear. A blocked system call cannot be interrupted here: cleanup and later queries on the same queue can wait for it, but the UI and deadline remain available.
+
+## Verification
+- A simulated blocked start failed before the fix: the main thread waited for the three-second safeguard instead of reporting the 500 ms timeout. It passed after the fix while the start was still blocked.
+- 12 focused Swift tests passed across two runs, including cancellation, replacement, notification delivery, scope policy and iCloud. A separate temporary smoke test with a real NSMetadataQuery and an empty temporary folder also passed.
+- swift build --target Ting and git diff --check passed. No live permission prompt or NFS mount was used in testing.
+"""
+
+[[event]]
+id = "40053898847"
+kind = "merged"
+actor = "bobuk"
+time = "2026-12-20T22:57:08Z"
+detail = "6a861eda7abc9b8db80db1586e07d3271b5d7787"
+
+[[event]]
+id = "40053898994"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-20T22:57:08Z"
+detail = ""
+
+[[commit]]
+sha = "6a861eda7abc9b8db80db1586e07d3271b5d7787"
+name = "lmn451"
+email = "putaluta@tuta.io"
+login = "lmn451"
+user_id = 14910239
+title = "Keep Launcha responsive while Spotlight starts a search"
