@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 27,
-  "time": "2026-12-20T02:18:09Z",
+  "seq": 28,
+  "time": "2026-12-20T02:18:17Z",
   "session": "keeppanels-01-run-647",
   "agent": "cm",
   "branch": "cm/keeppanels-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build 2>&1 | tail -3; grep -n \"let l…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
   "data": {
     "request": "keeppanels",
     "ticket": "keeppanels#01",
     "run": 647,
     "role": "work",
     "turn": 1,
-    "call": 26,
+    "call": 27,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build 2>&1 | tail -3; grep -n \"let leader\\|var leader\\b\\|leader: LeaderController\" …"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "3042da414b7eb258d20bc8f26cc15099401ba35e",
-  "changed": false
+  "tree": "d11fb852f550c2e27a3d6d5c5469ef860d3eadd6",
+  "changed": true
 }
