@@ -1,0 +1,54 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 125
+url = "https://github.com/bobuk-io/ting/pull/125"
+author = "pavel-alay"
+title = "fix(poppa): firing again keeps the confetti already in the air"
+state = "merged"
+base = "main"
+head_branch = "fix/poppa-overlapping-bursts"
+head_sha = "17c01ec6389aee7ecc3252a2977e9f5197d4dd85"
+head_repo = "pavel-alay/ting"
+created = "2026-12-20T14:55:58Z"
+synced = "2026-12-20T22:52:11Z"
+body = """
+Firing Poppa while confetti is still falling cleared the screen and started over. Now the new burst joins the ones in the air, and each burst ends on its own.
+
+This changes the behavior from #122, where a new burst replaced the running one.
+
+- Bursts on the same display share one overlay window. It closes when the last burst on it ends.
+- Previews in Settings still replace what is in the air, so only the new settings show.
+- There is no limit on the number of bursts in the air. More bursts mean more layers for the render server; nothing new runs per frame on the main thread.
+
+Tests: `testEndCleansUpAndStaleEndsChangeNothing` expected the first burst to be gone at once. It is now `testBurstsOverlapAndEachEndRemovesOnlyItsOwn`. `docs/CONFIGURING.md` is updated.
+"""
+
+[[event]]
+id = "40027027580"
+kind = "ready_for_review"
+actor = "pavel-alay"
+time = "2026-12-20T14:57:15Z"
+detail = ""
+
+[[event]]
+id = "40053636818"
+kind = "merged"
+actor = "bobuk"
+time = "2026-12-20T22:52:07Z"
+detail = "17c01ec6389aee7ecc3252a2977e9f5197d4dd85"
+
+[[event]]
+id = "40053636906"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-20T22:52:07Z"
+detail = ""
+
+[[commit]]
+sha = "17c01ec6389aee7ecc3252a2977e9f5197d4dd85"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "fix(poppa): firing again keeps the confetti already in the air"
