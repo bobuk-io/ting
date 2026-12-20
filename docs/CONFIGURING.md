@@ -348,6 +348,8 @@ Its Launcha row then shows the widget's live data under its name.
 Schedule (at most four widgets). `desktop: false` keeps a widget off the
 desktop while its sources run for those panels. Ting 0.8.0 and older reject
 both keys as `unknown key`; update Ting first.
+Opening a widget with unapproved micro-app sources from Launcha shows one
+approval panel for the widget and its enabled child widgets; approving shows it.
 
 In **Settings → Bindings**, choose **Toggle Widget** to add a Selecta binding.
 For example, these two items toggle one widget tree and all widgets respectively.
