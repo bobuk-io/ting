@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 45,
-  "time": "2026-12-20T01:59:53Z",
+  "seq": 46,
+  "time": "2026-12-20T02:00:01Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && f=Tests/TingServiceTests/LaunchaWidgetAppr…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && mkdir -p /tmp/ting-widget-approval-preview…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 44,
+    "call": 45,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && f=Tests/TingServiceTests/LaunchaWidgetApprovalTests.swift && sed -i '' 's/^import BobukTe…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && mkdir -p /tmp/ting-widget-approval-preview && BOBUKKIT_PREVIEW_DIR=/tmp/ting-widget-appro…"
   },
   "snapshot": null,
   "tree": "b9a5fa6b305c6fbc7e89b420b8445c9c11126ec1",
-  "changed": true
+  "changed": false
 }
