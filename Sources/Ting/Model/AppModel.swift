@@ -112,7 +112,7 @@ final class AppModel {
         microAppsFolderURL: { [weak self] in self?.microStore.folderURL ?? MicroAppStore.folderURL(configURL: ConfigStore.defaultURL()) },
         presentsWindow: presentsWindows,
         setupPromptProvider: { [weak self] in self?.agentPrompt ?? AgentPromptSource.text() },
-        openSettings: { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.chatta.settingsPage) },
+        openSettings: { [weak self] in self?.openSettingsFromLauncher(page: .chatta) },
         showActions: { [weak self] in self?.showPanelActions(.chatta) },
         onAllowToolsPermanently: { [weak self] in self?.update { $0.chatta.allowTools = true } },
         onTextScale: { [weak self] scale in self?.update { $0.chatta.textScale = scale } },
@@ -239,7 +239,7 @@ final class AppModel {
         }
         launchaModel.onOpenWindowSwitch = { [weak self] in self?.openWindowSwitch() }
         windowSwitch.onRequestAccess = { [weak self] in self?.accessibility.show() }
-        windowSwitch.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.windowSwitch.settingsPage) }
+        windowSwitch.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .windows) }
         windowSwitch.onShowActions = { [weak self] in self?.showPanelActions(.windowSwitch) }
         windowLayouts.onToast = { [weak self] message in self?.toast.show(message, kind: .warning) }
         windowLayouts.onAccessibilityNeeded = { [weak self] in self?.accessibility.show() }
@@ -415,7 +415,7 @@ final class AppModel {
         runner.onPlaySound = { [weak self] in
             DispatchQueue.main.async { [weak self] in self?.playSound() }
         }
-        leader.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.selecta.settingsPage) }
+        leader.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .bindings) }
         leader.onShowActions = { [weak self] in self?.showPanelActions(.selecta) }
         leader.onVisibilityChange = { [weak self] open in
             self?.prepareSound(open)
@@ -445,18 +445,18 @@ final class AppModel {
             return false
         }
         schedule.onGlanceChanged = { [weak leader] in leader?.updateScheduleGlance() }
-        launcha.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.launcha.settingsPage) }
+        launcha.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .activation) }
         launcha.onShowActions = { [weak self] in self?.showPanelActions(.launcha) }
-        clipbawdPanel.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.clipbawd.settingsPage) }
+        clipbawdPanel.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .clipbawd) }
         clipbawdPanel.onShowActions = { [weak self] in self?.showPanelActions(.clipbawd) }
-        emojja.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.emojja.settingsPage) }
+        emojja.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .emojja) }
         emojja.onShowActions = { [weak self] in self?.showPanelActions(.emojja) }
         emojja.onToast = { [weak self] message in self?.toast.show(message, kind: .confirmation) }
         emojja.onPasteError = { [weak self] error in
             if error.needsAccessibility { self?.accessibility.show() }
             self?.toast.show("Copied, not pasted: \(error.localizedDescription)", kind: .warning)
         }
-        schedule.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: PanelKind.schedule.settingsPage) }
+        schedule.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .schedule) }
         schedule.onShowActions = { [weak self] in self?.showPanelActions(.schedule) }
         launchaModel.onCopyValue = { [weak self] value in self?.copyValue(value) }
         launchaModel.onStartMicro = { [weak self] start in
@@ -1333,40 +1333,7 @@ final class AppModel {
         chatta.open(mode: mode, setupPrompt: setupPrompt)
     }
 
-    /// The actions menu of a panel (#99), from its gear or ⌘K: over the open panel, which keeps its
-    /// input and selection. Its Settings… opens the panel's page, as ⌘, does.
-    func showPanelActions(_ kind: PanelKind) {
-        guard let statusMenu else { return }
-        let actions: [PanelMenuAction]
-        let window: NSWindow?
-        switch kind {
-        case .selecta:
-            guard leader.isOpen else { return }
-            (actions, window) = (leader.panelActions(), leader.actionsWindow)
-        case .launcha:
-            guard launcha.isOpen, launcha.chrome.shortcutEditor == nil else { return }
-            (actions, window) = (launcha.panelActions(), launcha.actionsWindow)
-        case .clipbawd:
-            guard clipbawdPanel.isOpen else { return }
-            (actions, window) = (clipbawdPanel.panelActions(), clipbawdPanel.actionsWindow)
-        case .schedule:
-            guard schedule.isOpen else { return }
-            (actions, window) = (schedule.panelActions(), schedule.panel)
-        case .chatta:
-            (actions, window) = (chatta.panelActions(), chatta.actionsWindow)
-        case .emojja:
-            guard emojja.isOpen else { return }
-            (actions, window) = (emojja.panelActions(), emojja.actionsWindow)
-        case .windowSwitch:
-            guard windowSwitch.isOpen else { return }
-            (actions, window) = (windowSwitch.panelActions(), windowSwitch.actionsWindow)
-        }
-        statusMenu.popUpActions(kind, actions: actions, in: window) { [weak self] in
-            self?.openSettingsFromLauncher(page: kind.settingsPage)
-        }
-    }
-
-    /// ⌘, or Settings… in a panel's actions menu: close the launchers, then show Settings.
+    /// ⌘, or Settings gear in selecta, launcha, clipbawd or chatta: close the launchers, then show Settings.
     func openSettingsFromLauncher(page: SettingsPage? = nil) {
         leader.close()
         launcha.close()

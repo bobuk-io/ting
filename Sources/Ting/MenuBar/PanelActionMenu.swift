@@ -226,3 +226,38 @@ final class PanelActionMenu: NSObject {
         return NSPoint(x: max(frame.minX, frame.maxX - 280), y: frame.minY + 56)
     }
 }
+
+extension AppModel {
+    /// The actions menu of a panel (#99), from its gear or ⌘K: over the open panel, which keeps its
+    /// input and selection. Its Settings… opens the panel's page, as ⌘, does.
+    func showPanelActions(_ kind: PanelKind) {
+        guard let statusMenu else { return }
+        let actions: [PanelMenuAction]
+        let window: NSWindow?
+        switch kind {
+        case .selecta:
+            guard leader.isOpen else { return }
+            (actions, window) = (leader.panelActions(), leader.actionsWindow)
+        case .launcha:
+            guard launcha.isOpen, launcha.chrome.shortcutEditor == nil else { return }
+            (actions, window) = (launcha.panelActions(), launcha.actionsWindow)
+        case .clipbawd:
+            guard clipbawdPanel.isOpen else { return }
+            (actions, window) = (clipbawdPanel.panelActions(), clipbawdPanel.actionsWindow)
+        case .schedule:
+            guard schedule.isOpen else { return }
+            (actions, window) = (schedule.panelActions(), schedule.panel)
+        case .chatta:
+            (actions, window) = (chatta.panelActions(), chatta.actionsWindow)
+        case .emojja:
+            guard emojja.isOpen else { return }
+            (actions, window) = (emojja.panelActions(), emojja.actionsWindow)
+        case .windowSwitch:
+            guard windowSwitch.isOpen else { return }
+            (actions, window) = (windowSwitch.panelActions(), windowSwitch.actionsWindow)
+        }
+        statusMenu.popUpActions(kind, actions: actions, in: window) { [weak self] in
+            self?.openSettingsFromLauncher(page: kind.settingsPage)
+        }
+    }
+}
