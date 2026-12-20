@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 41,
-  "time": "2026-12-20T01:57:59Z",
+  "seq": 42,
+  "time": "2026-12-20T01:59:09Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|    @ObservationIgnored priva…",
+  "summary": "edit Tests/TingServiceTests/LaunchaWidgetApprovalTests.swift",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 40,
-    "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|    @ObservationIgnored private let launchaModel: LaunchaModel|    /// Inter…"
+    "call": 41,
+    "tool": "edit",
+    "args": "Tests/TingServiceTests/LaunchaWidgetApprovalTests.swift"
   },
   "snapshot": null,
-  "tree": "45de70aec298c49c2d0d0a70fa4e4fedf1a6b031",
+  "tree": "0aea688e055ef4170a6a9fc0a65f0d80ae3d4703",
   "changed": true
 }
