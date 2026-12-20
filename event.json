@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 5,
+  "seq": 6,
   "time": "2026-12-20T01:49:49Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Vendor/BobukKit/Sources/BobukUI/Shortc…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Micro/MicroAppFlowView.sw…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 4,
+    "call": 5,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Vendor/BobukKit/Sources/BobukUI/ShortcutFooter.swift Vendor/BobukKit/Sources/BobukUI/…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Micro/MicroAppFlowView.swift"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
