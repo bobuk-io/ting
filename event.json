@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 22,
-  "time": "2026-12-20T01:53:59Z",
+  "seq": 23,
+  "time": "2026-12-20T01:54:01Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Sources/Ting/Model/AppToasts.…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,120p Vendor/BobukKit/Sources/Bobu…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 21,
+    "call": 22,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Sources/Ting/Model/AppToasts.swift; grep -n \"toast\" Sources/Ting/Model/AppMo…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,120p Vendor/BobukKit/Sources/BobukUI/BobukPanel.swift; sed -n 15,40p Vendor/Bobu…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
