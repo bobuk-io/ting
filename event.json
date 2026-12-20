@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 58,
-  "time": "2026-12-20T02:02:50Z",
+  "seq": 59,
+  "time": "2026-12-20T02:02:52Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell ls ~/GitHub/bobuk-io/ 2>/dev/null; grep -rn -i \"widga\" ~/GitHub/bobuk-io/landing/src --include=*.md --include=*.a…",
+  "summary": "shell cd ~/GitHub/bobuk-io/landing && grep -rIn -i \"widga\" --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 57,
+    "call": 58,
     "tool": "shell",
-    "args": "ls ~/GitHub/bobuk-io/ 2>/dev/null; grep -rn -i \"widga\" ~/GitHub/bobuk-io/landing/src --include=*.md --include=*.astro --include=*.json --include=*.yaml 2>/dev/n…"
+    "args": "cd ~/GitHub/bobuk-io/landing && grep -rIn -i \"widga\" --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git . | grep -i -E \"approv|full rights|launcha…"
   },
   "snapshot": null,
   "tree": "e9e2e3ca6eaddeefe477add35586b56fd5fe5841",
