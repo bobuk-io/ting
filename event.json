@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 69,
-  "time": "2026-12-20T02:11:48Z",
+  "seq": 70,
+  "time": "2026-12-20T02:11:50Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | grep -E '\"green\"|…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -m \"Move the s…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 2,
-    "call": 3,
+    "call": 4,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | grep -E '\"green\"|\"line\"|\"pass\"' ; touch Sources/Ting/Micro/*.swi…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git add -A && git commit -q -m \"Move the shared approval views out of MicroAppFlowView"
   },
   "snapshot": null,
   "tree": "ab0c965875fc0ed948fd7c21da115a5580ac44e6",
