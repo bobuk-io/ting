@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 21,
-  "time": "2026-12-20T01:53:16Z",
+  "seq": 22,
+  "time": "2026-12-20T01:53:59Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 50,75p Sources/Ting/Services/MicroA…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Sources/Ting/Model/AppToasts.…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 20,
+    "call": 21,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 50,75p Sources/Ting/Services/MicroAppStore.swift && grep -n \"func refreshWidgaCata…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 1,60p Sources/Ting/Model/AppToasts.swift; grep -n \"toast\" Sources/Ting/Model/AppMo…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
