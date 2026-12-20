@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 50,
-  "time": "2026-12-20T01:57:51Z",
+  "seq": 51,
+  "time": "2026-12-20T01:58:08Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && rm Tests/TingServiceTests/ZZHoverProbe.swi…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 49,
+    "call": 50,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && rm Tests/TingServiceTests/ZZHoverProbe.swift && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "20e2064177a7fcb3e1342f94cf1c09935e0ffc63",
+  "tree": "6697c6296eda07d84333c2008d015ded34304bd8",
   "changed": true
 }
