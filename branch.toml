@@ -3,9 +3,11 @@ name = "cm/panelmenu-01"
 author = "CM"
 created = "2026-12-20T02:44:33Z"
 base = "812f88e82664be4545253a11c7b9ba8be30baae6"
-status = "open"
-head = "812f88e82664be4545253a11c7b9ba8be30baae6"
+status = "merged"
+head = "1837dfcdbe5bf774a62963f38e10a0cf15232043"
 ready_head = "1837dfcdbe5bf774a62963f38e10a0cf15232043"
+merged_as = "f634e93b48cbc7b7cba72af48c4d0eff91c387ee"
+merged_by = "CM <cm@localhost>"
 external_id = "panelmenu#01"
 
 [[revisions]]
