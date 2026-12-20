@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 59,
-  "time": "2026-12-20T02:02:52Z",
+  "seq": 60,
+  "time": "2026-12-20T02:02:54Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd ~/GitHub/bobuk-io/landing && grep -rIn -i \"widga\" --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=…",
+  "summary": "shell sed -n 159p ~/GitHub/bobuk-io/landing/src/data/apps/ting.ts | grep -o -i \"[^.]*widga[^.]*\\.[^.]*\\.\" | head -8",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 58,
+    "call": 59,
     "tool": "shell",
-    "args": "cd ~/GitHub/bobuk-io/landing && grep -rIn -i \"widga\" --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git . | grep -i -E \"approv|full rights|launcha…"
+    "args": "sed -n 159p ~/GitHub/bobuk-io/landing/src/data/apps/ting.ts | grep -o -i \"[^.]*widga[^.]*\\.[^.]*\\.\" | head -8"
   },
   "snapshot": null,
   "tree": "e9e2e3ca6eaddeefe477add35586b56fd5fe5841",
