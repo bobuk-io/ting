@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 68,
-  "time": "2026-12-20T02:06:36Z",
+  "seq": 69,
+  "time": "2026-12-20T02:11:48Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff HEAD~1 -- Sources/Ting/Micro/Micr…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | grep -E '\"green\"|…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 2,
-    "call": 2,
+    "call": 3,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && git diff HEAD~1 -- Sources/Ting/Micro/MicroAppFlowView.swift Sources/Ting/Micro/MicroAppF…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && cm run checks-now 2>&1 | grep -E '\"green\"|\"line\"|\"pass\"' ; touch Sources/Ting/Micro/*.swi…"
   },
   "snapshot": null,
   "tree": "ab0c965875fc0ed948fd7c21da115a5580ac44e6",
