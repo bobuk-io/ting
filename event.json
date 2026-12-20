@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 47,
-  "time": "2026-12-20T02:00:12Z",
+  "seq": 48,
+  "time": "2026-12-20T02:00:37Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|        XCTAssertEqual(file, …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 46,
+    "call": 47,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|        XCTAssertEqual(file, review.sources\\[0\\].file)|        XCTAssertEqua…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
   },
   "snapshot": null,
-  "tree": "f213b1520a822abb27317f630143fb32656464d7",
+  "tree": "4813ccb73766f543ce0694013a5ccce401b466b7",
   "changed": true
 }
