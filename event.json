@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 46,
-  "time": "2026-12-20T02:00:01Z",
+  "seq": 47,
+  "time": "2026-12-20T02:00:12Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && mkdir -p /tmp/ting-widget-approval-preview…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|        XCTAssertEqual(file, …",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 45,
+    "call": 46,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && mkdir -p /tmp/ting-widget-approval-preview && BOBUKKIT_PREVIEW_DIR=/tmp/ting-widget-appro…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -i '' 's|        XCTAssertEqual(file, review.sources\\[0\\].file)|        XCTAssertEqua…"
   },
   "snapshot": null,
-  "tree": "b9a5fa6b305c6fbc7e89b420b8445c9c11126ec1",
-  "changed": false
+  "tree": "f213b1520a822abb27317f630143fb32656464d7",
+  "changed": true
 }
