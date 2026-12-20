@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 88,
-  "time": "2026-12-20T02:15:23Z",
+  "seq": 89,
+  "time": "2026-12-20T02:19:15Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell grep -nE \"error|failed\" /tmp/tingfooter/fulltest.log | grep -v \"passed\" | head -10",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 183,190p Tests/TingServiceTests/Cha…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 87,
+    "call": 88,
     "tool": "shell",
-    "args": "grep -nE \"error|failed\" /tmp/tingfooter/fulltest.log | grep -v \"passed\" | head -10"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 183,190p Tests/TingServiceTests/ChattaServiceTests.swift; env -u TING_CONFIG swift…"
   },
   "snapshot": null,
   "tree": "992e0bd17a599bbde1d6e0411d4b9e4b3853a225",
