@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 11,
-  "time": "2026-12-20T01:49:58Z",
+  "seq": 12,
+  "time": "2026-12-20T01:50:01Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Emojja/EmojjaView.swift; …",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 120,388p Sources/Ting/Emojja/Emojja…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 10,
+    "call": 11,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && cat Sources/Ting/Emojja/EmojjaView.swift; sed -n 1,120p Sources/Ting/Emojja/EmojjaPanel.s…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 120,388p Sources/Ting/Emojja/EmojjaPanel.swift"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
