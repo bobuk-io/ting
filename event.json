@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 26,
-  "time": "2026-12-20T01:54:18Z",
+  "seq": 27,
+  "time": "2026-12-20T01:55:04Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "edit Sources/TingWidga/WidgetCatalog.swift",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"setMicroAppApproval\\|refreshMicr…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 25,
-    "tool": "edit",
-    "args": "Sources/TingWidga/WidgetCatalog.swift"
+    "call": 26,
+    "tool": "shell",
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && grep -rn \"setMicroAppApproval\\|refreshMicroApprovals()\" Sources Tests | grep -v \"func \" ;…"
   },
   "snapshot": null,
   "tree": "ad28dc8b00df51d605f9b7be0d706ecc543b7adc",
-  "changed": true
+  "changed": false
 }
