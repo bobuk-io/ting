@@ -229,10 +229,14 @@ import TingWidga
         func commands() -> [PanelFooterCommand] {
             LeaderMenuView.footerCommands(session: controller.session, onCommand: { controller.perform($0) })
         }
-        XCTAssertEqual(commands().map(\.text), ["↩ open", "⌘↑ bindings", "⌘↓ widgets", "esc close"])
-        try XCTUnwrap(commands().first { $0.text == "⌘↓ widgets" }).perform()
+        /// The footer's and the actions menu's (#99), as `keys word`.
+        func actions() -> [String] { controller.panelActions().map { "\($0.action.keys) \($0.action.label)" } }
+        XCTAssertEqual(commands().map(\.text), ["↩ open", "esc close"], "the jumps are in the actions menu")
+        XCTAssertEqual(actions(), ["↩ open", "⌘↑ bindings", "⌘↓ widgets", "esc close"])
+        try XCTUnwrap(controller.panelActions().first { $0.action.keys == "⌘↓" }).perform()
         XCTAssertEqual(controller.session.selectedWidgetRow?.id, "jobs")
-        XCTAssertEqual(commands().map(\.text), ["↩ approve", "⌘↑ bindings", "⌘↓ widgets", "esc close"])
+        XCTAssertEqual(commands().map(\.text), ["↩ approve", "esc close"])
+        XCTAssertEqual(actions(), ["↩ approve", "⌘↑ bindings", "⌘↓ widgets", "esc close"])
         try XCTUnwrap(commands().first { $0.keys == "↩" }).perform()
         XCTAssertEqual(opened.map(\.lock), [.approval(micro: "job-status")])
         XCTAssertFalse(controller.isOpen)
