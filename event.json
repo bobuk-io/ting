@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 55,
-  "time": "2026-12-20T02:02:35Z",
+  "seq": 56,
+  "time": "2026-12-20T02:02:40Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,110p docs/widgets/WIDGETS.md; gr…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 348,360p docs/widgets/WIDGETS.md; s…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 54,
+    "call": 55,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,110p docs/widgets/WIDGETS.md; grep -n -i \"approv\" docs/widgets/WIDGETS.md | hea…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 348,360p docs/widgets/WIDGETS.md; sed -n 338,350p docs/CONFIGURING.md"
   },
   "snapshot": null,
   "tree": "a5bd3e16c0d8e8a7bd7af3603cbda68199d1333e",
