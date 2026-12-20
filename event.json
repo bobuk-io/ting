@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 39,
-  "time": "2026-12-20T01:53:58Z",
+  "seq": 40,
+  "time": "2026-12-20T01:55:02Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 5,12p Sources/TingCore/MicroAppStep…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/kind: .shell/kind: .command/'…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 38,
+    "call": 39,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -n 5,12p Sources/TingCore/MicroAppStep.swift; grep -n \"init(name\\|public init\" Source…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && sed -i '' 's/kind: .shell/kind: .command/' Tests/TingServiceTests/ZZFooterShots.swift && …"
   },
   "snapshot": null,
-  "tree": "f1745b3e2060477db01432e02bc0bd3c65870598",
-  "changed": false
+  "tree": "bc38f6c000aa2f7c5370007ab4acfe4aa4c1faf0",
+  "changed": true
 }
