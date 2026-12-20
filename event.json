@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 75,
-  "time": "2026-12-20T02:08:46Z",
+  "seq": 76,
+  "time": "2026-12-20T02:08:56Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && rm Tests/TingServiceTests/ZZProbe.swift; s…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"class MicroAppLinkNoticeStore\\|s…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 74,
+    "call": 75,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && rm Tests/TingServiceTests/ZZProbe.swift; sed -n 160,230p Sources/Ting/Micro/MicroAppFlowC…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"class MicroAppLinkNoticeStore\\|struct MicroAppLinkNoticeStore\" -A8 Sources | gr…"
   },
   "snapshot": null,
   "tree": "52e28576289599d7d36f0147e4c69471312dd0be",
-  "changed": true
+  "changed": false
 }
