@@ -9,6 +9,8 @@ struct LeaderMenuView: View {
     let session: LeaderSession
     let onSelect: (String) -> Void
     var onSelectSchedule: (String) -> Void = { _ in }
+    /// A click on a footer command: `LeaderController.perform(_:)`, as its key.
+    let onCommand: (LeaderCommand) -> Void
     let onDismiss: () -> Void
     var onOpenSettings: (() -> Void)? = nil
 
@@ -19,6 +21,7 @@ struct LeaderMenuView: View {
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onDismiss)
             SoundList(session: session, onSelect: onSelect, onSelectSchedule: onSelectSchedule,
+                      footer: Self.footerCommands(session: session, onCommand: onCommand),
                       onOpenSettings: onOpenSettings)
                 // With macOS keyboard navigation on, AppKit focuses a row or the gear when the panel
                 // becomes key and draws its ring beside Ting's own selection, which ↑↓ move (#46).
@@ -29,10 +32,41 @@ struct LeaderMenuView: View {
     }
 }
 
+extension LeaderMenuView {
+    /// The footer: what ↩ and the event shortcuts do for the selected row (#42 review), the section
+    /// jumps while the calendar shows, and ← in a group. No ↑↓ hint: arrows in a list are expected (#98).
+    static func footerCommands(session: LeaderSession, onCommand: @escaping (LeaderCommand) -> Void) -> [PanelFooterCommand] {
+        var commands: [PanelFooterCommand] = []
+        if let row = session.selectedScheduleRow {
+            if session.scheduleGlance?.join(for: row.event.id) != nil {
+                commands.append(.init(session.joinScheduleShortcut.display, "join", spoken: "join the meeting") { onCommand(.joinMeeting) })
+            }
+            commands.append(.init(session.openScheduleShortcut.display, "open", spoken: "open the event") { onCommand(.openEvent) })
+        } else {
+            commands.append(.init("↩", "open") { onCommand(.open) })
+        }
+        if !session.scheduleRows.isEmpty {
+            let calendarAtTop = session.schedulePosition == .top
+            if calendarAtTop || !session.items.isEmpty {
+                let target = calendarAtTop ? "calendar" : "bindings"
+                commands.append(.init("⌘↑", target, spoken: "jump to \(target)") { onCommand(.jump(.top)) })
+            }
+            if !calendarAtTop || !session.items.isEmpty {
+                let target = calendarAtTop ? "bindings" : "calendar"
+                commands.append(.init("⌘↓", target, spoken: "jump to \(target)") { onCommand(.jump(.bottom)) })
+            }
+        }
+        if !session.path.isEmpty { commands.append(.init("←", "back") { onCommand(.back) }) }
+        commands.append(.init("esc", "close") { onCommand(.escape) })
+        return commands
+    }
+}
+
 private struct SoundList: View {
     let session: LeaderSession
     let onSelect: (String) -> Void
     let onSelectSchedule: (String) -> Void
+    let footer: [PanelFooterCommand]
     let onOpenSettings: (() -> Void)?
     @Environment(\.panelTextScale) private var scale
 
@@ -73,11 +107,7 @@ private struct SoundList: View {
                 if session.schedulePosition == .bottom { scheduleRows }
             }
             .padding(.horizontal, -8)
-            Rectangle().fill(Color.tingAmber.opacity(0.3)).frame(height: 1).padding(.top, 10)
-            ShortcutFooter(shortcutHints, palette: TingPickerStyle.palette,
-                           settingsHelp: "Settings · ⌘,",
-                           onSettings: onOpenSettings)
-                .padding(.top, 10)
+            PanelFooter(commands: footer, settings: onOpenSettings.map { PanelFooterSettings(action: $0) })
         }
         .foregroundStyle(Color.tingInk)
         .padding(.horizontal, 20)
@@ -87,32 +117,6 @@ private struct SoundList: View {
         .pickerPanel(palette: TingPickerStyle.palette)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Ting menu")
-    }
-
-    private var shortcutHints: [ShortcutHint] {
-        // No ↑↓ hint: arrows in a list are expected (#98).
-        var hints: [ShortcutHint] = []
-        // What ↩ and the event shortcuts do for the selected row (#42 review).
-        if let row = session.selectedScheduleRow {
-            if session.scheduleGlance?.join(for: row.event.id) != nil {
-                hints.append(.init(session.joinScheduleShortcut.display, "join"))
-            }
-            hints.append(.init(session.openScheduleShortcut.display, "open"))
-        } else {
-            hints.append(.init("↩", "open"))
-        }
-        if !session.scheduleRows.isEmpty {
-            let calendarAtTop = session.schedulePosition == .top
-            if calendarAtTop || !session.items.isEmpty {
-                hints.append(.init("⌘↑", calendarAtTop ? "calendar" : "bindings"))
-            }
-            if !calendarAtTop || !session.items.isEmpty {
-                hints.append(.init("⌘↓", calendarAtTop ? "bindings" : "calendar"))
-            }
-        }
-        if !session.path.isEmpty { hints.append(.init("←", "back")) }
-        hints.append(.init("esc", "close"))
-        return hints
     }
 
     private var scheduleRows: some View {
