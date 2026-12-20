@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 33,
-  "time": "2026-12-20T01:56:41Z",
+  "seq": 34,
+  "time": "2026-12-20T01:56:44Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build 2>&1 | grep -E \"error|warning:…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 32,
+    "call": 33,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && swift build 2>&1 | grep -E \"error|warning: |Build complete\" | head -30"
   },
   "snapshot": null,
   "tree": "7103f6e1cbcd6525de08be3f2391054cb6fa7182",
-  "changed": true
+  "changed": false
 }
