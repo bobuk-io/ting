@@ -1,21 +1,21 @@
 {
   "format": 1,
-  "seq": 25,
-  "time": "2026-12-20T01:51:23Z",
+  "seq": 26,
+  "time": "2026-12-20T01:52:26Z",
   "session": "tingfooter-01-run-643",
   "agent": "cm",
   "branch": "cm/tingfooter-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"enum ChatTextScale\" -A25 Vendor/…",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"MicroAppFlowView(\\|LaunchaView(\\…",
   "data": {
     "request": "tingfooter",
     "ticket": "tingfooter#01",
     "run": 643,
     "role": "work",
     "turn": 1,
-    "call": 24,
+    "call": 25,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"enum ChatTextScale\" -A25 Vendor/BobukKit/Sources | head -40; grep -n \"defaultCa…"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/0\" && grep -rn \"MicroAppFlowView(\\|LaunchaView(\\|ClipbawdView(\\|EmojjaView(\\|ScheduleView(\\|Lea…"
   },
   "snapshot": null,
   "tree": "0b4695ae6c9b6284726eed11b72a7c09da247be5",
