@@ -1,23 +1,23 @@
 {
   "format": 1,
-  "seq": 54,
-  "time": "2026-12-20T02:02:33Z",
+  "seq": 55,
+  "time": "2026-12-20T02:02:35Z",
   "session": "widgaapprove-01-run-644",
   "agent": "cm",
   "branch": "cm/widgaapprove-01",
   "type": "tool",
-  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'",
+  "summary": "shell cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,110p docs/widgets/WIDGETS.md; gr…",
   "data": {
     "request": "widgaapprove",
     "ticket": "widgaapprove#01",
     "run": 644,
     "role": "work",
     "turn": 1,
-    "call": 53,
+    "call": 54,
     "tool": "shell",
-    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && python3 - <<'EOF'"
+    "args": "cd \"/Users/bobuk/Library/Application Support/CM/machine/slots/r9/1\" && sed -n 60,110p docs/widgets/WIDGETS.md; grep -n -i \"approv\" docs/widgets/WIDGETS.md | hea…"
   },
   "snapshot": null,
   "tree": "a5bd3e16c0d8e8a7bd7af3603cbda68199d1333e",
-  "changed": true
+  "changed": false
 }
