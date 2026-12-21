@@ -16,3 +16,12 @@ head = "7abf94deee815d6cdaa8264785432c1380537e0a"
 base = "4ae149369397dda8a77c816b5649d6ae0ec1b53d"
 time = "2026-12-19T20:43:18Z"
 desc = "0c6980b0c5a5e77e"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 116
+url = "https://github.com/bobuk-io/ting/pull/116"
+author = "lost-illusion"
+head_repo = "lost-illusion/ting"
+head_branch = "feat/chatta-local-configure"
