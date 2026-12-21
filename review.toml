@@ -1,0 +1,11 @@
+[[comment]]
+time = "2026-12-16T21:41:15Z"
+author = "github:@bobuk"
+verdict = "request_changes"
+head = "c6e97c927104a1a8279b140b14ab43b371832a9b"
+text = """
+Thanks, this is a solid feature and the hotkey precedence is wired in carefully. Two things before merge:
+
+1. `LaunchaShortcutTarget.quicklink(String)` identifies a quicklink by its `link` text. Two quicklinks with the same link but different `openWith` (say, one URL in two browsers) can't be told apart. launcha shows the first one's hotkey on both rows, and ⌘⇧K on the second row changes the first one's hotkey. Editing the link in the table also changes the identity. Please key the target by something that is unique per entry (the index in `Config.quicklinks`, or a stable id stored with the quicklink), and add a test with two quicklinks that share a link.
+
+2. In `AppModel.swift` the doc comment `/// The one hotkey of a micro-app, set in Settings; nil removes it.` now sits above `addQuicklink`, so `addQuicklink` has two doc comments and `setMicroHotkey` has none. Please move it back above `setMicroHotkey`."""

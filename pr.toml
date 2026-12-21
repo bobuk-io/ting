@@ -1,0 +1,177 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 110
+url = "https://github.com/bobuk-io/ting/pull/110"
+author = "pavel-alay"
+title = "feat(quicklinks): named links with alias, open-with app and hotkey"
+state = "merged"
+base = "main"
+head_branch = "feat/quicklinks"
+head_sha = "c5c3c070a03be73b7dafa308d57eb7b3e525c863"
+head_repo = "pavel-alay/ting"
+review_decision = "CHANGES_REQUESTED"
+created = "2026-12-16T21:23:33Z"
+synced = "2026-12-21T17:08:20Z"
+body = """
+Bindings open an app or URL from the leader menu, but a link you want by name in launcha, or behind a global hotkey, has no place. Quicklinks add one: a list of named links, deep links and file or folder paths.
+
+- A **Quicklinks** page in Settings, right after Bindings, with the same table look: Name, Alias, Link, Open with, Hotkey. The table fits the pane without a horizontal scroll. + opens an Add sheet (Link with Choose… for files and folders, Name, Alias, Open with, Hotkey); − deletes the selected rows. A row shows a warning for a link that is not a URL or path, a missing file, or an app that is not found.
+- Links: `https://…`, `example.com` (gets `https://`), any scheme such as `slack://open`, `obsidian://…` or `x-apple.systempreferences:…`, and paths starting with `/` or `~/`. An empty name falls back to the file name or the host.
+- **Open with**: the default app, any app that can open the link, or one picked with Choose…. Stored as a bundle ID or a path.
+- **launcha** finds a quicklink by name or alias. The row shows the file icon, else the icon of the app that opens it. The detail line is "Quicklink · alias · link".
+- **Hotkey**: optional, global. Quicklink hotkeys lose to Ting's own keys, micro-app and window hotkeys, and win over app hotkeys. Every shortcut editor refuses a key a quicklink holds, and the Quicklinks recorder refuses keys held by the others. launcha shows a quicklink's hotkey like other shortcuts, and ⌘⇧K on a quicklink row sets or changes it.
+- Config: `quicklinks` in config.json; only `link` is required, empty fields are not written. Documented in `docs/CONFIGURING.md`.
+
+```json
+"quicklinks": [
+  { "name": "Ting repo", "link": "https://github.com/bobuk-io/ting", "alias": "tr", "hotkey": "cmd+f5" },
+  { "link": "~/Downloads", "openWith": "com.apple.finder" }
+]
+```
+
+Decisions:
+
+- **No approval on first use.** A quicklink opens straight away and behaves the same way as a Bindings URL. I considered the micro-app approval card and left it out: micro-apps ask because they run commands, and a quicklink only hands a URL to an app.
+- **↗ in launcha.** Quicklink rows keep the ↗ arrow, like files and URLs: the link goes to another app. → stays for apps, micro-apps, lowkey sites, settings panes and shortcuts.
+
+Tests: `QuicklinkTests` (old config and round trip, links to URLs, suggested names and launcha candidate, hotkey precedence, editors refusing taken keys, launcha shortcut display and ⌘⇧K); `LaunchaModelTests.testQuicklinksMatchNameAndAliasAndOpen`; `HotkeyService.Slot.quicklink` raw value round trip.
+
+| | Light | Dark |
+|---|---|---|
+| Settings › Quicklinks | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/settings-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/settings-dark.png) |
+| Add sheet | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/add-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/add-dark.png) |
+| launcha | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-t-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-t-dark.png) |
+| launcha, alias | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-tr-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-tr-dark.png) |
+"""
+
+[[comment]]
+id = 7793161492
+author = "bobuk"
+author_type = "User"
+time = "2026-12-17T02:44:29Z"
+updated = "2026-12-17T02:44:29Z"
+body = "Merged in 56825e1, thanks @pavel-alay."
+url = "https://github.com/bobuk-io/ting/pull/110#issuecomment-7793161492"
+
+[[review]]
+id = 6380918281
+author = "bobuk"
+author_type = "User"
+time = "2026-12-16T21:41:15Z"
+state = "changes_requested"
+body = """
+Thanks, this is a solid feature and the hotkey precedence is wired in carefully. Two things before merge:
+
+1. `LaunchaShortcutTarget.quicklink(String)` identifies a quicklink by its `link` text. Two quicklinks with the same link but different `openWith` (say, one URL in two browsers) can't be told apart. launcha shows the first one's hotkey on both rows, and ⌘⇧K on the second row changes the first one's hotkey. Editing the link in the table also changes the identity. Please key the target by something that is unique per entry (the index in `Config.quicklinks`, or a stable id stored with the quicklink), and add a test with two quicklinks that share a link.
+
+2. In `AppModel.swift` the doc comment `/// The one hotkey of a micro-app, set in Settings; nil removes it.` now sits above `addQuicklink`, so `addQuicklink` has two doc comments and `setMicroHotkey` has none. Please move it back above `setMicroHotkey`."""
+commit = "c6e97c927104a1a8279b140b14ab43b371832a9b"
+url = "https://github.com/bobuk-io/ting/pull/110#pullrequestreview-6380918281"
+
+[[event]]
+id = "39638073710"
+kind = "ready_for_review"
+actor = "pavel-alay"
+time = "2026-12-16T21:25:28Z"
+detail = ""
+
+[[event]]
+id = "39641404862"
+kind = "head_ref_force_pushed"
+actor = "pavel-alay"
+time = "2026-12-16T21:59:22Z"
+detail = "c5c3c070a03be73b7dafa308d57eb7b3e525c863"
+
+[[event]]
+id = "39648192682"
+kind = "merged"
+actor = "bobuk"
+time = "2026-12-16T23:14:35Z"
+detail = "c5c3c070a03be73b7dafa308d57eb7b3e525c863"
+
+[[event]]
+id = "39648192867"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-16T23:14:35Z"
+detail = ""
+
+[[event]]
+id = "39685299675"
+kind = "head_ref_deleted"
+actor = "pavel-alay"
+time = "2026-12-17T07:29:31Z"
+detail = ""
+
+[[commit]]
+sha = "c5c3c070a03be73b7dafa308d57eb7b3e525c863"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "feat(quicklinks): named links with alias, open-with app and hotkey"
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/settings-light.png"
+from = "body"
+fetched = true
+path = "pr-file-4440e577198092f13b616f1d370755e1fd3855deba644bbcd8408367f1062eef.png"
+sha256 = "4440e577198092f13b616f1d370755e1fd3855deba644bbcd8408367f1062eef"
+size = 265437
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/settings-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-857aebdac61481c842f43b633135cd83806af34d29b47bad05a4c80139b9fb48.png"
+sha256 = "857aebdac61481c842f43b633135cd83806af34d29b47bad05a4c80139b9fb48"
+size = 266093
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/add-light.png"
+from = "body"
+fetched = true
+path = "pr-file-d32fc1676dbbfa7716395b4d84346f611b87985fe6a4964f55361f97921973f3.png"
+sha256 = "d32fc1676dbbfa7716395b4d84346f611b87985fe6a4964f55361f97921973f3"
+size = 68572
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/add-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-ce99044ef8e3df285c37db74bf64f4d487418ed3a0e14083a5ffb388048ca24a.png"
+sha256 = "ce99044ef8e3df285c37db74bf64f4d487418ed3a0e14083a5ffb388048ca24a"
+size = 67205
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-t-light.png"
+from = "body"
+fetched = true
+path = "pr-file-a05df07569e543e0e709d2ae52807d6aab3e31e5a9948aecc39705490dddc70b.png"
+sha256 = "a05df07569e543e0e709d2ae52807d6aab3e31e5a9948aecc39705490dddc70b"
+size = 116164
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-t-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-4b4e1d9d5db885340f3db6b799431509d468f59de59aaab5a66b24d390d8ee85.png"
+sha256 = "4b4e1d9d5db885340f3db6b799431509d468f59de59aaab5a66b24d390d8ee85"
+size = 114073
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-tr-light.png"
+from = "body"
+fetched = true
+path = "pr-file-c0c02d48f2149819c8e0d49c4dbb35708af4e685725c34a5956425ca79579df5.png"
+sha256 = "c0c02d48f2149819c8e0d49c4dbb35708af4e685725c34a5956425ca79579df5"
+size = 59983
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/quicklinks/launcha-tr-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-057c3f47793c8ced3a43a88d6397d613870f35749181ea09b0442b13770792d4.png"
+sha256 = "057c3f47793c8ced3a43a88d6397d613870f35749181ea09b0442b13770792d4"
+size = 58768
