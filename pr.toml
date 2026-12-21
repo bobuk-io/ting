@@ -1,0 +1,44 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 120
+url = "https://github.com/bobuk-io/ting/pull/120"
+author = "Disconnecter"
+title = "Let settings forms fill the detail pane"
+state = "closed"
+base = "main"
+head_branch = "fix/settings-detail-width"
+head_sha = "f95c2cc5d70d8a9c069d4230f39fcc89c60fe1b4"
+head_repo = "Disconnecter/ting"
+created = "2026-12-19T11:35:54Z"
+synced = "2026-12-21T17:09:31Z"
+body = """
+Fixes #114.
+
+Remove the settings form width cap so forms expand with the window while the sidebar stays fixed.
+
+Verified with the settings page rendering test and a resize regression test at the minimum width and 1740 points. The regression test fails before the fix and passes after it."""
+
+[[comment]]
+id = 7876759488
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T23:34:57Z"
+updated = "2026-12-19T23:34:57Z"
+body = "Merged in v0.8.0, thanks @Disconnecter."
+url = "https://github.com/bobuk-io/ting/pull/120#issuecomment-7876759488"
+
+[[event]]
+id = "39984107935"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-19T23:34:58Z"
+detail = ""
+
+[[commit]]
+sha = "f95c2cc5d70d8a9c069d4230f39fcc89c60fe1b4"
+name = "Serhiy Zabolotnyy"
+email = "zabolotnyy.s@gmail.com"
+login = "Disconnecter"
+user_id = 1481512
+title = "Let settings forms fill the detail pane"
