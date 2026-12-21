@@ -6,3 +6,12 @@ base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
 status = "open"
 head = "9bd6cf01da8ae07f1e8346c8fbe75f6f9799cc9c"
 external_id = "bobuk-io/ting#129"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 129
+url = "https://github.com/bobuk-io/ting/pull/129"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/lingva"
