@@ -1,0 +1,247 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 117
+url = "https://github.com/bobuk-io/ting/pull/117"
+author = "Dimentium"
+title = "Add Widga desktop widgets backed by built-in sources and approved micro-apps"
+state = "closed"
+base = "main"
+head_branch = "pr/widga"
+head_sha = "47f684df3dcb5ddebb0564581913d7e0b11f14a5"
+head_repo = "Dimentium/ting"
+created = "2026-12-19T08:59:34Z"
+synced = "2026-12-21T17:09:40Z"
+body = """
+Widga lets people keep a few pieces of information visible on the primary display. A clock works with two small YAML files. The example status bar adds weather and shares one Swift stream between CPU and RAM, with color thresholds in YAML. Chatta can edit the same files using the guide and offline checker bundled with Ting.
+
+**Widga defaults to off.** Existing configurations need no migration. With Widga off, Ting starts no resident. The settings and bindings pages can still read the widget catalog. All users get Type, Review and Revoke in Micro-apps and an experimental Swift step.
+
+## Try it
+
+In **Settings → Widga**, choose **Configure with Chatta** and describe the widget you want. Here’s a sample request.
+
+> Add a small clock in the top-right corner of my desktop. Use white text on a dark background with rounded corners. Keep my existing widgets in place.
+
+Turn on **Use Widga** to see it.
+
+You can also try the bundled example by hand.
+
+1. In a test profile, copy the two files from `docs/widgets/examples/minimal/` into the empty widgets folder shown in Settings → Widga.
+2. Enable **Use Widga**. The clock needs no micro-app, developer tools or additional permission.
+3. Choose **Drag Widgets**, move the clock, then choose **Done Dragging**. Check that Reload preserves its position.
+4. Add a **Toggle Widget** binding for `status` in Selecta. Toggle it twice to hide and restore the clock without editing the layout.
+
+For an offline check, run `swift run ting-widgets check --folder docs/widgets/examples/bar/widgets --micro-dir docs/widgets/examples/bar/micro`. This validates the example without running its programs.
+
+
+<img width="709" height="222" alt="image" src="https://github.com/user-attachments/assets/2365d437-2600-4055-8f80-28d497312562" />
+
+
+## Runtime and trust
+
+- A block describes a data source and its appearance. A widget places one or more blocks and can attach to another widget or block. Dragging any member moves the whole tree. On a display with a notch, Widga tries to move a widget sideways. If neither side fits, it hides that subtree. Automatic adjustments leave saved offsets intact.
+- Ting watches the catalog and supervises a separate native helper. The helper owns windows, scheduling and stream processes, keeping rendering and source failures out of the launcher. Ting handles Dock badge reads with its existing Accessibility permission.
+- **Enabling Widga can start previously approved code immediately.** Approval covers the micro-app and its referenced libraries. Changing cadence or switching to stream mode keeps the existing grant. External executables called by a program are outside its content hash.
+- Hiding through Selecta keeps subscriptions running. Disabling the last subscriber or revoking the program stops it. Interactive micro-apps can use the `widga` step to read or change session visibility. Background sources and the headless runner reject this step.
+- Swift lets an agent write an event-driven macOS source in a single micro-app file. First compilation needs Xcode or Command Line Tools. Ting checks cached executables before reuse. A failed build pauses automatic retries until reload or a source change.
+
+## Review order
+
+The two changes with the widest impact on existing Ting users are the shared approval store and Swift execution.
+
+| Commits | What to review |
+| --- | --- |
+| 1–2 | Bounded micro-app discovery, approval writes, Swift compiler and cache |
+| 3–4 | Shared YAML model in `TingWidga`, offline checker, windows and subscriptions in `TingWidgets` |
+| 5–6 | Catalog watching, process supervision, Dock access, Settings, Selecta and Chatta |
+| 7–8 | Interactive visibility control, helper packaging and guide checks |
+| 9–10 | Symlinked blocks and targets, compiler timeouts and shared stream retries |
+| 11 | Crash recovery for source programs and Swift compilers using the existing BobukKit 0.21.0 |
+| 12–13 | First-run folder creation and opt-in Launcha toggles |
+
+Ting’s main branch already includes [BobukKit #5](https://github.com/bobuk-io/BobukKit/pull/5). This PR leaves `Vendor/BobukKit` unchanged.
+
+## Verification and limits
+
+- With Swift 6.4.2 on macOS, 1,139 tests passed in the serial run and three network or paid API tests were skipped. One Chatta test assumed a default profile while running with `TING_CONFIG`. After removing the duplicate path assertion, the focused test passed, bringing the total to 1,140. Dedicated prompt tests cover both folder conventions.
+- With BobukKit 0.21.0, the crash recovery tests confirmed that both finite jobs and streams stopped before their replacements started.
+- A cold Swift build with a one-second timeout paused the pipeline. Its first step ran once. A timeout after launch keeps the usual retry policy.
+- The packaged offline checker accepted all four blocks in the example bar. Tests cover both in-place edits and atomic replacement of the link target.
+- A manual check on a Mac with a display notch confirmed the layout and horizontal avoidance before the rebase.
+- Crash cleanup requires Ting to survive and the jobs to stay in the resident's session. A signed release build of this revision remains unverified.
+"""
+
+[[comment]]
+id = 7869759478
+author = "pavel-alay"
+author_type = "User"
+time = "2026-12-19T15:34:42Z"
+updated = "2026-12-19T15:34:42Z"
+body = """
+Turning on **Use Widga** for the first time shows an error in Settings, because the widgets folder doesn't exist yet:
+
+> Cannot open widget folder ~/.config/ting/widgets: The file "widgets" couldn't be opened because there is no such file.
+
+Could you please create the folder automatically when Widga is enabled? `WidgaStore.openFolder()` already does this, but only after a click on **Open Folder**.
+"""
+url = "https://github.com/bobuk-io/ting/pull/117#issuecomment-7869759478"
+
+[[comment]]
+id = 7870241616
+author = "pavel-alay"
+author_type = "User"
+time = "2026-12-19T16:06:49Z"
+updated = "2026-12-19T16:06:49Z"
+body = """
+Two more suggestions after trying it with a weather widget:
+
+1. Could you please add widgets to launcha? Now a widget can only be shown or hidden with a binding or a separate micro-app with a `widga` step. With widgets in launcha, I could find one by name and open it. It would also simplify the first launch: if the widget's micro-app isn't approved yet, opening it could show the approval dialog, as for other micro-apps. Now I only see a lock and have to find **Review…** in **Settings → Micro-apps**.
+
+2. It would be nice to also show widgets inside Ting, the way [Raycast does](https://manual.raycast.com/widgets): a section in leader and/or launcha, visible every time it opens. Ting already has something similar: My Schedule shows an upcoming meeting right in the leader menu.
+
+   From my point of view, this integration is what would make widgets worth having in Ting. As of now Widga feels like it doesn't belong to Ting, and yet it's limited by micro-apps and their security mechanism.
+"""
+url = "https://github.com/bobuk-io/ting/pull/117#issuecomment-7870241616"
+
+[[comment]]
+id = 7872443787
+author = "Dimentium"
+author_type = "User"
+time = "2026-12-19T18:27:07Z"
+updated = "2026-12-19T18:27:07Z"
+body = """
+@pavel-alay Thanks for trying Widga and reporting the first-run issue! Enabling **Use Widga** now creates the widgets folder and refreshes the catalog, even if Settings was already open (b85d62a).
+
+I added opt-in Launcha toggles in 033d473. To try it with your weather widget, add `launcha: true` alongside its `id` in `layout.yaml`. Search Launcha for the widget ID, `widga`, or `widget`, then press Return. It uses the same visibility toggle as Selecta, so there's no need for a wrapper micro-app. It's opt-in to keep large layouts from filling up search results.
+
+Approval still lives in **Settings → Micro-apps → Review…**. A widget and its children can use several unapproved sources, so I'd like to work out how to present those together before adding approval to Launcha.
+
+I like the idea of showing live data inside Selecta or Launcha, especially for a quick glance at the weather. I'd keep that as a separate follow-up so we can design how the panels share the resident's data without starting the same sources twice.
+"""
+url = "https://github.com/bobuk-io/ting/pull/117#issuecomment-7872443787"
+
+[[comment]]
+id = 7875692486
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T22:16:55Z"
+updated = "2026-12-19T22:17:00Z"
+body = """
+Thanks @Dimentium, and @pavel-alay for trying it. The two follow-ups from this discussion now have their own issues, so they don't block this PR:
+
+- #123: approve a widget's micro-app sources from Launcha
+- #124: show live widget data inside Selecta and Launcha
+
+This PR is being finished in Ting with your commits kept: the shared approval warning now shows the Widga sentence only when Widga is on or a widget block names the micro-app, you are credited for #117 in CONTRIBUTORS.md and About Ting, and the vendored BobukKit is the landed kit with PR #5.
+"""
+url = "https://github.com/bobuk-io/ting/pull/117#issuecomment-7875692486"
+
+[[comment]]
+id = 7876758768
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T23:34:54Z"
+updated = "2026-12-19T23:34:54Z"
+body = "Merged in v0.8.0, thanks @Dimentium."
+url = "https://github.com/bobuk-io/ting/pull/117#issuecomment-7876758768"
+
+[[event]]
+id = "39979562760"
+kind = "head_ref_force_pushed"
+actor = "Dimentium"
+time = "2026-12-19T22:04:55Z"
+detail = "47f684df3dcb5ddebb0564581913d7e0b11f14a5"
+
+[[event]]
+id = "39984105430"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-19T23:34:55Z"
+detail = ""
+
+[[commit]]
+sha = "a052c5780cf7a86f6df251dc0a9c10aed6e68ad2"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Share micro-app file discovery and serialize approval changes"
+
+[[commit]]
+sha = "6bc36d62f300b230110c369c67f34309ad70200c"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Support cached Swift steps in approved micro-apps"
+
+[[commit]]
+sha = "6539c45a80152c77b2dfb47c2e559a93ab85959b"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Define Widga blocks, styles and linked widget layouts"
+
+[[commit]]
+sha = "6086ca244afa3c046b0c9c1f955a16c43d4f04b6"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Render widgets in a supervised helper and add an offline checker"
+
+[[commit]]
+sha = "901b3dcf0c148f38b049b000c815e615e2b0ee9d"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Watch the Widga catalog and supervise the resident from Ting"
+
+[[commit]]
+sha = "8c7b68c783975f7b20af6c6cf6d667953fa1f7e8"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Connect Widga to Settings, Selecta and Chatta"
+
+[[commit]]
+sha = "bb5244abab5c8fb04379beab33e1754bf19be989"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Let interactive micro-apps control Selecta widget visibility"
+
+[[commit]]
+sha = "2ae328d9cd634a8c0510adc672acdfcb8f0deca1"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Bundle the Widga helper and verify the shipped agent guides"
+
+[[commit]]
+sha = "75c37f12f2aa61b04ee83c5dd42ee59c3cef4acd"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Load symlinked Widga blocks and watch their targets across atomic saves"
+
+[[commit]]
+sha = "ef186b49ad770424770fb0865758c9d815cce8eb"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Pause scheduled pipelines on Swift build timeouts"
+
+[[commit]]
+sha = "a833e3c00cd81aa2bfed25d06bcf11b13853f5ec"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Keep Widga programs and compilers in the supervised session"
+
+[[commit]]
+sha = "6e3b00acfe3dfb5f93a3c27bf016338e69407cc2"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Create the widget folder when Widga is enabled"
+
+[[commit]]
+sha = "47f684df3dcb5ddebb0564581913d7e0b11f14a5"
+name = "Dimentium"
+email = "dk@lemd.cc"
+title = "Offer opt-in Widga visibility toggles in Launcha"
+
+[[file]]
+url = "https://github.com/user-attachments/assets/2365d437-2600-4055-8f80-28d497312562"
+from = "body"
+fetched = true
+path = "pr-file-5697e01929c190050257e73802101ad4071305b71ef835820f76665c7b534978.png"
+sha256 = "5697e01929c190050257e73802101ad4071305b71ef835820f76665c7b534978"
+size = 43384
