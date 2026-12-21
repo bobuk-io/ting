@@ -3,9 +3,11 @@ name = "cm/micro130-01"
 author = "CM"
 created = "2026-12-21T23:10:19Z"
 base = "5d32a195982b045c9daeb8236a81b199cbaeba98"
-status = "open"
-head = "5d32a195982b045c9daeb8236a81b199cbaeba98"
+status = "merged"
+head = "0e1b88b8a62e53e8043ca33fa0ea2914719e209b"
 ready_head = "0e1b88b8a62e53e8043ca33fa0ea2914719e209b"
+merged_as = "8db06052326efa8562f36b3a68c1182f2b914b80"
+merged_by = "CM <cm@localhost>"
 external_id = "micro130#01"
 
 [[revisions]]
