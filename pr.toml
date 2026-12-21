@@ -1,0 +1,58 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 115
+url = "https://github.com/bobuk-io/ting/pull/115"
+author = "lost-illusion"
+title = "Add OpenAI-compatible API chat to Chatta"
+state = "closed"
+base = "main"
+head_branch = "feat/chatta-openai-compatible"
+head_sha = "30736025d42a8b570345aa9fd14e8d6d48b76d9f"
+head_repo = "lost-illusion/ting"
+created = "2026-12-18T19:01:21Z"
+synced = "2026-12-21T17:08:38Z"
+body = """
+## Summary
+
+- Add an optional OpenAI-compatible provider to Chatta with a base URL, model ID, and endpoint-scoped API key in macOS Keychain.
+- Support local and private LAN HTTP endpoints and hosted HTTPS endpoints, with streaming Chat Completions and cancellation.
+- Keep ACP as the default. Configure Ting and micro-apps continue to use ACP in this PR.
+
+## Verification
+
+- Focused Chatta tests passed, including streaming and JSON responses, redirects, authorization headers, private LAN URL validation, and ACP routing.
+- Built and launched an ad-hoc signed debug copy using a temporary config for manual testing.
+"""
+
+[[comment]]
+id = 7876709269
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T23:31:14Z"
+updated = "2026-12-19T23:31:14Z"
+body = "Merged in 3c8fc6f, thanks @lost-illusion."
+url = "https://github.com/bobuk-io/ting/pull/115#issuecomment-7876709269"
+
+[[event]]
+id = "39983927856"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-19T23:31:15Z"
+detail = ""
+
+[[commit]]
+sha = "39ed64e46e1e60be2a80f1fcfe4bc996c676ce8f"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Add OpenAI-compatible API chat to Chatta"
+
+[[commit]]
+sha = "30736025d42a8b570345aa9fd14e8d6d48b76d9f"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Support private LAN endpoints in Chatta"
