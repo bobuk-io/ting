@@ -1,0 +1,264 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 122
+url = "https://github.com/bobuk-io/ting/pull/122"
+author = "pavel-alay"
+title = "feat(poppa): add Poppa, Ting deserves its confetti 🎉"
+state = "closed"
+base = "main"
+head_branch = "feat/poppa"
+head_sha = "1c060648d7e401f25e465497698c4aa2c2ff61da"
+head_repo = "pavel-alay/ting"
+created = "2026-12-19T18:40:14Z"
+synced = "2026-12-21T17:09:22Z"
+body = """
+Poppa fires two confetti cannons from the bottom corners of the screen. Type `confetti` in launcha to find it. It opens no panel and takes no focus: clicks and typing go to the app in front, and open Ting panels stay open.
+
+![Poppa with the default settings](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/burst.gif)
+
+**Why next to Emojja:** confetti does not have to be paper. Poppa can throw any emoji you pick, so it is another way to use emoji, and the two share one Settings page, now **Emojja & Poppa**. It comes with sets for the holidays, and you can edit them or add your own. This is the Christmas set:
+
+![Poppa throwing the Christmas emoji set](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/emoji.png)
+
+- **Fire it** from Ting's menu (**Fire Poppa**), launcha (`poppa` or `confetti`), a binding (`"open": "poppa"`) or an optional global hotkey, unset by default.
+- **Config**: `poppa` in config.json. Emoji sets and palettes are written only once they differ from the built-in ones. Documented in `docs/CONFIGURING.md`.
+
+The hotkey follows the same rules as Emojja's: reserved against app, micro-app, window, layout and quicklink hotkeys. In a hand-written file it yields to Ting's other launcher keys. Holding it fires once.
+
+## Settings
+
+Everything is in **Settings › Emojja & Poppa**. Each change saves and fires a preview, and **Preview** fires one at any time.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Hotkey | not set | Fires Poppa from any app |
+| Show on | All screens | All screens, or only the current one: the screen with the pointer, where Ting's panels open too |
+| Pieces per cannon | 300 | 50 to 1000; there are two cannons on each screen |
+| Spread | 46° | 10° to 120°: narrow shoots a jet, wide a fan |
+| Gravity | 650 pt/s² | 100 to 2000: less floats longer |
+| Size | 1× | 0.5× to 3× |
+| Shape | Mixed | A drawn shape or an emoji set |
+| Palette | Rainbow | Colors of the drawn shapes |
+| Skin tone | Default | For people and hands in an emoji set |
+
+**Reset** puts pieces, spread, gravity and size back to the defaults.
+
+**Pieces per cannon**
+
+![50 and 1000 pieces](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/pieces.gif)
+
+**Spread**
+
+![Spread 10 and 120 degrees](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/spread.gif)
+
+**Gravity**
+
+![Gravity 200 and 2000](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/gravity.gif)
+
+**Size**
+
+![Size 0.5 and 3](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/size.gif)
+
+**Shapes** (Mixed is paper and dots)
+
+![Mixed, paper, dots, streamers, stars and hearts](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/shapes.gif)
+
+**Palettes**: four built in. **Edit Palettes…** adds, renames and removes them; colors are `#RRGGBB`.
+
+![Rainbow, Black & white, Gold and Pastel](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/palettes.gif)
+
+**Emoji sets**: nine built in. **Edit Sets…** works the same way, with any emoji. **Restore Defaults** in either sheet brings the built-in ones back.
+
+![The nine built-in emoji sets](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/sets.gif)
+
+The shapes, palettes and emoji sets are shown with larger and fewer pieces than the default, so they are easier to see.
+
+## Name
+
+Could you please pick the name? Two options:
+
+- **Poppa** (used in this PR): from party popper. It follows the same "-er" to "-a" change as launcher → launcha and chatter → Chatta. The downside is that the name alone does not say confetti, so launcha and the Settings search also find it by `confetti`.
+- **Confetta**: says what it does right away and sits well next to Emojja. The downside is that it is a respelling rather than that sound change, and it is easy to take for a typo of confetti.
+
+The name is also the config key and the `open` value, so it is easier to change before a release.
+
+Tests: `PoppaTests` (defaults and bounds, sets and palettes, skin tones, config round trip, hotkey precedence); `PoppaServiceTests` (hotkey, menu item, pause, conflict with Emojja, launcha finds it by `confetti`).
+
+| | Light | Dark |
+|---|---|---|
+| Settings › Emojja & Poppa | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/settings-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/settings-dark.png) |
+| Built-in emoji sets | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/sets-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/sets-dark.png) |
+| Built-in palettes | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/palettes-light.png) | ![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/palettes-dark.png) |
+
+launcha finds it by `confetti`:
+
+![launcha with the query confetti](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/launcha.png)
+"""
+
+[[comment]]
+id = 7876707854
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T23:31:08Z"
+updated = "2026-12-19T23:31:08Z"
+body = "Merged in 3c8fc6f, thanks @pavel-alay."
+url = "https://github.com/bobuk-io/ting/pull/122#issuecomment-7876707854"
+
+[[event]]
+id = "39968767387"
+kind = "ready_for_review"
+actor = "pavel-alay"
+time = "2026-12-19T18:41:04Z"
+detail = ""
+
+[[event]]
+id = "39983922944"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-19T23:31:09Z"
+detail = ""
+
+[[commit]]
+sha = "3ff56f4599d78d79d94aa5421b670f04e0566128"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "feat(poppa): confetti beside Emojja"
+
+[[commit]]
+sha = "1c060648d7e401f25e465497698c4aa2c2ff61da"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "fix(poppa): draw emoji pictures at the piece's size and keep one size"
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/burst.gif"
+from = "body"
+fetched = true
+path = "pr-file-74ce2180fbdb8a18aa80a9643d4208d75fa601bd8841b0bc3c684af0861d60b5.gif"
+sha256 = "74ce2180fbdb8a18aa80a9643d4208d75fa601bd8841b0bc3c684af0861d60b5"
+size = 1061052
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/emoji.png"
+from = "body"
+fetched = true
+path = "pr-file-8fddddfdc7bb1eafb42c74fe2b4a67afc3562eb8ef7bfef5419a0d15e3cb5142.png"
+sha256 = "8fddddfdc7bb1eafb42c74fe2b4a67afc3562eb8ef7bfef5419a0d15e3cb5142"
+size = 410424
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/pieces.gif"
+from = "body"
+fetched = true
+path = "pr-file-0548531392d3726fcf80752cc5c52566bbd5a8fba5917f7985ab20ed09cc67eb.gif"
+sha256 = "0548531392d3726fcf80752cc5c52566bbd5a8fba5917f7985ab20ed09cc67eb"
+size = 1400185
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/spread.gif"
+from = "body"
+fetched = true
+path = "pr-file-2d9d9bbf82462f95f923576fd764ea1857e608832990a03034cdb425ab9a993e.gif"
+sha256 = "2d9d9bbf82462f95f923576fd764ea1857e608832990a03034cdb425ab9a993e"
+size = 821167
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/gravity.gif"
+from = "body"
+fetched = true
+path = "pr-file-aac7fb3d617faaa42f61f8af1e73e632338fd7238f42e05b1a4930501e4b290a.gif"
+sha256 = "aac7fb3d617faaa42f61f8af1e73e632338fd7238f42e05b1a4930501e4b290a"
+size = 1429960
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/size.gif"
+from = "body"
+fetched = true
+path = "pr-file-d7b9603f1591c18be08b53761caca0d03a84b1682e5a29c4fb6f3a166b0b29d6.gif"
+sha256 = "d7b9603f1591c18be08b53761caca0d03a84b1682e5a29c4fb6f3a166b0b29d6"
+size = 1461584
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/shapes.gif"
+from = "body"
+fetched = true
+path = "pr-file-4aceeed8e3a32e607bbe04a2ead299d01c633848effb933afaa0f69f8aa72cf3.gif"
+sha256 = "4aceeed8e3a32e607bbe04a2ead299d01c633848effb933afaa0f69f8aa72cf3"
+size = 872121
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/palettes.gif"
+from = "body"
+fetched = true
+path = "pr-file-e9b9fd0212cc17292c91409d97265137d823061d951297657ba3977162561ca4.gif"
+sha256 = "e9b9fd0212cc17292c91409d97265137d823061d951297657ba3977162561ca4"
+size = 729109
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/sets.gif"
+from = "body"
+fetched = true
+path = "pr-file-b1192d5c839e9e78d4a26fbd2ab3fc80a8eecaa986912ac65a8c3b3a27c4fc87.gif"
+sha256 = "b1192d5c839e9e78d4a26fbd2ab3fc80a8eecaa986912ac65a8c3b3a27c4fc87"
+size = 2445719
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/settings-light.png"
+from = "body"
+fetched = true
+path = "pr-file-fb81ceff66dbfa69dd50e6c9885d2383d58c61d55f59fc5a59e1aec33c6a619a.png"
+sha256 = "fb81ceff66dbfa69dd50e6c9885d2383d58c61d55f59fc5a59e1aec33c6a619a"
+size = 300097
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/settings-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-c5cd15e3e3e4221dab20f5b844efa605ad5274cca92cbc5813dead9e2afed81c.png"
+sha256 = "c5cd15e3e3e4221dab20f5b844efa605ad5274cca92cbc5813dead9e2afed81c"
+size = 298978
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/sets-light.png"
+from = "body"
+fetched = true
+path = "pr-file-c54b8e51c49daebba1b60ad681e3df34b614a295408c746d4441c1ed41c0c76f.png"
+sha256 = "c54b8e51c49daebba1b60ad681e3df34b614a295408c746d4441c1ed41c0c76f"
+size = 165872
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/sets-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-d22606619ead08640c49519ff79b2d4161594f1a176d18d42e1c01e2365556e0.png"
+sha256 = "d22606619ead08640c49519ff79b2d4161594f1a176d18d42e1c01e2365556e0"
+size = 166366
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/palettes-light.png"
+from = "body"
+fetched = true
+path = "pr-file-10342aa8fc8afef16fd5e85b3738cc84562842fad96042798392ffeb91930074.png"
+sha256 = "10342aa8fc8afef16fd5e85b3738cc84562842fad96042798392ffeb91930074"
+size = 77981
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/palettes-dark.png"
+from = "body"
+fetched = true
+path = "pr-file-7615f61b93f50205197efb23d2834acd9aa21661a857d0911acfd0d3011b711f.png"
+sha256 = "7615f61b93f50205197efb23d2834acd9aa21661a857d0911acfd0d3011b711f"
+size = 77738
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/poppa/launcha.png"
+from = "body"
+fetched = true
+path = "pr-file-e62fe607b5a662b6b8c09eb8c79e9a6e99fd1c8211a121b76e968e0c80fb82b1.png"
+sha256 = "e62fe607b5a662b6b8c09eb8c79e9a6e99fd1c8211a121b76e968e0c80fb82b1"
+size = 42734
