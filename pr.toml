@@ -1,0 +1,63 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 128
+url = "https://github.com/bobuk-io/ting/pull/128"
+author = "pavel-alay"
+title = "fix(panels): ⌘K opens the actions menu at the gear; launcha's window hugs its card"
+state = "open"
+base = "main"
+head_branch = "fix/launcha-fit-card"
+head_sha = "3c831925a7f828c8ef23720c8d88e3b995c1a069"
+head_repo = "pavel-alay/ting"
+created = "2026-12-21T20:12:35Z"
+synced = "2026-12-21T21:44:31Z"
+body = """
+The ⌘K actions menu (#99) opened away from the gear, most visibly in launcha.
+
+1. A click on the gear opens the menu under the pointer, with the gear lit. ⌘K opened it at a fixed offset from the window's lower right corner, with the gear unlit. In a panel whose window is taller than its card, that put the menu far from the gear.
+2. launcha's window was a fixed see-through frame up to 640pt tall, with the card at its top. A window screenshot captured the empty area below the card, and the ⌘K menu opened far below it.
+
+Changes:
+
+- `PanelFooterGear` puts a `PanelActionsGearView` behind the gear. `PanelActionMenu.anchor` opens the ⌘K menu at its center, as a click would. This covers the panels with `PanelFooter`: launcha, selecta, clipbawd, emojja and My Schedule.
+- `popUpActions` lights the gear while the menu tracks, so ⌘K looks like a click.
+- `LaunchaController` fits the window to the card's height (`onGeometryChange` on the card), keeping its top in place. The list's height limit still comes from the screen, as before.
+
+Chatta and the window switcher draw their gear in BobukUI's `ShortcutFooter`, which has no marker; they keep the old corner offset.
+
+Test: `PanelActionMenuTests.testKeyboardAnchorIsTheGear`.
+
+Related: #99 (the actions menu and its gear)
+"""
+
+[[event]]
+id = "40167634734"
+kind = "ready_for_review"
+actor = "pavel-alay"
+time = "2026-12-21T20:13:28Z"
+detail = ""
+
+[[commit]]
+sha = "fe850b127a328a15e9e8549913af769edfba076c"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "fix(launcha): window hugs the card"
+
+[[commit]]
+sha = "36ca093a85014b4e620511482be97cf9965bfc70"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "fix(panels): ⌘K opens the actions menu at the gear"
+
+[[commit]]
+sha = "3c831925a7f828c8ef23720c8d88e3b995c1a069"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "fix(panels): the gear shows pressed while the ⌘K menu is open"
