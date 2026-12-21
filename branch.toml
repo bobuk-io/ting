@@ -16,3 +16,12 @@ head = "f4f65360a3b6b3a25129d940737995b6739bc83f"
 base = "2382b56df5cc1332f35bd3d8991aba1fa3a35549"
 time = "2026-12-19T21:08:19Z"
 desc = "81677382fc375c6a"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 119
+url = "https://github.com/bobuk-io/ting/pull/119"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/micro-running-toast"
