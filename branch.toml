@@ -3,9 +3,11 @@ name = "cm/lingva129-01"
 author = "CM"
 created = "2026-12-21T22:41:58Z"
 base = "29e184bdcec975f49d2ecc31d952cbda81fdd257"
-status = "open"
-head = "29e184bdcec975f49d2ecc31d952cbda81fdd257"
+status = "merged"
+head = "e9cbe6f7e639f865c19979637852a018e9adc7b0"
 ready_head = "e9cbe6f7e639f865c19979637852a018e9adc7b0"
+merged_as = "5d32a195982b045c9daeb8236a81b199cbaeba98"
+merged_by = "CM <cm@localhost>"
 external_id = "lingva129#01"
 
 [[revisions]]
