@@ -1,0 +1,91 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 116
+url = "https://github.com/bobuk-io/ting/pull/116"
+author = "lost-illusion"
+title = "Add local model tools to Configure Ting"
+state = "closed"
+base = "main"
+head_branch = "feat/chatta-local-configure"
+head_sha = "f2c3fcab0b74a008352d29a4104f73cd9b606265"
+head_repo = "lost-illusion/ting"
+created = "2026-12-18T19:07:14Z"
+synced = "2026-12-21T17:08:45Z"
+body = """
+Depends on #115. The follow-up commit is 75c7c8c. This draft shows the API chat commits until #115 lands and the branch is updated.
+
+## Summary
+
+- Add an optional Local API model picker in Configure Ting. ACP remains the default.
+- Give models that support Chat Completions tool calling a bounded loop that lists and reads Ting files and stages one validated replacement per turn.
+- Show a diff before saving. Applying checks that the original file still matches the reviewed version.
+
+## Verification
+
+- Focused tests passed for ACP and local-provider routing, structured tool calls, config validation, staging and approval, rejection of path traversal and symlinks, and the tool call limit.
+- Tested the API with stubs. Live compatibility with the user's Qwen server is pending.
+"""
+
+[[comment]]
+id = 7876758049
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T23:34:51Z"
+updated = "2026-12-19T23:34:51Z"
+body = "Merged in v0.8.0, thanks @lost-illusion."
+url = "https://github.com/bobuk-io/ting/pull/116#issuecomment-7876758049"
+
+[[event]]
+id = "39891014623"
+kind = "ready_for_review"
+actor = "lost-illusion"
+time = "2026-12-18T19:48:52Z"
+detail = ""
+
+[[event]]
+id = "39984102938"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-19T23:34:52Z"
+detail = ""
+
+[[commit]]
+sha = "39ed64e46e1e60be2a80f1fcfe4bc996c676ce8f"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Add OpenAI-compatible API chat to Chatta"
+
+[[commit]]
+sha = "30736025d42a8b570345aa9fd14e8d6d48b76d9f"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Support private LAN endpoints in Chatta"
+
+[[commit]]
+sha = "75c7c8c4aae249ce8fe8d0dcb4c6c7c424831690"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Add local model tools to Configure Ting"
+
+[[commit]]
+sha = "67a8351074eafb64bbf3bc963f7cb9418b74938f"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Align API chat with the Chatta interface"
+
+[[commit]]
+sha = "f2c3fcab0b74a008352d29a4104f73cd9b606265"
+name = "illusion"
+email = "breakboy91@mail.ru"
+login = "lost-illusion"
+user_id = 660000
+title = "Fix scrolling for long Chatta API replies"
