@@ -16,3 +16,12 @@ head = "bc213438c694a68ab9de8923e7ec812a5cde1b1e"
 base = "650dbff203780f35736afd3fd10680f618f8576c"
 time = "2026-12-19T22:31:20Z"
 desc = "b7646d19fba5602c"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 117
+url = "https://github.com/bobuk-io/ting/pull/117"
+author = "Dimentium"
+head_repo = "Dimentium/ting"
+head_branch = "pr/widga"
