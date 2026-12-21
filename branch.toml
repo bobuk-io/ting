@@ -16,3 +16,12 @@ head = "5d378634499c14b98e5c4f939454693f22f820a3"
 base = "3fabd7456024de752c324476f40505082fa585a7"
 time = "2026-12-18T23:11:01Z"
 desc = "ed12c9fda58ee72f"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 115
+url = "https://github.com/bobuk-io/ting/pull/115"
+author = "lost-illusion"
+head_repo = "lost-illusion/ting"
+head_branch = "feat/chatta-openai-compatible"
