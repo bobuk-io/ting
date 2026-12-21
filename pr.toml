@@ -1,0 +1,40 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 127
+url = "https://github.com/bobuk-io/ting/pull/127"
+author = "pavel-alay"
+title = "feat(launcha): rank an exact name or alias match first"
+state = "open"
+base = "main"
+head_branch = "feat/launcha-exact-first"
+head_sha = "ec03337b039998b7c6b2bc18c16e0d3eb4bae838"
+head_repo = "pavel-alay/ting"
+created = "2026-12-21T19:51:26Z"
+synced = "2026-12-21T21:43:57Z"
+body = """
+Typing `dt` showed my quicklink "Desktop" (alias `dt`) second: launcha ranks usage above match quality, so a more used item that matched `dt` only loosely (initials) came first.
+
+A query that is a whole name or a whole alias (`searchNames`) now ranks first, before running-app order and usage. Everything else keeps the current order: usage first within each match group.
+
+- `LaunchaSearch.ranksBefore`: exact match before the tier check.
+- With "Rank by apps you use" and running apps higher/lower, typing the full name `safari` now puts Safari above a running "1Password for Safari"; `sfr` still follows the running order. Test updated.
+- README: one line on exact matches.
+
+Tests: `swift test --filter LaunchaSearchTests`.
+"""
+
+[[event]]
+id = "40165394157"
+kind = "ready_for_review"
+actor = "pavel-alay"
+time = "2026-12-21T19:52:05Z"
+detail = ""
+
+[[commit]]
+sha = "ec03337b039998b7c6b2bc18c16e0d3eb4bae838"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "feat(launcha): rank an exact name or alias match first"
