@@ -6,3 +6,12 @@ base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
 status = "open"
 head = "b6972dff5e89f13fb923eb88b4d7993bd1bd0ace"
 external_id = "bobuk-io/ting#130"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 130
+url = "https://github.com/bobuk-io/ting/pull/130"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "fix/micro-hotkey-missing-app"
