@@ -3,9 +3,11 @@ name = "cm/gear128-01"
 author = "CM"
 created = "2026-12-21T21:48:54Z"
 base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
-status = "open"
-head = "16637172acf149315fd3528f75b2d91f2aa7cacd"
+status = "merged"
+head = "d38dc2d8ec7f1c2ad42da2f2629a8d2b26806eef"
 ready_head = "d38dc2d8ec7f1c2ad42da2f2629a8d2b26806eef"
+merged_as = "9d09534940629cb4b0dc65b3786d955738387ebd"
+merged_by = "CM <cm@localhost>"
 external_id = "gear128#01"
 
 [[revisions]]
