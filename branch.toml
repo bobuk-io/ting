@@ -16,3 +16,12 @@ head = "6c783b09965861fc06ff9ca392a5ef0414be4004"
 base = "e8b7a71b1c98521f12b90417159fa7d95ea1091d"
 time = "2026-12-19T20:50:06Z"
 desc = "4e3bd978045fb53b"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 122
+url = "https://github.com/bobuk-io/ting/pull/122"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/poppa"
