@@ -1,0 +1,131 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 119
+url = "https://github.com/bobuk-io/ting/pull/119"
+author = "pavel-alay"
+title = "feat(micro): running_panel: toast runs with a clickable toast, not the Running panel"
+state = "closed"
+base = "main"
+head_branch = "feat/micro-running-toast"
+head_sha = "d60cece17e6d37cfe40c7e212d85e12288013aba"
+head_repo = "pavel-alay/ting"
+created = "2026-12-19T11:33:34Z"
+synced = "2026-12-21T17:09:04Z"
+body = """
+The Running panel takes keyboard focus so Esc can stop the run. A run that opens a window which needs focus loses it to the panel, which shows a moment later:
+
+- `sudo` with Touch ID (`pam_tid`): the Touch ID prompt is up, the Running panel takes focus, and the prompt needs a click before it takes a touch.
+- the same for any other window a run opens and expects input in: an auth dialog (`osascript ... with administrator privileges`), a password prompt, a file dialog.
+
+`runningPanelDelay` does not help: it is global, at most 2 s, and the panel still takes focus once the delay is over.
+
+## Change
+
+New top-level micro-app key `running_panel`:
+
+| Value | While the run works |
+|---|---|
+| `panel` (default) | The Running panel, as before. |
+| `toast` | A capsule with the micro-app's name and a spinner that never takes keys. |
+
+With `toast` the capsule hides when the run asks a question, fails or ends; questions, errors and results show in the panel as usual. When a run with no `output` ends, a `✓` replaces the spinner in the same capsule. It stays for 3 s, like Ting's other toasts, then hides. The `✓` is a plain text character in the theme's text color, so it fits every theme.
+
+```yaml
+format: ting.microapp/2
+name: Restart configd
+description: Kill configd; launchd starts it again.
+input: none
+running_panel: toast
+command: |
+  sudo /usr/bin/killall -9 configd
+```
+
+The `✓` is easy to miss if you are away for those 3 s. Keeping it until the next user activity is left for a separate issue.
+
+## Opening launcha during a run
+
+The micro-app keeps running in the background and the capsule stays on screen. launcha opens as usual and can open apps, files or links meanwhile. When the run ends, the `✓` shows; an error or a result opens its panel.
+
+Ting still runs one micro-app at a time: starting another one stops the current run, as before.
+
+## Why the capsule is clickable
+
+Without the panel, the run's live output and Esc to stop it are out of reach. A click on the capsule shows the Running panel for the rest of the run. The click is the user's choice, so taking focus then is fine.
+
+BobukKit's `ToastController` is click-through (`.hud` sets `ignoresMouseEvents`), so the capsule is Ting's own `MicroAppStatusPanel`: same look, a `.hud` `BobukPanel` that takes clicks but never becomes key.
+
+## Screenshots
+
+Capsule while the run waits for Touch ID:
+
+![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/running-panel/capsule.png)
+
+After a click on it:
+
+![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/running-panel/running-panel.png)
+
+When the run ends:
+
+![](https://raw.githubusercontent.com/pavel-alay/ting/pr-images/running-panel/done.png)
+
+## Tests
+
+- `MicroAppModelTests.runningPanel`: parsing, default, bad value
+- `MicroAppInteractionFlowTests`: toast instead of the working card, `✓` at the end; a click shows the working card and Esc stops the run
+"""
+
+[[comment]]
+id = 7876705406
+author = "bobuk"
+author_type = "User"
+time = "2026-12-19T23:30:57Z"
+updated = "2026-12-19T23:30:57Z"
+body = "Merged in 3c8fc6f, thanks @pavel-alay."
+url = "https://github.com/bobuk-io/ting/pull/119#issuecomment-7876705406"
+
+[[event]]
+id = "39944649728"
+kind = "ready_for_review"
+actor = "pavel-alay"
+time = "2026-12-19T11:34:12Z"
+detail = ""
+
+[[event]]
+id = "39983914799"
+kind = "closed"
+actor = "bobuk"
+time = "2026-12-19T23:30:59Z"
+detail = ""
+
+[[commit]]
+sha = "d60cece17e6d37cfe40c7e212d85e12288013aba"
+name = "Pavel Alay"
+email = "pavel.alay@gmail.com"
+login = "pavel-alay"
+user_id = 1818230
+title = "feat(micro): running_panel: toast runs with a clickable toast, not the Running panel"
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/running-panel/capsule.png"
+from = "body"
+fetched = true
+path = "pr-file-81f4b682ef215141b440fab1361c1edd53b673d637f7303121b563d23a02b8c9.png"
+sha256 = "81f4b682ef215141b440fab1361c1edd53b673d637f7303121b563d23a02b8c9"
+size = 12763
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/running-panel/running-panel.png"
+from = "body"
+fetched = true
+path = "pr-file-47c205eb57eac20bae9d0e3a4f3429e8f2640bf6f08aa2f1fc00c88d6d932530.png"
+sha256 = "47c205eb57eac20bae9d0e3a4f3429e8f2640bf6f08aa2f1fc00c88d6d932530"
+size = 19572
+
+[[file]]
+url = "https://raw.githubusercontent.com/pavel-alay/ting/pr-images/running-panel/done.png"
+from = "body"
+fetched = true
+path = "pr-file-e204e827c462c4f163ecfff57f091738d855d6904369bf4dd0e69e26a469095a.png"
+sha256 = "e204e827c462c4f163ecfff57f091738d855d6904369bf4dd0e69e26a469095a"
+size = 12552
