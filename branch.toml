@@ -23,3 +23,12 @@ head = "d38dc2d8ec7f1c2ad42da2f2629a8d2b26806eef"
 base = "8db06052326efa8562f36b3a68c1182f2b914b80"
 time = "2026-12-21T23:49:16Z"
 desc = "77ba488ea4ca9de0"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 128
+url = "https://github.com/bobuk-io/ting/pull/128"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "fix/launcha-fit-card"
