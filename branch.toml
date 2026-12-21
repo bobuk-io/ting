@@ -6,3 +6,12 @@ base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
 status = "open"
 head = "ec03337b039998b7c6b2bc18c16e0d3eb4bae838"
 external_id = "bobuk-io/ting#127"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 127
+url = "https://github.com/bobuk-io/ting/pull/127"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/launcha-exact-first"
