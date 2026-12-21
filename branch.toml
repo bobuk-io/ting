@@ -5,7 +5,7 @@ created = "2026-12-21T21:48:54Z"
 base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
 status = "open"
 head = "16637172acf149315fd3528f75b2d91f2aa7cacd"
-ready_head = "79d556c861267efc20a5faff1f22bc72bb3add69"
+ready_head = "d38dc2d8ec7f1c2ad42da2f2629a8d2b26806eef"
 external_id = "gear128#01"
 
 [[revisions]]
@@ -13,4 +13,11 @@ n = 1
 head = "79d556c861267efc20a5faff1f22bc72bb3add69"
 base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
 time = "2026-12-21T22:42:05Z"
+desc = "77ba488ea4ca9de0"
+
+[[revisions]]
+n = 2
+head = "d38dc2d8ec7f1c2ad42da2f2629a8d2b26806eef"
+base = "8db06052326efa8562f36b3a68c1182f2b914b80"
+time = "2026-12-21T23:49:16Z"
 desc = "77ba488ea4ca9de0"
