@@ -16,3 +16,12 @@ head = "3bf790df86718969b9fccefab40075610e13dbe9"
 base = "16637172acf149315fd3528f75b2d91f2aa7cacd"
 time = "2026-12-21T22:41:29Z"
 desc = "964d2522e3bd301d"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 127
+url = "https://github.com/bobuk-io/ting/pull/127"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/launcha-exact-first"
