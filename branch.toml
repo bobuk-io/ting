@@ -16,3 +16,12 @@ head = "0cb6c7e3110f9e9bd15da7e9858b29e085a4f36f"
 base = "acf6e6eac1277574af75d3ed0b7033591abe508e"
 time = "2026-12-19T21:31:49Z"
 desc = "a618d1da1e69b7a1"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 120
+url = "https://github.com/bobuk-io/ting/pull/120"
+author = "Disconnecter"
+head_repo = "Disconnecter/ting"
+head_branch = "fix/settings-detail-width"
