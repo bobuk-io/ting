@@ -16,3 +16,12 @@ head = "447872bdefc62b6e7f56c2e76af5e3ea4b4bc362"
 base = "e84ce765443ce69b43c733123d4028ffe1d0cad5"
 time = "2026-12-23T01:19:17Z"
 desc = "0970c248eb3e455e"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 132
+url = "https://github.com/bobuk-io/ting/pull/132"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/launcha-keep-search"
