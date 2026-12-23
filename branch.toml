@@ -3,9 +3,11 @@ name = "cm/keepsearch-01"
 author = "CM"
 created = "2026-12-23T01:04:50Z"
 base = "bf08410db7d6f999901c610aff61279c9f37c94f"
-status = "open"
-head = "bf08410db7d6f999901c610aff61279c9f37c94f"
+status = "merged"
+head = "447872bdefc62b6e7f56c2e76af5e3ea4b4bc362"
 ready_head = "447872bdefc62b6e7f56c2e76af5e3ea4b4bc362"
+merged_as = "5a29f69033d29b4b6f0a91361257955979eb24d3"
+merged_by = "CM <cm@localhost>"
 external_id = "keepsearch#01"
 
 [[revisions]]
