@@ -6,3 +6,12 @@ base = "bf08410db7d6f999901c610aff61279c9f37c94f"
 status = "open"
 head = "3813253462c57ff02ae121e0c3b841c1db1bcee1"
 external_id = "bobuk-io/ting#131"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 131
+url = "https://github.com/bobuk-io/ting/pull/131"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "fix/launcha-brings-back-micro"
