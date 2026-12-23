@@ -1,0 +1,8 @@
+format = 1
+name = "gh/pr-131"
+author = "CM"
+created = "2026-12-23T01:02:28Z"
+base = "bf08410db7d6f999901c610aff61279c9f37c94f"
+status = "open"
+head = "3813253462c57ff02ae121e0c3b841c1db1bcee1"
+external_id = "bobuk-io/ting#131"
