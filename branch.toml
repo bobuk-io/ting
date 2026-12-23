@@ -3,9 +3,11 @@ name = "cm/microtoggle-01"
 author = "CM"
 created = "2026-12-23T01:03:52Z"
 base = "bf08410db7d6f999901c610aff61279c9f37c94f"
-status = "open"
-head = "bf08410db7d6f999901c610aff61279c9f37c94f"
+status = "merged"
+head = "8cfbaf816a30f3f6e2c85ff2b5f00fa93b5f109c"
 ready_head = "8cfbaf816a30f3f6e2c85ff2b5f00fa93b5f109c"
+merged_as = "e84ce765443ce69b43c733123d4028ffe1d0cad5"
+merged_by = "CM <cm@localhost>"
 external_id = "microtoggle#01"
 
 [[revisions]]
