@@ -1,0 +1,8 @@
+format = 1
+name = "gh/pr-132"
+author = "CM"
+created = "2026-12-23T01:02:17Z"
+base = "bf08410db7d6f999901c610aff61279c9f37c94f"
+status = "open"
+head = "1569847eef521cd1ffcecf0ec68a4d8edb40e99f"
+external_id = "bobuk-io/ting#132"
