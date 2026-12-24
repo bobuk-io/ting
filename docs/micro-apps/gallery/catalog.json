@@ -113,6 +113,16 @@
       "minimumTingVersion": "0.9.0",
       "sha256": "dc691a2b7b3d4a121ca4b4446ae3b0bf44b7d4b3e3d62544bec60f4f8ee9250d",
       "icon": "xmark.octagon"
+    },
+    {
+      "id": "uninstall-app",
+      "title": "Uninstall Application",
+      "description": "Move an app to the Trash with its settings, caches and other files.",
+      "dataAccess": "Reads the list of installed apps and file names and sizes in the user and system Library folders. Quits the chosen app and moves the items you confirm to the Trash. No network requests.",
+      "requirements": "python3 (Xcode Command Line Tools) and Automation permission for Finder, which may ask for an administrator password.",
+      "minimumTingVersion": "0.9.0",
+      "sha256": "e78790ff8a6c4d48755dbbfa62c354ed8d3343d931e265e58d802b0f1e08e63d",
+      "icon": "trash"
     }
   ]
 }
