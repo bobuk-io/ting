@@ -6,3 +6,12 @@ base = "5a29f69033d29b4b6f0a91361257955979eb24d3"
 status = "open"
 head = "86b8f139d9d870c2506cd02992804ef25a9a188b"
 external_id = "bobuk-io/ting#136"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 136
+url = "https://github.com/bobuk-io/ting/pull/136"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "feat/micro-keep-toasts"
