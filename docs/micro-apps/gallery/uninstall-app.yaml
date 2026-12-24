@@ -15,6 +15,7 @@ steps:
       import plistlib
       import subprocess
       import sys
+      import time
 
       ROOTS = ["/Applications", os.path.expanduser("~/Applications")]
 
@@ -37,12 +38,13 @@ steps:
               apps.append((path, bundle, str(data.get("CFBundleShortVersionString") or "")))
       apps.sort(key=lambda app: os.path.basename(app[0]).lower())
 
-      # Spotlight knows the size and the last use; an app it does not know stays without them.
+      # Spotlight knows the size and the dates; an app it does not know stays without them.
       facts = {}
       if apps:
           try:
               raw = subprocess.run(
-                  ["/usr/bin/mdls", "-plist", "-", "-name", "kMDItemFSSize", "-name", "kMDItemLastUsedDate"]
+                  ["/usr/bin/mdls", "-plist", "-", "-name", "kMDItemFSSize", "-name", "kMDItemLastUsedDate",
+                   "-name", "kMDItemDateAdded"]
                   + [app[0] for app in apps],
                   capture_output=True, timeout=20).stdout
               found = plistlib.loads(raw)
@@ -51,6 +53,42 @@ steps:
                   facts = {app[0]: fact for app, fact in zip(apps, found)}
           except Exception:
               pass
+
+      # Sizes that Spotlight does not have.
+      unknown = [app[0] for app in apps if not facts.get(app[0], {}).get("kMDItemFSSize")]
+      measured = {}
+      if unknown:
+          try:
+              raw = subprocess.run(["/usr/bin/du", "-skP", *unknown], capture_output=True, text=True,
+                                   errors="replace", timeout=20).stdout
+              for line in raw.splitlines():
+                  count, _, path = line.partition("\t")
+                  measured[path] = int(count) * 1024
+          except (OSError, ValueError, subprocess.SubprocessError):
+              pass
+
+      # Spotlight does not record every start: a running app is in use now.
+      try:
+          commands = subprocess.run(["/bin/ps", "-axww", "-o", "comm="], capture_output=True, text=True,
+                                    errors="replace", timeout=10).stdout
+          running = {line.partition(".app/")[0] + ".app" for line in commands.splitlines() if ".app/" in line}
+      except (OSError, subprocess.SubprocessError):
+          running = set()
+
+      # Spotlight dates are UTC without a zone.
+      def stamp(value):
+          if isinstance(value, datetime.datetime):
+              return value.replace(tzinfo=datetime.timezone.utc).timestamp()
+          return None
+
+      def created(path):
+          try:
+              return os.stat(path).st_birthtime
+          except OSError:
+              return None
+
+      def day(word, value):
+          return f"{word} {datetime.datetime.fromtimestamp(value):%Y-%m-%d}" if value else ""
 
       def size(count):
           for unit, digits in ((1e9, 2), (1e6, 0)):
@@ -61,20 +99,24 @@ steps:
       rows = []
       for path, bundle, version in apps:
           fact = facts.get(path, {})
-          used = fact.get("kMDItemLastUsedDate")
-          parts = [version, "used " + used.strftime("%Y-%m-%d") if isinstance(used, datetime.datetime) else "", bundle]
-          count = fact.get("kMDItemFSSize")
+          installed = stamp(fact.get("kMDItemDateAdded")) or created(path)
+          used = time.time() if path in running else stamp(fact.get("kMDItemLastUsedDate"))
+          parts = [version, day("installed", installed), day("used", used)]
+          count = fact.get("kMDItemFSSize") or measured.get(path)
+          name = os.path.basename(path)[:-4]
           rows.append({
-              "title": os.path.basename(path)[:-4],
+              "title": name,
               "subtitle": " · ".join(" ".join(part.split()) for part in parts if part),
               "icon": "file:" + path,
-              "trailing": size(count) if isinstance(count, (int, float)) and count else "",
+              "trailing": size(count) if count else "",
               "value": path,
               "copy": path,
+              "sort": {"Name": name, "Installed": installed, "Last used": used, "Size": count},
           })
       json.dump(rows, sys.stdout, ensure_ascii=False)
 
   - choose: Which app should be uninstalled?
+    sort: [Name, Installed, Last used, Size]
 
   # 2. Its files. A file is listed only when its name belongs to this app and to no other installed app.
   - python: |
