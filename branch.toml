@@ -6,3 +6,12 @@ base = "5a29f69033d29b4b6f0a91361257955979eb24d3"
 status = "open"
 head = "232f30485ec6522313f5b0dcf31984063fc8ea29"
 external_id = "bobuk-io/ting#135"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 135
+url = "https://github.com/bobuk-io/ting/pull/135"
+author = "pavel-alay"
+head_repo = "pavel-alay/ting"
+head_branch = "fix/actions-menu-toggle"
