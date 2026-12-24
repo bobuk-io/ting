@@ -3,9 +3,11 @@ name = "cm/keepqueries-01"
 author = "CM"
 created = "2026-12-24T02:57:38Z"
 base = "5a29f69033d29b4b6f0a91361257955979eb24d3"
-status = "open"
-head = "5a29f69033d29b4b6f0a91361257955979eb24d3"
+status = "merged"
+head = "d2a462b325b7a2cece9afdd531b4294e7cc1a9d3"
 ready_head = "d2a462b325b7a2cece9afdd531b4294e7cc1a9d3"
+merged_as = "880ee3bc317ef332c3d03bc74dc44576c2ac8610"
+merged_by = "CM <cm@localhost>"
 external_id = "keepqueries#01"
 
 [[revisions]]
