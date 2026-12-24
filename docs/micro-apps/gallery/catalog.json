@@ -121,7 +121,7 @@
       "dataAccess": "Reads the lists of installed and running apps, and file names and sizes in the user and system Library folders. Quits the chosen app and moves the items you confirm to the Trash. No network requests.",
       "requirements": "python3 (Xcode Command Line Tools) and Automation permission for Finder, which may ask for an administrator password.",
       "minimumTingVersion": "0.9.1",
-      "sha256": "6d67ccf33475de2696943c50e854267df548f4aca81ddd019c8e6a6689aa233f",
+      "sha256": "d0d825fe1db3b39c23fd4fe810ffc7275a04f794f3a4a76b9929076d1095c387",
       "icon": "trash"
     }
   ]

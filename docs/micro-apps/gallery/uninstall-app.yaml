@@ -3,6 +3,8 @@ name: Uninstall Application
 description: Move an app to the Trash with its settings, caches and other files.
 icon: trash
 input: none
+# A toast takes no focus, so a password question of Finder stays in front.
+running_panel: toast
 timeout: 300
 
 steps:
@@ -353,7 +355,9 @@ steps:
     multiple: true
     details: true
 
-  # 3. Quit the app, unload its agents, let Finder move the files. Finder asks for a password itself.
+  # 3. Quit the app, unload its agents, move the files. Finder moves the app and system files, as it
+  # can ask for a password. It never gets files of the user Library: for a protected one it opens
+  # an error window and waits.
   - python: |
       import glob
       import json
@@ -414,37 +418,76 @@ steps:
               except Exception:
                   pass
 
-      TRASH = """
+      FINDER = """
       on run argv
         set theItems to {}
         repeat with onePath in argv
           set end of theItems to (POSIX file (contents of onePath)) as alias
         end repeat
-        with timeout of 280 seconds
+        with timeout of 120 seconds
           tell application "Finder" to delete theItems
         end timeout
       end run
       """
 
+      # Returns the errors by path; the system answers at once and never opens a window.
+      TRASH = """
+      ObjC.import("Foundation");
+      function run(argv) {
+        const errors = {};
+        for (const path of argv) {
+          const error = $();
+          const url = $.NSURL.fileURLWithPath(path);
+          if (!$.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError(url, null, error))
+            errors[path] = ObjC.unwrap(error.localizedDescription);
+        }
+        return JSON.stringify(errors);
+      }
+      """
+
       def trash(items):
-          result = subprocess.run(["/usr/bin/osascript", "-e", TRASH, *items],
+          if not items:
+              return {}
+          result = subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", TRASH, *items],
                                   capture_output=True, text=True, errors="replace")
-          return result.stderr.strip()
+          try:
+              return json.loads(result.stdout)
+          except ValueError:
+              return {item: result.stderr.strip() or "Unknown error" for item in items}
 
-      errors = {}
-      problem = trash(paths)
-      if "-1743" in problem:
-          sys.exit("Ting may not control Finder, so nothing was removed. Allow it in System Settings › "
-                   "Privacy & Security › Automation.")
-      # One refused file stops the whole batch: try the rest one by one, unless the person cancelled.
-      if problem and "-128" not in problem:
-          for path in [path for path in paths if os.path.lexists(path)]:
-              errors[path] = trash([path])
-              if "-128" in errors[path]:
-                  break
+      LIBRARY = HOME + "/Library/"
+      by_finder = [path for path in paths if not path.startswith(LIBRARY)]
+      if by_finder:
+          result = subprocess.run(["/usr/bin/osascript", "-e", FINDER, *by_finder],
+                                  capture_output=True, text=True, errors="replace")
+          stuck = [path for path in by_finder if os.path.lexists(path)]
+          if stuck:
+              problem = result.stderr.strip()
+              if "-1743" in problem:
+                  problem = "Allow Ting to control Finder in System Settings › Privacy & Security › Automation."
+              elif "-1712" in problem:
+                  problem = "Finder did not answer. Look for its window with a question."
+              elif "-128" in problem:
+                  problem = "Cancelled."
+              gone = len(by_finder) - len(stuck)
+              sys.exit("Finder did not move these, so the files in your Library were not touched:\n"
+                       + "\n".join(stuck) + (f"\n\nAlready in the Trash: {gone}" if gone else "") + "\n\n" + problem)
 
-      left = [path for path in paths if os.path.lexists(path)]
-      moved = [path for path in paths if path not in left]
+      errors = trash([path for path in paths if path.startswith(LIBRARY)])
+      # macOS can refuse to move a container itself; then only what is inside moves.
+      emptied = []
+      for path in list(errors):
+          if os.path.dirname(path) in (LIBRARY + "Containers", LIBRARY + "Group Containers"):
+              try:
+                  inside = [path + "/" + name for name in os.listdir(path) if not name.startswith(".com.apple.")]
+              except OSError:
+                  continue
+              if inside and not trash(inside):
+                  emptied.append(path)
+                  del errors[path]
+
+      left = [path for path in paths if path in errors]
+      moved = [path for path in paths if path not in errors and path not in emptied]
 
       def show(items):
           more = f"\n… and {len(items) - 40} more" if len(items) > 40 else ""
@@ -454,11 +497,11 @@ steps:
       report = []
       if moved:
           report.append(f"**Moved to the Trash: {len(moved)}**\n\n" + show(moved))
+      if emptied:
+          report.append(f"**Emptied, macOS keeps the folder: {len(emptied)}**\n\n" + show(emptied))
       if left:
           report.append(f"**Still there: {len(left)}**\n\n" + show(left))
-          reasons = sorted({error for error in errors.values() if error} or {problem} - {""})
-          if reasons:
-              report.append("Finder said:\n\n" + show(reasons[:5]))
+          report.append("macOS said:\n\n" + show(sorted(set(errors.values()))[:5]))
       if any(path.startswith("/Library/LaunchDaemons/") for path in moved):
           report.append("Its system background item stops after a restart.")
       if app in moved:
