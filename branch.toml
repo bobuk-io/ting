@@ -6,3 +6,12 @@ base = "5a29f69033d29b4b6f0a91361257955979eb24d3"
 status = "open"
 head = "73903c6f5ecdfa9da96615eeec4fda08d737baf6"
 external_id = "bobuk-io/ting#134"
+
+[pr]
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 134
+url = "https://github.com/bobuk-io/ting/pull/134"
+author = "Disconnecter"
+head_repo = "Disconnecter/ting"
+head_branch = "fix/selecta-long-menu-scroll"
