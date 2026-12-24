@@ -3,9 +3,11 @@ name = "uninstall-app"
 author = "CM"
 created = "2026-12-24T04:51:11Z"
 base = "880ee3bc317ef332c3d03bc74dc44576c2ac8610"
-status = "open"
+status = "merged"
 head = "bae54708523463c393e312c33e57e863908e3c14"
 ready_head = "bae54708523463c393e312c33e57e863908e3c14"
+merged_as = "ddf2a0f65c9251107e1d609425d459f2be4046a3"
+merged_by = "CM <cm@localhost>"
 external_id = "r513#01"
 
 [[revisions]]
