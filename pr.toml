@@ -1,0 +1,31 @@
+format = 1
+host = "github.com"
+repo = "bobuk-io/ting"
+number = 134
+url = "https://github.com/bobuk-io/ting/pull/134"
+author = "Disconnecter"
+title = "Fix clipping in long Selecta menus"
+state = "open"
+base = "main"
+head_branch = "fix/selecta-long-menu-scroll"
+head_sha = "73903c6f5ecdfa9da96615eeec4fda08d737baf6"
+head_repo = "Disconnecter/ting"
+created = "2026-12-23T13:33:44Z"
+synced = "2026-12-24T00:58:37Z"
+body = """
+## Summary
+- Scroll only the rows when Selecta exceeds the available panel height; keep the header and shortcut footer visible.
+- Reveal the selected row on arrow navigation and section jumps while preserving compact sizing for short menus.
+- Cover constrained layouts with calendar rows at either end in offscreen regression tests.
+
+## Verification
+- `swift test --filter LeaderMenuLayoutTests` — 2 passed. Build reported a duplicate rpath linker warning.
+- Live macOS smoke test passed, confirmed by the author using a temporary 82-binding menu and a compact submenu."""
+
+[[commit]]
+sha = "73903c6f5ecdfa9da96615eeec4fda08d737baf6"
+name = "Serhiy Zabolotnyy"
+email = "zabolotnyy.s@gmail.com"
+login = "Disconnecter"
+user_id = 1481512
+title = "Scroll overflowing Selecta menus"
