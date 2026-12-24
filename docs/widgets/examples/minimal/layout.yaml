@@ -1,8 +1,0 @@
-format: ting.widga.layer/1
-widgets:
-  - id: status
-    relativeTo: screen:top
-    anchor: top
-    level: statusBar
-    offset: [0, 3]
-    content: [clock]
