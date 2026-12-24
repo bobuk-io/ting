@@ -1,0 +1,1 @@
+Release Ting 0.9.1: Uninstall Application and sortable micro-app lists
