@@ -81,11 +81,18 @@ steps:
               return value.replace(tzinfo=datetime.timezone.utc).timestamp()
           return None
 
-      def created(path):
+      # Not every Python build has st_birthtime.
+      created = {}
+      undated = [app[0] for app in apps if not facts.get(app[0], {}).get("kMDItemDateAdded")]
+      if undated:
           try:
-              return os.stat(path).st_birthtime
-          except OSError:
-              return None
+              raw = subprocess.run(["/usr/bin/stat", "-f", "%B %N", *undated], capture_output=True, text=True,
+                                   errors="replace", timeout=10).stdout
+              for line in raw.splitlines():
+                  seconds, _, path = line.partition(" ")
+                  created[path] = float(seconds)
+          except (OSError, ValueError, subprocess.SubprocessError):
+              pass
 
       def day(word, value):
           return f"{word} {datetime.datetime.fromtimestamp(value):%Y-%m-%d}" if value else ""
@@ -99,7 +106,7 @@ steps:
       rows = []
       for path, bundle, version in apps:
           fact = facts.get(path, {})
-          installed = stamp(fact.get("kMDItemDateAdded")) or created(path)
+          installed = stamp(fact.get("kMDItemDateAdded")) or created.get(path)
           used = time.time() if path in running else stamp(fact.get("kMDItemLastUsedDate"))
           parts = [version, day("installed", installed), day("used", used)]
           count = fact.get("kMDItemFSSize") or measured.get(path)
