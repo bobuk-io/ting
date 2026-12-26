@@ -853,6 +853,8 @@ final class ChattaController: NSObject, NSWindowDelegate {
             showsTitle: true
         )
         win.title = title
+        win.collectionBehavior.remove(.fullScreenPrimary)
+        win.collectionBehavior.insert([.fullScreenAuxiliary, .fullScreenDisallowsTiling])
         win.isReleasedWhenClosed = false
         win.delegate = self
         let hosting = win.setContent(AnyView(ChattaView(controller: self, theme: theme, onSettings: openSettings)))
