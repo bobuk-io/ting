@@ -15,7 +15,7 @@ GitHub. Thank you!
 | [avonar](https://github.com/avonar) | Repairing hotkeys and panels after wake (#58), notice-level logs (#56), ⇧↩ in Chatta (BobukKit #1), Shortcuts in launcha (#72), panels on the active Space (#86), the Chatta send key (#83) |
 | [Andrey Oskin](https://github.com/mjh-sakh) | The leader menu across Spaces (#51, #52) |
 | [daoktar](https://github.com/daoktar) | Micro-app icons (#40) |
-| [Dmitrii Kurunov](https://github.com/kdimtriCP) | ⌘V attaches an image in Chatta (BobukKit #2) |
+| [Dmitrii Kurunov](https://github.com/kdimtriCP) | ⌘V attaches an image in Chatta (BobukKit #2), Chatta stays out of Split View tiles (#144) |
 | [Alex](https://github.com/dreamw0rk) | Custom meeting servers, TrueConf and joining in the meeting app (#41) |
 | [lmn451](https://github.com/lmn451) | Respect Stage Manager in window layouts (#101), Toggle macOS Theme in the Micro-app Gallery (#102), launcha stays responsive while Spotlight starts a search (#126) |
 | [Slava Mednikov](https://github.com/GektorGrom) | A symlinked config.json stays a link when Settings saves (#103) |

@@ -37,7 +37,7 @@ public enum Contributors {
         Contributor(name: "avonar", login: "avonar", contributions: "Repair after wake, diagnostic logs, ⇧↩ in Chatta, Shortcuts in launcha, panels on the active Space"),
         Contributor(name: "Andrey Oskin", login: "mjh-sakh", contributions: "The leader menu across Spaces"),
         Contributor(name: "daoktar", login: "daoktar", contributions: "Micro-app icons"),
-        Contributor(name: "Dmitrii Kurunov", login: "kdimtriCP", contributions: "Images pasted into Chatta"),
+        Contributor(name: "Dmitrii Kurunov", login: "kdimtriCP", contributions: "Images pasted into Chatta, Chatta out of Split View tiles"),
         Contributor(name: "Alex", login: "dreamw0rk", contributions: "Custom meeting servers and TrueConf"),
         Contributor(name: "lmn451", login: "lmn451", contributions: "Respect Stage Manager, Toggle macOS Theme, launcha responsive during Spotlight startup"),
         Contributor(name: "Slava Mednikov", login: "GektorGrom", contributions: "Symlinked config files"),

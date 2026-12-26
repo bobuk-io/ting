@@ -75,6 +75,8 @@ final class ChattaServiceTests: XCTestCase {
         let win = controller.prepareWindow()
         XCTAssertFalse(win.isVisible)
         XCTAssertEqual(win.title, "Chatta")
+        XCTAssertFalse(win.collectionBehavior.contains(.fullScreenPrimary))
+        XCTAssertTrue(win.collectionBehavior.contains([.fullScreenAuxiliary, .fullScreenDisallowsTiling]))
         let hosting = try XCTUnwrap(win.body.subviews.first as? NSHostingView<AnyView>)
         XCTAssertEqual(hosting.sizingOptions, [])
         let initialSize = win.frame.size
