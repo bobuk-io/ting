@@ -4,9 +4,8 @@ import TingCore
 
 extension MicroAppGalleryTests {
     /// The first Ting that knows the top-level `author` key; older versions reject it as an unknown
-    /// key. 0.10.1 is provisional: when the first release with `author` gets another number, change it
-    /// here and in the two guides, which the last test compares with it.
-    static let firstTingWithAuthor = "0.10.1"
+    /// key. The last test compares the two guides with it.
+    static let firstTingWithAuthor = "0.11.0"
 
     /// The listings whose YAML has an `author` but whose minimum Ting version is too low.
     private func listingsBelowTheAuthorFloor(_ listings: [MicroAppGallery.Listing],
@@ -26,12 +25,12 @@ extension MicroAppGalleryTests {
             let (listing, yaml) = try syntheticListing(catalogAuthor: author, yamlAuthor: author, minimumTingVersion: minimum)
             return try listingsBelowTheAuthorFloor([listing]) { _ in yaml }
         }
-        // Below: as text, 0.9.9 and 0.10.0 would not both sort before 0.10.1.
-        for minimum in ["0.7.28", "0.9.9", "0.10.0"] {
+        // Below: as text, 0.9.9 would not sort before 0.11.0.
+        for minimum in ["0.7.28", "0.9.9", "0.10.0", "0.10.12"] {
             XCTAssertEqual(try problems(minimum).count, 1, minimum)
             XCTAssertEqual(try problems(minimum, author: nil), [], "\(minimum) without an author")
         }
-        for minimum in [Self.firstTingWithAuthor, "0.10.2", "0.10.10", "0.11.0", "1.0.0"] {
+        for minimum in [Self.firstTingWithAuthor, "0.11.1", "0.11.10", "1.0.0"] {
             XCTAssertEqual(try problems(minimum), [], minimum)
         }
     }

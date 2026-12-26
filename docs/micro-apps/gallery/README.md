@@ -109,13 +109,13 @@ author: "@Disconnecter"
 
 ```json
 "author": "@Disconnecter",
-"minimumTingVersion": "0.10.1",
+"minimumTingVersion": "0.11.0",
 ```
 
 - Both values must be exactly equal, or both absent. The gallery shows and searches
   the catalog value without downloading the YAML; `swift test --filter MicroAppGallery`
   compares them.
-- `author` needs Ting 0.10.1 or later, so `minimumTingVersion` must not be lower.
+- `author` needs Ting 0.11.0 or later, so `minimumTingVersion` must not be lower.
   Older versions refuse the YAML because of the unknown key.
 - A library has no `author`, and `inherit` never supplies one: write it in the
   micro-app itself.

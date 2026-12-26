@@ -97,7 +97,7 @@ output:                          # optional; without it nothing is shown or copi
   The person still reviews the code on the first run. A library has no `author`, and
   a file with `inherit` gets none from it. The gallery shows it as `by @Disconnecter`
   and finds it in search; a gallery listing repeats it in `catalog.json`. `author`
-  needs Ting 0.10.1 or later: older versions refuse the file because of the unknown
+  needs Ting 0.11.0 or later: older versions refuse the file because of the unknown
   key, so leave it out of a file that must work there.
 - `icon` is shown in the leader menu, launcha and Settings in place of the
   terminal symbol: one character (an emoji such as `🌐` or a letter) or the name
