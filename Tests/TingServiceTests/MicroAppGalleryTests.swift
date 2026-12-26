@@ -6,12 +6,28 @@ import TingCore
 
 @MainActor
 final class MicroAppGalleryTests: XCTestCase {
-    private static let folder = URL(fileURLWithPath: #filePath)
+    static let folder = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("docs/micro-apps/gallery", isDirectory: true)
 
-    private func index() throws -> MicroAppGallery {
+    func index() throws -> MicroAppGallery {
         try MicroAppGallery.decode(Data(contentsOf: Self.folder.appendingPathComponent("catalog.json")))
+    }
+
+    func publishedYAML(_ listing: MicroAppGallery.Listing) throws -> String {
+        try String(contentsOf: Self.folder.appendingPathComponent(listing.fileName), encoding: .utf8)
+    }
+
+    /// A made-up listing and its file, for rules that no published listing shows yet.
+    func syntheticListing(catalogAuthor: String?, yamlAuthor: String?,
+                          minimumTingVersion: String = "9.0.0") throws -> (MicroAppGallery.Listing, String) {
+        let yaml = "format: ting.microapp/2\n" + (yamlAuthor.map { "author: \"\($0)\"\n" } ?? "")
+            + "description: d\ninput: none\ncommand: echo hi\n"
+        var row = ["id": "synthetic", "title": "Synthetic", "description": "Example", "dataAccess": "None", "requirements": "None",
+                   "minimumTingVersion": minimumTingVersion, "sha256": MicroAppApprovals.hash(Data(yaml.utf8))]
+        row["author"] = catalogAuthor
+        let gallery = try MicroAppGallery.decode(JSONSerialization.data(withJSONObject: ["version": 1, "listings": [row]]))
+        return (try XCTUnwrap(gallery.listings.first), yaml)
     }
 
     private func fixture(_ id: String = "count-text") throws -> (MicroAppGallery.Listing, Data) {
@@ -67,6 +83,33 @@ final class MicroAppGalleryTests: XCTestCase {
             let data = try Data(contentsOf: Self.folder.appendingPathComponent(listing.fileName))
             XCTAssertNoThrow(try listing.validate(data), listing.fileName)
         }
+    }
+
+    /// The listings whose catalog `author` is not exactly the one of their YAML.
+    private func authorMismatches(_ listings: [MicroAppGallery.Listing],
+                                  yaml: (MicroAppGallery.Listing) throws -> String) throws -> [String] {
+        try listings.compactMap { listing in
+            let author = try MicroAppChecker.check(yaml(listing), fileName: listing.fileName).get().author
+            guard listing.author != author else { return nil }
+            return "\(listing.id): catalog \(listing.author ?? "none"), YAML \(author ?? "none")"
+        }
+    }
+
+    func testPublishedAuthorsMatchTheFiles() throws {
+        XCTAssertEqual(try authorMismatches(index().listings, yaml: publishedYAML), [])
+    }
+
+    func testAuthorMismatchesAreFound() throws {
+        func mismatches(catalog: String?, yaml: String?) throws -> [String] {
+            let (listing, text) = try syntheticListing(catalogAuthor: catalog, yamlAuthor: yaml)
+            return try authorMismatches([listing]) { _ in text }
+        }
+        XCTAssertEqual(try mismatches(catalog: "@Disconnecter", yaml: "@Disconnecter"), [])
+        XCTAssertEqual(try mismatches(catalog: nil, yaml: nil), [])
+        XCTAssertEqual(try mismatches(catalog: "@Disconnecter", yaml: "Jane"), ["synthetic: catalog @Disconnecter, YAML Jane"])
+        XCTAssertEqual(try mismatches(catalog: "@disconnecter", yaml: "@Disconnecter").count, 1, "the case counts")
+        XCTAssertEqual(try mismatches(catalog: "@Disconnecter", yaml: nil), ["synthetic: catalog @Disconnecter, YAML none"])
+        XCTAssertEqual(try mismatches(catalog: nil, yaml: "@Disconnecter"), ["synthetic: catalog none, YAML @Disconnecter"])
     }
 
     func testSearchMatchesWordsAcrossListingFields() throws {
