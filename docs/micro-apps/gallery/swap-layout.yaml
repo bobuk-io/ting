@@ -1,6 +1,6 @@
 format: ting.microapp/2
 name: Swap Keyboard Layouts
-description: Swap selected text by key position. Punctuation may become letters.
+description: Swap selected text by key position. Punctuation may change too.
 context: [selection]
 input: none
 timeout: 60
@@ -18,9 +18,12 @@ steps:
           let layout = UnsafeRawPointer(bytes)
               .assumingMemoryBound(to: UCKeyboardLayout.self)
           let keyboard = UInt32(LMGetKbdType())
+          // Key code 10 is a real key only on ISO keyboards. Elsewhere it
+          // would claim ё before the key that types it.
+          let isISO = KBGetLayoutType(Int16(keyboard)) == UInt32(kKeyboardISO)
           var keys: Layout = []
           for modifiers: UInt32 in [0, 2] {
-              for code in UInt16(0)...50 {
+              for code in UInt16(0)...50 where code != 10 || isISO {
                   var dead: UInt32 = 0
                   var count = 0
                   var buffer = [UniChar](repeating: 0, count: 4)
@@ -81,7 +84,7 @@ steps:
 
           var table: [Character: Character] = [:]
           for (x, y) in zip(a, b) {
-              guard let x, let y, x.isLetter || y.isLetter else { continue }
+              guard let x, let y else { continue }
               // Mixed selections swap only unambiguous letter pairs.
               if fromA && fromB {
                   guard x.isLetter, y.isLetter, !right.contains(x),

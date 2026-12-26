@@ -56,9 +56,13 @@ installed YAML and set both IDs, for example:
 
 Letters unique to each layout set the direction. If none are present, the text stays
 unchanged. Mixed selections swap only unambiguous letter pairs (`ghbdtn, руддщ!` →
-`привет, hello!`). With English alone, even real commas and periods become `б` and
-`ю` on Russian layouts. Running twice may not restore punctuation: `привет,` →
-`ghbdtn,` → `приветб`.
+`привет, hello!`). With letters of one layout only, every key is swapped: on
+**Russian – PC**, `ghbdtn? vbh/` ↔ `привет, мир.`. So real English commas and periods
+become `б` and `ю`. Running twice may not restore punctuation that only the other
+layout has: `hello №` → `руддщ №` → `hello #`.
+
+The result depends on the exact layout: `ghbdsn` gives `привіт` on **Ukrainian**
+(`com.apple.keylayout.Ukrainian-PC`), but not on **Ukrainian – Legacy**.
 
 ## Uninstall Application
 

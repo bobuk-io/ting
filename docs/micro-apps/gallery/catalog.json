@@ -31,11 +31,11 @@
     {
       "id": "swap-layout",
       "title": "Swap Keyboard Layouts",
-      "description": "Fix text typed in the wrong layout (English ↔ Russian: k.,jdm ↔ любовь). Mixed text swaps letters only. EN → RU converts commas and periods to б and ю, so running twice may not restore punctuation.",
+      "description": "Fix text typed in the wrong layout (English ↔ Russian: k.,jdm ↔ любовь). Mixed text swaps letters only. Otherwise punctuation follows the keys: EN → RU converts commas and periods to б and ю. Running twice may not restore punctuation.",
       "dataAccess": "Reads enabled macOS keyboard layouts and selected text. Pastes the result into the front app without switching input sources. No network requests.",
       "requirements": "Accessibility, editable text, Xcode or Command Line Tools, and two enabled keyboard layouts with distinct letters. If more are enabled, set both IDs in the YAML.",
       "minimumTingVersion": "0.8.0",
-      "sha256": "a777f510a3253bbcf4177883b7659d453304381405025b1bdc87e65b86ac4572"
+      "sha256": "0252f4b0490bc5985f0fca22ba7dec2636fbbe647b9e153c518995c17548f301"
     },
     {
       "id": "copy-page-link",
