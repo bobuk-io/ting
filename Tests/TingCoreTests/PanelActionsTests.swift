@@ -38,7 +38,8 @@ import Testing
         #expect(!PanelActions.menu(actions).contains { $0.keys == "esc" }, "Esc closes the menu, not the panel")
         for kind in PanelKind.allCases {
             let all = Self.sample(kind)
-            #expect(PanelActions.footer(all).contains { $0.role == .exit }, "\(kind): a way out")
+            // My Schedule has more than fits beside it: Close is in its menu.
+            #expect(PanelActions.footer(all).contains { $0.role == .exit } || kind == .schedule, "\(kind): a way out")
             #expect(PanelActions.footer(all).allSatisfy { $0.role != .secondary }, "\(kind)")
             #expect(PanelActions.menu(all).allSatisfy { $0.role != .exit }, "\(kind)")
             #expect(Set(PanelActions.footer(all).map(\.id)).union(PanelActions.menu(all).map(\.id)) == Set(all.map(\.id)),
@@ -58,7 +59,7 @@ import Testing
         case .selecta: PanelActions.selecta(.init(selected: .binding, section: "calendar", inGroup: false))
         case .launcha: PanelActions.launcha(.init(hasSelection: true, canReveal: true, canJumpToFiles: true, canEditShortcut: true))
         case .clipbawd: PanelActions.clipbawd(.init(hasSelection: true))
-        case .schedule: PanelActions.schedule(.init(hasSelection: true, canJoin: true))
+        case .schedule: PanelActions.schedule(.init(canJoin: true))
         case .chatta: PanelActions.chatta(.init(canSend: true, hasHistory: true))
         case .emojja: PanelActions.emojja(.init(hasSelection: true, canForget: true))
         case .lingva: PanelActions.lingva(.init(hasText: true, suggestion: "correction", learnEnabled: true, canLearn: true,
@@ -94,10 +95,10 @@ import Testing
     @Test func selectaEventsKeepTheirConfiguredOpenAndJoinKeysInTheFooter() {
         let joinable = PanelActions.selecta(.init(selected: .event(canJoin: true), joinKeys: "⌘J", openEventKeys: "⌘O",
                                                   section: "calendar"))
-        #expect(keys(PanelActions.footer(joinable)) == ["⌘J join", "⌘O open", "esc close"])
-        #expect(PanelActions.menu(joinable).map(\.title) == ["Join Meeting", "Open Event", "Jump to Bindings", "Jump to Calendar"])
-        let later = PanelActions.selecta(.init(selected: .event(canJoin: false), joinKeys: "⌘J", openEventKeys: "↩"))
-        #expect(keys(PanelActions.footer(later)) == ["↩ open", "esc close"], "no join before the meeting can be joined")
+        #expect(keys(PanelActions.footer(joinable)) == ["⌘J join", "⌘O my schedule", "esc close"])
+        #expect(PanelActions.menu(joinable).map(\.title) == ["Join Meeting", "Open in My Schedule", "Jump to Bindings", "Jump to Calendar"])
+        let later = PanelActions.selecta(.init(selected: .event(canJoin: false), joinKeys: "⌘J", openEventKeys: "↩", openEventTarget: .calendar))
+        #expect(keys(PanelActions.footer(later)) == ["↩ calendar", "esc close"], "no join before the meeting can be joined")
         let widget = PanelActions.selecta(.init(selected: .widget("approve")))
         #expect(keys(PanelActions.footer(widget)) == ["↩ approve", "esc close"])
         #expect(widget.first?.title == "Approve Widget")
@@ -132,18 +133,27 @@ import Testing
 
     // MARK: My Schedule, Chatta, Emojja, Switch Window
 
-    @Test func myScheduleJoinsOnlyAMeeting() {
-        #expect(keys(PanelActions.schedule(.init(hasSelection: true, canJoin: true))) == ["↩ join", "⌘R refresh", "H hide titles", "esc close"])
-        #expect(enabled(PanelActions.schedule(.init(hasSelection: true, canJoin: false))) == [.refresh, .toggleTitles, .close])
-        #expect(keys(PanelActions.footer(PanelActions.schedule(.init()))) == ["↩ join", "esc close"])
+    @Test func myScheduleFooterHasWhatActsOnTheEventAndTheDay() {
+        let event = PanelActions.schedule(.init(mode: .week, canOpen: true, canJoin: true))
+        #expect(keys(PanelActions.footer(event)) == ["⌘O calendar", "space details", "↩ join", "T today", "H hide titles"])
+        let day = PanelActions.schedule(.init(mode: .month, canOpen: true, entersDay: true, detailsShown: true))
+        #expect(keys(PanelActions.footer(day)) == ["⌘O calendar", "space hide details", "↩ events", "T today", "H hide titles"])
+        let hidden = PanelActions.footer(PanelActions.schedule(.init(titlesHidden: true)))
+        #expect(keys(hidden).last == "H show titles")
+        #expect(enabled(hidden) == [.toggleDetails, .today, .toggleTitles])
+        #expect(!enabled(PanelActions.schedule(.init(canOpen: true))).contains(.join), "no meeting link")
     }
 
-    @Test func myScheduleOpensTheSelectedDayInYearAndNamesTheTitleSwitchByItsState() {
-        let year = PanelActions.schedule(.init(opensDay: true, titlesHidden: true))
-        #expect(keys(year) == ["↩ open day", "⌘R refresh", "H show titles", "esc close"])
-        #expect(enabled(year) == [.openDay, .refresh, .toggleTitles, .close])
-        #expect(PanelActions.menu(year).map(\.title) == ["Open Selected Day", "Refresh", "Show Event Titles"])
-        #expect(PanelActions.menu(PanelActions.schedule(.init())).map(\.title) == ["Join Meeting", "Refresh", "Hide Event Titles"])
+    /// Not the footer's actions, nor the views, which have tabs.
+    @Test func myScheduleMenuHasOnlyWhatThePanelDoesNotShow() {
+        let week = PanelActions.schedule(.init(mode: .week, canOpen: true, canJoin: true))
+        #expect(keys(PanelActions.menu(week)) == ["⌘← previous", "⌘→ next", "⌘↑ whole day", "⌘↓ first event", "⌘R refresh", "⌘W close"])
+        #expect(!enabled(week).contains(.jumpUp) && !enabled(week).contains(.jumpDown))
+        #expect(keys(PanelActions.menu(PanelActions.schedule(.init(mode: .month)))) == ["⌘← previous", "⌘→ next", "⌘R refresh", "⌘W close"])
+        let day = PanelActions.schedule(.init(mode: .day, dayCount: 2, dayPlace: .later))
+        #expect(keys(PanelActions.menu(day)) == ["⌘← previous", "⌘→ next", "⌘↑ first event", "⌘↓ last event", "+ more days", "− fewer days", "⌘R refresh", "⌘W close"])
+        #expect(!enabled(PanelActions.schedule(.init(mode: .day, dayCount: 1))).contains(.fewerDays))
+        #expect(!enabled(PanelActions.schedule(.init(mode: .day, dayCount: 5))).contains(.moreDays))
     }
 
     @Test func chattaShowsTheConfiguredSendKey() {

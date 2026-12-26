@@ -137,8 +137,8 @@ import BobukUI
         XCTAssertFalse(schedule.navigableRows.isEmpty)
         for scale in [1.5, 2.0] {
             PanelTextScale.ting.value = scale
-            try render(ScheduleView(model: schedule, onRefresh: {}, onRequestAccess: {}, onOpenPrivacy: {}, onSelect: { _ in },
-                                    onJoin: { _ in }, onJoinSelected: {}, onClose: {}, onShowActions: {}),
+            try render(ScheduleView(model: schedule, onRefresh: {}, onRequestAccess: {}, onOpenPrivacy: {}, onSelect: { _ in }, onClose: {}, onShowActions: {})
+                           .frame(height: SchedulePanelSize.standard.height),
                        name: "ting-schedule-\(Int(scale * 100))", width: SchedulePanelSize.minimumWidth(textScale: scale),
                        maxHeight: 1_200)
         }
@@ -162,8 +162,7 @@ import BobukUI
         }
         PanelTextScale.ting.value = 1
         func card() -> ScheduleView {
-            ScheduleView(model: schedule, onRefresh: {}, onRequestAccess: {}, onOpenPrivacy: {}, onSelect: { _ in },
-                         onJoin: { _ in }, onJoinSelected: {}, onClose: {}, onShowActions: {})
+            ScheduleView(model: schedule, onRefresh: {}, onRequestAccess: {}, onOpenPrivacy: {}, onSelect: { _ in }, onClose: {}, onShowActions: {})
         }
         for dark in [false, true] {
             ThemeStore.ting.appearance = dark ? .dark : .light

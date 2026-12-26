@@ -140,10 +140,10 @@ struct ScheduleGlanceTests {
         for status in ScheduleRSVP.allCases.map(Optional.some) + [nil] {
             // Only `isDeclined` takes an event out of selecta; a pending one stays, as before it had a badge.
             #expect((ScheduleGlance(events: [invited(status)], now: now).current == nil) == (status == .declined))
-            // Free or busy comes from the event's availability alone.
+            // A declined one leaves the time free, whatever its availability.
             let availability = SchedulePlanner.availability(events: [invited(status)], now: now, calendar: Calendar(identifier: .gregorian))
-            #expect(availability == .busy(invited(status)))
+            #expect(availability == (status == .declined ? .free(until: nil) : .busy(invited(status))))
         }
-        #expect(ScheduleRSVP.allCases.map(\.title) == ["Accepted", "Tentative", "Pending", "Declined"])
+        #expect(ScheduleRSVP.allCases.map(\.title) == ["Accepted", "Tentative", "Not answered", "Declined"])
     }
 }

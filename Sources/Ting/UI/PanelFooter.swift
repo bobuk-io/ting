@@ -13,13 +13,16 @@ struct PanelFooterCommand: Identifiable {
     let action: String
     /// For VoiceOver and the tooltip when the action alone is not clear, such as `previous group`.
     let spoken: String?
+    /// False dims it: the key does nothing now.
+    let isEnabled: Bool
     /// The handler the key calls, with the panel's current selection and settings.
     let perform: () -> Void
 
-    init(_ keys: String, _ action: String, spoken: String? = nil, perform: @escaping () -> Void) {
+    init(_ keys: String, _ action: String, spoken: String? = nil, isEnabled: Bool = true, perform: @escaping () -> Void) {
         self.keys = keys
         self.action = action
         self.spoken = spoken
+        self.isEnabled = isEnabled
         self.perform = perform
     }
 
@@ -143,7 +146,7 @@ struct PanelFooterButton: View {
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
-        let lit = hovering || shownHover == .command(command.id)
+        let lit = command.isEnabled && (hovering || shownHover == .command(command.id))
         Button(action: command.perform) {
             PanelFooterLabel(keys: command.keys, action: command.action, highlighted: lit)
                 .padding(.horizontal, PanelFooter.platePadding * scale)
@@ -152,6 +155,7 @@ struct PanelFooterButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!command.isEnabled)
         // The panel owns the keys: with macOS keyboard navigation on, a focused hint would ring and take them.
         .focusable(false)
         .onHover { hovering = $0 }

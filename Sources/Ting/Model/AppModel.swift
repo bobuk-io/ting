@@ -248,7 +248,9 @@ final class AppModel {
         let previewSchedule = scheduleService == nil && presentsWindows ? SchedulePreview.service() : nil
         let resolvedScheduleService = scheduleService ?? previewSchedule
             ?? (presentsWindows ? EventKitScheduleService() : ScheduleUnavailableService())
-        schedule = ScheduleController(model: ScheduleModel(service: resolvedScheduleService), presentsWindow: presentsWindows,
+        // Tests (no windows) do not keep the view and the hidden titles.
+        schedule = ScheduleController(model: ScheduleModel(service: resolvedScheduleService, modeDefaults: presentsWindows ? .standard : nil),
+                                      presentsWindow: presentsWindows,
                                       canOpenAppURL: previewSchedule == nil ? nil : { _ in false },
                                       openURL: previewSchedule == nil ? nil : SchedulePreview.simulateOpen)
         self.hotkeys = hotkeys ?? HotkeyService()
@@ -649,6 +651,7 @@ final class AppModel {
         clipbawdPanel.forgetSearch()
         emojja.forgetSearch()
         lingva.forgetSearch()
+        schedule.forgetSearch()
     }
 
     /// After a wake, an unlock or a change of screens. A defensive repair: the leader once stopped
@@ -1431,7 +1434,7 @@ final class AppModel {
         lingva.close(keepSearch: true)
         windowSwitch.close()
         gallery.close()
-        schedule.close()
+        schedule.close(keepSearch: true)
         launcha.open()
     }
 
@@ -1459,7 +1462,7 @@ final class AppModel {
         lingva.close(keepSearch: true)
         windowSwitch.close()
         gallery.close()
-        schedule.close()
+        schedule.close(keepSearch: true)
         return microFlow.restore()
     }
 
@@ -1471,7 +1474,7 @@ final class AppModel {
         }
         leader.close()
         launcha.close(keepSearch: true)
-        schedule.close()
+        schedule.close(keepSearch: true)
         emojja.close(keepSearch: true)
         lingva.close(keepSearch: true)
         windowSwitch.close()
@@ -1496,7 +1499,7 @@ final class AppModel {
         leader.close()
         launcha.close(keepSearch: true)
         clipbawdPanel.close(keepSearch: true)
-        schedule.close()
+        schedule.close(keepSearch: true)
         windowSwitch.close()
         gallery.close()
         lingva.close(keepSearch: true)
@@ -1513,7 +1516,7 @@ final class AppModel {
         leader.close()
         launcha.close(keepSearch: true)
         clipbawdPanel.close(keepSearch: true)
-        schedule.close()
+        schedule.close(keepSearch: true)
         windowSwitch.close()
         gallery.close()
         emojja.close(keepSearch: true)
@@ -1541,7 +1544,7 @@ final class AppModel {
         clipbawdPanel.close(keepSearch: true)
         emojja.close(keepSearch: true)
         lingva.close(keepSearch: true)
-        schedule.close()
+        schedule.close(keepSearch: true)
         gallery.close()
         windowSwitch.open()
     }
@@ -1554,7 +1557,7 @@ final class AppModel {
         clipbawdPanel.close(keepSearch: true)
         emojja.close(keepSearch: true)
         lingva.close(keepSearch: true)
-        schedule.close()
+        schedule.close(keepSearch: true)
         windowSwitch.close()
         gallery.open()
     }
@@ -1568,7 +1571,7 @@ final class AppModel {
         lingva.close(keepSearch: true)
         windowSwitch.close()
         gallery.close()
-        schedule.close()
+        schedule.close(keepSearch: true)
         chatta.open(mode: mode, setupPrompt: setupPrompt)
     }
 
@@ -1628,7 +1631,7 @@ final class AppModel {
         lingva.close(keepSearch: true)
         windowSwitch.close()
         gallery.close()
-        schedule.close()
+        schedule.close(keepSearch: true)
     }
 
     /// ⌘, or Settings gear in selecta, launcha, clipbawd or chatta: close the launchers, then show Settings.
@@ -1920,7 +1923,7 @@ final class AppModel {
                 lingva.close(keepSearch: true)
                 windowSwitch.close()
                 gallery.close()
-                schedule.close()
+                schedule.close(keepSearch: true)
             }
         case .application(let index):
             guard !isPaused, !isRecordingHotkey, activeAppShortcuts.indices.contains(index) else { return }
@@ -1948,7 +1951,7 @@ final class AppModel {
             lingva.close(keepSearch: true)
             windowSwitch.close()
             gallery.close()
-            schedule.close()
+            schedule.close(keepSearch: true)
             // The app in front keeps the keyboard, so `context` and `output.to: [app]` work as from the leader.
             // A second press closes the flow it opened.
             microFlow.toggle(id: activeMicroShortcuts[index].micro)
@@ -2001,7 +2004,7 @@ final class AppModel {
             lingva.close(keepSearch: true)
             windowSwitch.close()
             gallery.close()
-            schedule.close()
+            schedule.close(keepSearch: true)
             if !launcha.isOpen, toggleMicroFlow(wasOnScreen: microFlow.isOnScreen) { return }
             launcha.toggle()
         case .clipbawd:
@@ -2014,7 +2017,7 @@ final class AppModel {
             if launcha.isOpen { launcha.close(keepSearch: true) }
             emojja.close(keepSearch: true)
             lingva.close(keepSearch: true)
-            schedule.close()
+            schedule.close(keepSearch: true)
             windowSwitch.close()
             gallery.close()
             clipbawdPanel.toggle()
@@ -2030,7 +2033,7 @@ final class AppModel {
             lingva.close(keepSearch: true)
             windowSwitch.close()
             gallery.close()
-            schedule.close()
+            schedule.close(keepSearch: true)
             chatta.toggle()
         case .chattaWithoutHistory:
             guard !isPaused, !isRecordingHotkey,
@@ -2043,7 +2046,7 @@ final class AppModel {
             if leader.isOpen { leader.close() }
             if launcha.isOpen { launcha.close(keepSearch: true) }
             clipbawdPanel.close(keepSearch: true)
-            schedule.close()
+            schedule.close(keepSearch: true)
             windowSwitch.close()
             gallery.close()
             lingva.close(keepSearch: true)
@@ -2054,7 +2057,7 @@ final class AppModel {
             if leader.isOpen { leader.close() }
             if launcha.isOpen { launcha.close(keepSearch: true) }
             clipbawdPanel.close(keepSearch: true)
-            schedule.close()
+            schedule.close(keepSearch: true)
             windowSwitch.close()
             gallery.close()
             emojja.close(keepSearch: true)
@@ -2084,7 +2087,7 @@ final class AppModel {
             clipbawdPanel.close(keepSearch: true)
             emojja.close(keepSearch: true)
             lingva.close(keepSearch: true)
-            schedule.close()
+            schedule.close(keepSearch: true)
             windowSwitch.toggle()
         }
     }

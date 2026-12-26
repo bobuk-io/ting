@@ -25,7 +25,8 @@ extension Array where Element == PanelMenuAction {
     var footerCommands: [PanelFooterCommand] {
         let shown = Set(PanelActions.footer(map(\.action)).map(\.id))
         return filter { shown.contains($0.action.id) }.map {
-            PanelFooterCommand($0.action.keys, $0.action.label, spoken: $0.action.spoken, perform: $0.perform)
+            PanelFooterCommand($0.action.keys, $0.action.label, spoken: $0.action.spoken,
+                               isEnabled: $0.action.isEnabled || $0.action.role != .footer, perform: $0.perform)
         }
     }
 

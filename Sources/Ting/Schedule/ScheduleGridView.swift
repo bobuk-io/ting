@@ -1,0 +1,403 @@
+import BobukUI
+import SwiftUI
+import TingCore
+
+/// Day and Week: one column per day on an hour grid, 9–18 widened to the days' events; all-day events in a
+/// band above it.
+struct ScheduleGridView: View {
+    let browser: ScheduleBrowser
+    let now: Date
+    let onAction: (ScheduleKeyAction) -> Void
+    let onFocus: (String) -> Void
+    @Environment(\.panelTextScale) private var scale
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        let calendar = browser.calendar
+        let cursor = browser.cursor.date
+        let days = browser.gridDays
+        let loaded = [days.first, days.last].allSatisfy { day in day.map { browser.listedRange?.contains($0) == true } ?? false }
+        // With H: one-colour blocks showing only their times, for sharing the screen.
+        let shown = loaded ? browser.display(browser.detailEvents.filter { !$0.isDeclined }) {
+            $0.isAllDay ? "All day" : ScheduleFormat.range($0.start, $0.end)
+        } : []
+        let events = shown.filter { !$0.isAllDay }
+        let allDay = shown.filter(\.isAllDay)
+        let hours = ScheduleDates.weekHours(events: events, days: days, calendar: calendar)
+        // Too narrow for "Mon 21": the letter goes above the number.
+        let column = (width - 26 * scale) / CGFloat(max(days.count, 1)) - 3
+        let stacked = width > 0 && column < 62 * scale
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 3) {
+                Color.clear.frame(width: 26 * scale, height: 1)
+                ForEach(days, id: \.self) { day in
+                    ScheduleGridHead(day: day, isToday: calendar.isDate(day, inSameDayAs: now), isCursor: day == cursor,
+                                     stacked: stacked, calendar: calendar)
+                        .onTapGesture { onAction(.show(day)) }
+                }
+            }
+            ScheduleAllDayStrip(days: days, cursor: cursor, events: allDay, calendar: calendar,
+                                focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
+            HStack(spacing: 3) {
+                ScheduleHourLabels(hours: hours).frame(width: 26 * scale)
+                ForEach(days, id: \.self) { day in
+                    ScheduleGridColumn(day: day, hours: hours, calendar: calendar,
+                                       events: events, now: now,
+                                       focusedID: day == cursor ? browser.focusedEventID : nil,
+                                       tinted: days.count > 1 && day == cursor,
+                                       onFocus: { id in
+                                           if day != cursor { onAction(.show(day)) }
+                                           onFocus(id)
+                                       }, onDetails: { onAction(.showDetails) })
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+/// The hours beside the grid. Large text in a low panel names only every second or third one, so that the grid never
+/// pushes the footer out.
+private struct ScheduleHourLabels: View {
+    let hours: Range<Int>
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        GeometryReader { geometry in
+            let row = geometry.size.height / CGFloat(max(hours.count, 1))
+            let step = max(1, Int((ScheduleType.time * 1.3 * scale / max(row, 1)).rounded(.up)))
+            ForEach(Array(stride(from: hours.lowerBound, to: hours.upperBound, by: step)), id: \.self) { hour in
+                Text("\(hour)").scaledFont(size: ScheduleType.time, design: .monospaced).foregroundStyle(Color.tingMuted)
+                    .fixedSize()
+                    .offset(y: CGFloat(hour - hours.lowerBound) * row)
+            }
+        }
+    }
+}
+
+/// "Mon 21", the number marked as in Month and Year: solid accent for the cursor, a tint for today.
+private struct ScheduleGridHead: View {
+    let day: Date
+    let isToday: Bool
+    let isCursor: Bool
+    let stacked: Bool
+    let calendar: Calendar
+
+    var body: some View {
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 1)) : AnyLayout(HStackLayout(spacing: 3))
+        layout {
+            Text(stacked ? calendar.veryShortWeekdaySymbols[calendar.component(.weekday, from: day) - 1]
+                 : ScheduleFormat.weekdayShort(day))
+                .scaledFont(size: ScheduleType.weekday)
+                .foregroundStyle(isToday ? Color.tingAmber : (isCursor ? Color.tingInk : Color.tingMuted))
+            Text("\(calendar.component(.day, from: day))").scaledFont(size: ScheduleType.dayHeader, weight: .bold)
+                .foregroundStyle(ScheduleDayMark.ink(isToday: isToday, isCursor: isCursor, muted: false))
+                .padding(.horizontal, 3)
+                .modifier(ScheduleDayMark(isToday: isToday, isCursor: isCursor, gridFocused: true))
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: stacked ? .center : .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ScheduleFormat.shortDay(day))
+        .accessibilityAddTraits(isCursor ? .isSelected : [])
+    }
+}
+
+/// All-day events as bars across their days. More than two rows scroll, with half of the third in view to
+/// say so; the focused one is brought in. Nothing without any.
+private struct ScheduleAllDayStrip: View {
+    let days: [Date]
+    let cursor: Date
+    let events: [ScheduleEvent]
+    let calendar: Calendar
+    let focusedID: String?
+    let onAction: (ScheduleKeyAction) -> Void
+    let onFocus: (String) -> Void
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        let layout = ScheduleAllDayBand.layout(events, days: days, calendar: calendar, maxRows: .max)
+        let rowHeight = 19 * scale
+        if layout.rowCount > 0 {
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    // The rows only give the scroll targets; the bars lie over them.
+                    VStack(spacing: 0) {
+                        ForEach(0..<layout.rowCount, id: \.self) { Color.clear.frame(height: rowHeight).id($0) }
+                    }
+                    .overlay(alignment: .topLeading) { bars(layout, rowHeight: rowHeight) }
+                }
+                .scrollIndicators(layout.rowCount > 2 ? .automatic : .never)
+                .scrollDisabled(layout.rowCount <= 2)
+                .onChange(of: focusedID) {
+                    if let row = layout.bars.first(where: { $0.id == focusedID })?.row { proxy.scrollTo(row) }
+                }
+            }
+            .frame(height: min(CGFloat(layout.rowCount), 2.5) * rowHeight)
+        }
+    }
+
+    /// Columns line up with the hour grid's: the hour labels' width, then 3-point gaps.
+    private func bars(_ layout: ScheduleAllDayBand.Layout, rowHeight: CGFloat) -> some View {
+        GeometryReader { geometry in
+            let label = 26 * scale
+            let column = (geometry.size.width - label - 3 * CGFloat(days.count)) / CGFloat(days.count)
+            ForEach(layout.bars, id: \.id) { bar in
+                if let event = events.first(where: { $0.id == bar.id }) {
+                    let span = CGFloat(bar.last - bar.first + 1)
+                    ScheduleAllDayBar(event: event, focused: event.id == focusedID)
+                        .frame(width: max(span * column + (span - 1) * 3, 0), height: rowHeight - 2)
+                        .offset(x: label + 3 + CGFloat(bar.first) * (column + 3), y: CGFloat(bar.row) * rowHeight)
+                        .onTapGesture { focus(event.id, first: bar.first, last: bar.last) }
+                        .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.showDetails) })
+                }
+            }
+        }
+    }
+
+    /// A click focuses the event; off the cursor day it first moves the cursor to the event's first day.
+    private func focus(_ id: String, first: Int, last: Int) {
+        let cursorIndex = days.firstIndex(of: cursor)
+        if cursorIndex.map({ !(first...last).contains($0) }) ?? true { onAction(.show(days[first])) }
+        onFocus(id)
+    }
+}
+
+private struct ScheduleAllDayBar: View {
+    let event: ScheduleEvent
+    let focused: Bool
+
+    var body: some View {
+        Text(event.title).scaledFont(size: ScheduleType.allDay).lineLimit(1)
+            .foregroundStyle(event.isDimmed ? Color.tingMuted : Color.tingInk)
+            .padding(.leading, 6)
+            .padding(.trailing, 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .modifier(ScheduleEventBlock(event: event, focused: focused, shape: ScheduleEventBlock.rounded))
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel([event.title, "all day", event.rsvp?.title].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityAddTraits(focused ? .isSelected : [])
+    }
+}
+
+private struct ScheduleGridColumn: View {
+    let day: Date
+    let hours: Range<Int>
+    let calendar: Calendar
+    let events: [ScheduleEvent]
+    let now: Date
+    let focusedID: String?
+    /// The cursor day among several.
+    let tinted: Bool
+    let onFocus: (String) -> Void
+    let onDetails: () -> Void
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        GeometryReader { geometry in
+            let height = geometry.size.height
+            let shown = events.filter { span(of: $0) != nil }
+            let lanes = ScheduleLanes.assign(shown)
+            ZStack(alignment: .topLeading) {
+                ForEach(1..<max(hours.count, 1), id: \.self) { index in
+                    Rectangle().fill(Color.tingMuted.opacity(0.18)).frame(height: 0.5)
+                        .offset(y: CGFloat(index) / CGFloat(hours.count) * height)
+                }
+                ForEach(shown) { event in
+                    if let span = span(of: event) {
+                        let placement = lanes[event.id] ?? .init(lane: 0, laneCount: 1)
+                        let laneWidth = (geometry.size.width - 4) / CGFloat(placement.laneCount)
+                        let focused = event.id == focusedID
+                        let blockHeight = max(12, (span.upperBound - span.lowerBound) * height)
+                        ScheduleGridLabel(event: event, day: day, wide: laneWidth >= 150 * scale, height: blockHeight - 4)
+                        .padding(.leading, 7)
+                        .padding(.trailing, 4)
+                        .padding(.vertical, 2)
+                        .frame(width: max(laneWidth - 1, 4), height: blockHeight,
+                               alignment: .topLeading)
+                        .modifier(ScheduleEventBlock(event: event, focused: focused, shape: ScheduleEventBlock.rounded))
+                        .offset(x: 2 + CGFloat(placement.lane) * laneWidth, y: span.lowerBound * height)
+                        .onTapGesture { onFocus(event.id) }
+                        .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel([event.title, ScheduleFormat.blockRange(event, on: day), event.location, event.rsvp?.title]
+                            .compactMap { $0 }.joined(separator: ", "))
+                        .accessibilityAddTraits(focused ? .isSelected : [])
+                    }
+                }
+                if let nowY = fraction(of: now) {
+                    // As in Calendar.app: the dot sits half outside the day, with a rim that parts it from the events.
+                    Rectangle().fill(Color.tingAmber).frame(height: 2)
+                        .overlay(alignment: .leading) {
+                            Circle().fill(Color.tingAmber).frame(width: 10, height: 10)
+                                .background(Circle().fill(Color.tingPanel).padding(-1))
+                                .offset(x: -5)
+                        }
+                        .offset(y: nowY * height - 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .background(RoundedRectangle(cornerRadius: 5).fill(tinted ? Color.tingAmber.opacity(0.09) : Color.tingInk.opacity(0.045)))
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Where `date` falls in the column, from 0 at the top to 1 at the bottom; nil off this day's shown hours.
+    private func fraction(of date: Date) -> CGFloat? {
+        guard calendar.isDate(date, inSameDayAs: day) else { return nil }
+        let hour = ScheduleDates.clockHour(of: date, on: day, calendar: calendar)
+        guard hour >= Double(hours.lowerBound), hour <= Double(hours.upperBound) else { return nil }
+        return CGFloat((hour - Double(hours.lowerBound)) / Double(hours.count))
+    }
+
+    /// The event's top and bottom as fractions of the column, clipped to this day and the shown hours.
+    private func span(of event: ScheduleEvent) -> ClosedRange<CGFloat>? {
+        span(from: event.start, to: event.end)
+    }
+
+    private func span(from startDate: Date, to endDate: Date) -> ClosedRange<CGFloat>? {
+        guard let clock = ScheduleDates.clockHours(from: startDate, to: endDate, on: day, calendar: calendar) else { return nil }
+        let start = max(clock.lowerBound - Double(hours.lowerBound), 0)
+        let end = min(clock.upperBound - Double(hours.lowerBound), Double(hours.count))
+        guard end > start else { return nil }
+        return CGFloat(start / Double(hours.count))...CGFloat(end / Double(hours.count))
+    }
+}
+
+/// A block's title with its time under it, then the place on the lines left. A short block has them
+/// after its title if it is wide, and only the title if it is not.
+private struct ScheduleGridLabel: View {
+    let event: ScheduleEvent
+    let day: Date
+    let wide: Bool
+    let height: CGFloat
+    @Environment(\.panelTextScale) private var scale
+
+    /// The title's lines are 14 points high, the smaller ones 12.
+    private static let titleLine: CGFloat = 14
+    private static let line: CGFloat = 12
+
+    var body: some View {
+        let height = height / scale
+        // A narrow block gives the title a second line once the time has one.
+        let titleLines = !wide && height >= 2 * Self.titleLine + Self.line ? 2 : 1
+        let lines = Int((height - CGFloat(titleLines) * Self.titleLine) / Self.line)
+        if lines >= 1 {
+            VStack(alignment: .leading, spacing: 0) {
+                title.lineLimit(titleLines)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    // Before the place, which would take half the line and leave no room for the clock.
+                    time.layoutPriority(1)
+                    if wide && lines == 1 { place(lines: 1) }
+                }
+                if lines > 1 { place(lines: min(lines - 1, 2)) }
+            }
+        } else if wide {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                title.lineLimit(1).layoutPriority(1)
+                time.layoutPriority(2)
+                place(lines: 1)
+            }
+        } else {
+            title.lineLimit(1)
+        }
+    }
+
+    private var title: some View { Text(event.title).scaledFont(size: ScheduleType.weekEventTitle, weight: wide ? .medium : nil) }
+
+    /// With H the title is the time already.
+    @ViewBuilder private var time: some View {
+        let range = ScheduleFormat.blockRange(event, on: day)
+        if !event.calendarTitle.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                ScheduleClockTime(text: range)
+                ScheduleClockTime(text: range, showsClock: false)
+                ScheduleClockTime(text: ScheduleFormat.dayTime(event, on: day))
+                ScheduleClockTime(text: ScheduleFormat.dayTime(event, on: day), showsClock: false)
+            }
+        }
+    }
+
+    @ViewBuilder private func place(lines: Int) -> some View {
+        if let location = event.location {
+            Text(location).scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(lines)
+        }
+    }
+}
+
+/// A time under an event's title, after a small clock.
+struct ScheduleClockTime: View {
+    let text: String
+    var showsClock = true
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 1.5 * scale) {
+            if showsClock { Image(systemName: "clock").scaledFont(size: 9).accessibilityHidden(true) }
+            Text(text).scaledFont(size: 10).monospacedDigit().lineLimit(1)
+        }
+        .foregroundStyle(Color.tingMuted)
+    }
+}
+
+/// An event's fill in its calendar colour with the reply on its edge, and an accent outline when focused.
+struct ScheduleEventBlock: ViewModifier {
+    let event: ScheduleEvent
+    let focused: Bool
+    let shape: UnevenRoundedRectangle
+    /// Of the block, not of the selection's outline.
+    var opacity: Double = 1
+
+    static let rounded = UnevenRoundedRectangle(topLeadingRadius: 3, bottomLeadingRadius: 3, bottomTrailingRadius: 3, topTrailingRadius: 3)
+
+    func body(content: Content) -> some View {
+        let color = ScheduleFormat.color(event.calendarColorHex)
+        content
+            .background(shape.fill(ScheduleFormat.fill(event)))
+            .overlay(alignment: .leading) { ScheduleEdge(event: event).frame(width: 3) }
+            .overlay {
+                if event.rsvp == .pending { shape.stroke(color.opacity(0.8), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
+            }
+            .clipShape(shape)
+            .opacity(opacity)
+            .overlay { if focused { shape.stroke(Color.tingAmber, lineWidth: 2) } }
+    }
+}
+
+/// An event's edge in its calendar colour: solid, or dashed while the reply is tentative or missing.
+struct ScheduleEdge: View {
+    let event: ScheduleEvent
+
+    var body: some View {
+        let color = ScheduleFormat.color(event.calendarColorHex)
+        if event.isUnsettled {
+            Canvas { context, size in
+                var line = Path()
+                line.move(to: CGPoint(x: size.width / 2, y: 0))
+                line.addLine(to: CGPoint(x: size.width / 2, y: size.height))
+                context.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: size.width, dash: [4, 3]))
+            }
+        } else {
+            Rectangle().fill(color)
+        }
+    }
+}
+
+extension ScheduleEvent {
+    /// Tentative or not answered yet.
+    var isUnsettled: Bool { rsvp == .tentative || rsvp == .pending }
+
+    /// A timed event that shows as Free. All-day events are never busy or free, so never dimmed.
+    var isDimmed: Bool { !isBusy && !isAllDay }
+
+    /// Declined, except with H, whose copies have no calendar title and show no reply.
+    var showsDeclined: Bool { isDeclined && !calendarTitle.isEmpty }
+
+    /// The reply in words.
+    var replyTitle: String? { showsDeclined ? "Declined" : rsvp?.title }
+}

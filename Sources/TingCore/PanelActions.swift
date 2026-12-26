@@ -40,7 +40,8 @@ public enum PanelActionID: String, Hashable, Sendable {
     case open, joinMeeting, openEvent, jumpTop, jumpBottom, back
     case reveal, jumpToFiles, editShortcut
     case paste, pasteAlternate, pasteKeepOpen, copy, remove, forget, previousGroup, nextGroup
-    case join, refresh, openDay, toggleTitles
+    case join, refresh, toggleTitles, today, enterDay, previousPeriod, nextPeriod
+    case jumpUp, jumpDown, moreDays, fewerDays
     case send, previousPrompt, newChat, stop
     case switchWindow, previousRow, nextRow
     case translateAsTyped, takeSuggestion, learn, lookUp, toggleDetails, scrollDetailsUp, scrollDetailsDown
@@ -55,6 +56,8 @@ public struct PanelAction: Equatable, Sendable, Identifiable {
         case primary
         /// Every other key: only the menu.
         case secondary
+        /// Only the footer, which has room for all of them and dims those that do nothing now: My Schedule.
+        case footer
         /// Esc: only the footer. In the menu Esc closes the menu.
         case exit
     }
@@ -89,7 +92,7 @@ public struct PanelAction: Equatable, Sendable, Identifiable {
     }
 
     public var inFooter: Bool { role != .secondary }
-    public var inMenu: Bool { role != .exit }
+    public var inMenu: Bool { role != .exit && role != .footer }
 }
 
 /// Each panel's actions from its state, and the footer and menu chosen from them.
@@ -134,6 +137,8 @@ public enum PanelActions {
         public var hasReturnBinding: Bool
         public var joinKeys: String
         public var openEventKeys: String
+        /// Where that opens the event (a setting).
+        public var openEventTarget: ScheduleOpenTarget
         /// `calendar` or `widgets` while that section shows, else nil.
         public var section: String?
         public var sectionAtTop: Bool
@@ -141,11 +146,13 @@ public enum PanelActions {
         public var inGroup: Bool
 
         public init(selected: Selected = .none, hasReturnBinding: Bool = false, joinKeys: String = "", openEventKeys: String = "",
+                    openEventTarget: ScheduleOpenTarget = .mySchedule,
                     section: String? = nil, sectionAtTop: Bool = false, hasBindings: Bool = true, inGroup: Bool = false) {
             self.selected = selected
             self.hasReturnBinding = hasReturnBinding
             self.joinKeys = joinKeys
             self.openEventKeys = openEventKeys
+            self.openEventTarget = openEventTarget
             self.section = section
             self.sectionAtTop = sectionAtTop
             self.hasBindings = hasBindings
@@ -161,8 +168,10 @@ public enum PanelActions {
                 actions.append(.init(.joinMeeting, title: "Join Meeting", keys: state.joinKeys, label: "join",
                                      spoken: "join the meeting", role: .primary))
             }
-            actions.append(.init(.openEvent, title: "Open Event", keys: state.openEventKeys, label: "open",
-                                 spoken: "open the event", role: .primary))
+            // The place, not "open": My Schedule's own ⌘O always goes to Calendar.
+            let place = state.openEventTarget.title
+            actions.append(.init(.openEvent, title: "Open in \(place)", keys: state.openEventKeys, label: place.lowercased(),
+                                 spoken: "open the event in \(place)", role: .primary))
         case .widget(let verb):
             actions.append(.init(.open, title: "\(verb.prefix(1).uppercased())\(verb.dropFirst()) Widget", keys: "↩",
                                  label: verb, spoken: "\(verb) the widget", role: .primary))
@@ -245,32 +254,74 @@ public enum PanelActions {
 
     // MARK: My Schedule
 
+    /// What is selected in Day and Week, for ⌘↑ and ⌘↓: nothing on a day without events, the whole day, its first timed
+    /// event (or an all-day one above it), or a later one.
+    public enum ScheduleDayPlace: Sendable { case noEvents, day, first, later }
+
     public struct ScheduleState: Equatable, Sendable {
-        public var hasSelection: Bool
+        public var mode: ScheduleViewMode
+        /// Day's columns.
+        public var dayCount: Int
+        /// The selected event has a link to Calendar.
+        public var canOpen: Bool
         /// The selected event has a meeting link.
         public var canJoin: Bool
-        /// Year has no event rows: ↩ opens the selected date in Day.
-        public var opensDay: Bool
+        /// On a day of Month or Year ↩ goes to its events.
+        public var entersDay: Bool
+        /// False on a day known to have none.
+        public var canEnterDay: Bool
+        public var detailsShown: Bool
         public var titlesHidden: Bool
+        public var dayPlace: ScheduleDayPlace
 
-        public init(hasSelection: Bool = false, canJoin: Bool = false, opensDay: Bool = false, titlesHidden: Bool = false) {
-            self.hasSelection = hasSelection
+        public init(mode: ScheduleViewMode = .schedule, dayCount: Int = 1, canOpen: Bool = false, canJoin: Bool = false,
+                    entersDay: Bool = false, canEnterDay: Bool = true, detailsShown: Bool = false, titlesHidden: Bool = false,
+                    dayPlace: ScheduleDayPlace = .noEvents) {
+            self.mode = mode
+            self.dayCount = dayCount
+            self.canOpen = canOpen
             self.canJoin = canJoin
-            self.opensDay = opensDay
+            self.entersDay = entersDay
+            self.canEnterDay = canEnterDay
+            self.detailsShown = detailsShown
             self.titlesHidden = titlesHidden
+            self.dayPlace = dayPlace
         }
     }
 
+    /// Unlike other panels, the footer has what acts on the event and the day, and leaves Close to the menu.
+    /// The menu lists only what the panel does not show: not the footer's actions, nor the views, which have their tabs.
     public static func schedule(_ state: ScheduleState) -> [PanelAction] {
-        let primary: PanelAction = state.opensDay
-            ? .init(.openDay, title: "Open Selected Day", keys: "↩", label: "open day", spoken: "open the selected day", role: .primary)
-            : .init(.join, title: "Join Meeting", keys: "↩", label: "join", spoken: "join the selected meeting", role: .primary,
-                    isEnabled: state.hasSelection && state.canJoin)
-        return [primary,
-                .init(.refresh, title: "Refresh", keys: "⌘R", label: "refresh", scope: .panel),
+        let place = state.dayPlace
+        let jumps: [PanelAction] = state.mode != .day && state.mode != .week ? [] : [
+            .init(.jumpUp, title: place == .later ? "First Event" : "Whole Day", keys: "⌘↑", label: place == .later ? "first event" : "whole day",
+                  scope: .panel, isEnabled: place == .first || place == .later),
+            .init(.jumpDown, title: place == .first || place == .later ? "Last Event" : "First Event", keys: "⌘↓",
+                  label: place == .first || place == .later ? "last event" : "first event", scope: .panel, isEnabled: place != .noEvents),
+        ]
+        let days: [PanelAction] = state.mode != .day ? [] : [
+            .init(.moreDays, title: "More Days", keys: "+", label: "more days", scope: .panel,
+                  isEnabled: ScheduleDates.dayCounts.contains(state.dayCount + 1)),
+            .init(.fewerDays, title: "Fewer Days", keys: "−", label: "fewer days", scope: .panel,
+                  isEnabled: ScheduleDates.dayCounts.contains(state.dayCount - 1)),
+        ]
+        return [.init(.openEvent, title: "Open in Calendar", keys: "⌘O", label: "calendar", spoken: "open in Calendar", role: .footer,
+                      isEnabled: state.canOpen),
+                .init(.toggleDetails, title: state.detailsShown ? "Hide Details" : "Show Details", keys: "space",
+                      label: state.detailsShown ? "hide details" : "details", role: .footer),
+                state.entersDay
+                    ? .init(.enterDay, title: "Go to Events", keys: "↩", label: "events", spoken: "go to the events of the day",
+                            role: .footer, isEnabled: state.canEnterDay)
+                    : .init(.join, title: "Join Meeting", keys: "↩", label: "join", spoken: "join the selected meeting", role: .footer,
+                            isEnabled: state.canJoin),
+                .init(.today, title: "Today", keys: "T", label: "today", role: .footer, scope: .panel),
                 .init(.toggleTitles, title: state.titlesHidden ? "Show Event Titles" : "Hide Event Titles", keys: "H",
-                      label: state.titlesHidden ? "show titles" : "hide titles", scope: .panel),
-                .init(.close, title: "Close", keys: "esc", label: "close", role: .exit, scope: .panel)]
+                      label: state.titlesHidden ? "show titles" : "hide titles", role: .footer, scope: .panel),
+                .init(.previousPeriod, title: "Previous", keys: "⌘←", label: "previous", scope: .panel),
+                .init(.nextPeriod, title: "Next", keys: "⌘→", label: "next", scope: .panel)]
+            + jumps + days
+            + [.init(.refresh, title: "Refresh", keys: "⌘R", label: "refresh", scope: .panel),
+               .init(.close, title: "Close", keys: "⌘W", label: "close", scope: .panel)]
     }
 
     // MARK: Chatta
