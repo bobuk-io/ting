@@ -9,6 +9,10 @@ Then record an optional hotkey or find the app in launcha. Ting does not run it 
 grant approval on install. On first run of new code, review the file before
 approving it.
 
+Search also finds authors: `disconnecter` finds the listings by `@Disconnecter`. A
+listing with an author shows `by @Disconnecter`. This is attribution only, not proof
+of identity, a review or an approval.
+
 The in-app catalog and YAML come from the release tag of the running Ting version,
 not `main`. Gallery changes reach the app with the next Ting release.
 
@@ -51,6 +55,7 @@ Running twice may not restore punctuation: `привет,` → `ghbdtn,` → `п
    it reads or changes, what it sends and where, and which tools and permissions
    it needs. Set the minimum Ting version that supports the YAML, not the version
    that introduced the gallery. When the YAML has an `icon`, copy it to `icon` here. See the [format guide](../FORMAT.md).
+   The same goes for `author` (see [Name the author](#name-the-author)).
 3. Run `ting-micro check docs/micro-apps/gallery/<id>.yaml`. Set `sha256` from
    `shasum -a 256 docs/micro-apps/gallery/<id>.yaml`, and update it when bytes change.
    Run `swift test --filter MicroAppGallery` to check the published catalog.
@@ -58,6 +63,30 @@ Running twice may not restore punctuation: `привет,` → `ghbdtn,` → `п
    against the listing before merging. The listing appears on GitHub after merge
    and in Ting once included in a release. Ting never updates an already installed
    file automatically.
+
+### Name the author
+
+`author` is optional: a display name or a handle, in the YAML and in `catalog.json`.
+Quote a handle in YAML:
+
+```yaml
+author: "@Disconnecter"
+```
+
+```json
+"author": "@Disconnecter",
+"minimumTingVersion": "0.10.1",
+```
+
+- Both values must be exactly equal, or both absent. The gallery shows and searches
+  the catalog value without downloading the YAML; `swift test --filter MicroAppGallery`
+  compares them.
+- `author` needs Ting 0.10.1 or later, so `minimumTingVersion` must not be lower.
+  Older versions refuse the YAML because of the unknown key.
+- A library has no `author`, and `inherit` never supplies one: write it in the
+  micro-app itself.
+- It is attribution only. Ting does not check it, and it changes nothing in the
+  review of a listing or in the approval on the first run.
 
 ## Preview a local catalog
 

@@ -149,6 +149,133 @@ final class GalleryPanelTests: XCTestCase {
         }
     }
 
+    // MARK: Authors
+
+    private struct Shown: Equatable { let role: String, text: String }
+
+    private static let bylines = ["by @Disconnecter", "by [Jane](https://example.com) **Doe**"]
+
+    /// Three made-up listings: a handle, a name that looks like Markdown, and none.
+    private func authorsClient(onReview: @escaping () -> Void) throws -> GalleryClient {
+        let rows = [("swap-letters", "Swap Letters", "@Disconnecter"), ("sort-names", "Sort Names", "[Jane](https://example.com) **Doe**"),
+                    ("plain-tool", "Plain Tool", nil)].map { id, title, author in
+            var row = ["id": id, "title": title, "description": "Example.", "dataAccess": "None.", "requirements": "None.",
+                       "minimumTingVersion": "0.7.28", "sha256": String(repeating: "a", count: 64)]
+            row["author"] = author
+            return row
+        }
+        let data = try JSONSerialization.data(withJSONObject: ["version": 1, "listings": rows])
+        return GalleryClient(index: { try MicroAppGallery.decode(data) },
+                             review: { _, _ in onReview(); throw URLError(.badURL) })
+    }
+
+    /// A window that is never on screen. SwiftUI builds its accessibility tree only for an assistive
+    /// app; this asks for it in this process, without the system's Accessibility permission.
+    private func offscreen(_ view: some View, width: CGFloat, height: CGFloat) -> NSWindow {
+        func expose(_ on: Bool) {
+            NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: NSNumber(value: on),
+                                         with: "AXEnhancedUserInterface")
+        }
+        expose(true)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: view.environment(\.colorScheme, .light)
+            .background(Color(nsColor: .windowBackgroundColor)))
+        addTeardownBlock { @MainActor in
+            XCTAssertFalse(window.isVisible)
+            window.close()
+            expose(false)
+        }
+        return window
+    }
+
+    private func shown(in window: NSWindow) -> [Shown] {
+        var found: [Shown] = []
+        // SwiftUI's nodes answer the accessibility selectors without declaring the protocol.
+        func value(_ element: NSObject, _ key: String) -> Any? {
+            element.responds(to: NSSelectorFromString(key)) ? element.value(forKey: key) : nil
+        }
+        func visit(_ element: NSObject, depth: Int) {
+            guard depth < 60 else { return }
+            for key in ["accessibilityLabel", "accessibilityTitle", "accessibilityValue"] {
+                if let text = value(element, key) as? String, !text.isEmpty {
+                    found.append(Shown(role: value(element, "accessibilityRole") as? String ?? "", text: text))
+                }
+            }
+            for case let child as NSObject in value(element, "accessibilityChildren") as? [Any] ?? [] { visit(child, depth: depth + 1) }
+        }
+        window.contentView?.layoutSubtreeIfNeeded()
+        window.contentView?.displayIfNeeded()
+        if let content = window.contentView { visit(content, depth: 0) }
+        return found
+    }
+
+    /// Every text with "by ", except the line "Curated by Ting." of the Settings gallery.
+    private func bylines(in window: NSWindow) -> [Shown] {
+        shown(in: window).filter { $0.text.contains("by ") && $0.text != "Curated by Ting." }
+    }
+
+    /// `BOBUKKIT_PREVIEW_DIR` gets a picture of each view.
+    private func picture(_ window: NSWindow, _ name: String) throws {
+        guard let path = ProcessInfo.processInfo.environment["BOBUKKIT_PREVIEW_DIR"], let content = window.contentView else { return }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let bitmap = try XCTUnwrap(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+        content.cacheDisplay(in: content.bounds, to: bitmap)
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name + ".png"))
+    }
+
+    func testThePanelShowsTheAuthorOfTheSelectedListingFromTheCatalogAlone() async throws {
+        var reviews = 0
+        let gallery = GalleryController(client: try authorsClient { reviews += 1 }, tingVersion: "9.0.0", presentsWindow: false)
+        gallery.open()
+        try await wait("the catalog") { gallery.state.gallery != nil }
+        let window = offscreen(GalleryCard(controller: gallery, state: gallery.state), width: 780, height: 520)
+        for (index, byline) in Self.bylines.enumerated() {
+            gallery.state.selection = index
+            // Literal text with no action: neither a link nor a button.
+            try await wait(byline) { self.bylines(in: window) == [Shown(role: "AXStaticText", text: byline)] }
+            try picture(window, "panel-author-\(index + 1)")
+        }
+        gallery.state.selection = 2
+        try await wait("no byline") { self.bylines(in: window).isEmpty }
+        XCTAssertTrue(shown(in: window).contains { $0.text.contains("Plain Tool") })
+        try picture(window, "panel-no-author")
+
+        gallery.state.query = "disconnecter"
+        XCTAssertEqual(gallery.state.rows.map(\.id), ["swap-letters"])
+        try await wait("the found author") { self.bylines(in: window).map(\.text) == [Self.bylines[0]] }
+        XCTAssertEqual(reviews, 0, "browsing and searching download no YAML")
+    }
+
+    func testSettingsGalleryShowsAuthorsFromTheCatalogAlone() async throws {
+        var reviews = 0
+        let view = MicroAppGalleryView(tingVersion: "9.0.0", client: try authorsClient { reviews += 1 })
+        let window = offscreen(view.environment(try appModel()), width: 560, height: 520)
+        // The third listing has no byline; the others are literal text, neither a link nor a button.
+        try await wait("the bylines") { self.bylines(in: window) == Self.bylines.map { Shown(role: "AXStaticText", text: $0) } }
+        XCTAssertTrue(shown(in: window).contains { $0.text == "Plain Tool" })
+        try picture(window, "settings-authors")
+
+        func searchField(in view: NSView?) -> NSSearchField? {
+            (view as? NSSearchField) ?? view?.subviews.lazy.compactMap { searchField(in: $0) }.first
+        }
+        let field = try XCTUnwrap(searchField(in: window.contentView))
+        func search(_ text: String) {
+            field.stringValue = text
+            field.sendAction(field.action, to: field.target)
+        }
+        search("disconnecter")
+        try await wait("the found author") { self.bylines(in: window).map(\.text) == [Self.bylines[0]] }
+        XCTAssertFalse(shown(in: window).contains { $0.text == "Plain Tool" || $0.text == "Sort Names" })
+        search("plain")
+        try await wait("the listing without an author") { self.shown(in: window).contains { $0.text == "Plain Tool" } }
+        XCTAssertEqual(bylines(in: window), [])
+        XCTAssertEqual(reviews, 0, "browsing and searching download no YAML")
+    }
+
     /// `TING_GALLERY_PANEL_IMAGE=/path.png` writes a picture of the panel for a look by eye.
     func testRenderPanelOffscreen() async throws {
         guard let output = ProcessInfo.processInfo.environment["TING_GALLERY_PANEL_IMAGE"] else { return }

@@ -14,6 +14,12 @@ struct GalleryClient {
     /// Downloads and checks one file; the number is the longest allowed `timeout`.
     var review: (MicroAppGallery.Listing, Int) async throws -> MicroAppGallerySource.Review
 
+    /// The catalog and files of the release tag `tingVersion` on GitHub.
+    static func official(tingVersion: String) -> GalleryClient {
+        GalleryClient(index: { try await MicroAppGallerySource.index(tingVersion: tingVersion) },
+                      review: { try await MicroAppGallerySource.review($0, tingVersion: tingVersion, maxTimeLimit: $1) })
+    }
+
     static let offline = GalleryClient(index: { throw URLError(.notConnectedToInternet) },
                                        review: { _, _ in throw URLError(.notConnectedToInternet) })
 }

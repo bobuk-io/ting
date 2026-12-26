@@ -211,10 +211,7 @@ final class AppModel {
         let galleryVersion = presentsWindows ? AgentPromptSource.version(bundle: .main) : TingVersion.marketing
         gallery = GalleryController(
             // Tests (no windows) never use the network.
-            client: galleryClient ?? (presentsWindows ? GalleryClient(
-                index: { try await MicroAppGallerySource.index(tingVersion: galleryVersion) },
-                review: { try await MicroAppGallerySource.review($0, tingVersion: galleryVersion, maxTimeLimit: $1) }
-            ) : .offline),
+            client: galleryClient ?? (presentsWindows ? .official(tingVersion: galleryVersion) : .offline),
             tingVersion: galleryVersion, presentsWindow: presentsWindows)
         if let theme {
             self.theme = theme

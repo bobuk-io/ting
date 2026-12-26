@@ -176,7 +176,12 @@ private struct GalleryDetails: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(listing.title).scaledFont(size: 15, weight: .semibold).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(listing.title).scaledFont(size: 15, weight: .semibold).accessibilityAddTraits(.isHeader)
+                    if let author = listing.author {
+                        Text(verbatim: "by \(author)").scaledFont(size: 11.5).foregroundStyle(Color.tingMuted)
+                    }
+                }
                 Text(listing.description).scaledFont(size: 12.5)
                 section("Data", listing.dataAccess)
                 section("Needs", listing.requirements)

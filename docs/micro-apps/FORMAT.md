@@ -56,6 +56,7 @@ log `/tmp/x.json.micro-errors.log`.
 format: ting.microapp/2          # required, exactly this text
 id: dns-lookup                   # optional; default: the file name without .yaml
 name: DNS lookup                 # optional; shown in menus; default: the id
+author: "@Disconnecter"          # optional; who made it: a name or a quoted handle
 description: Look up a domain.   # required, one line
 tools: [dig, whois]              # optional; programs the code needs on PATH
 hidden: false                    # optional; true: not listed in launcha
@@ -88,6 +89,16 @@ output:                          # optional; without it nothing is shown or copi
   the first by file name works, the second is broken.
 - `name`, `description` and `prompt` are one line. `hidden`, `remember` and
   `required` are `true` or `false`, not `yes` or `"true"`.
+- `author` says who made the file: a display name (`author: Jane Doe`) or a handle.
+  Put a handle in quotes, `author: "@Disconnecter"`, because a plain value cannot
+  start with `@`. It is one line of text and not empty; a number, `true`, `false` or
+  `null` is an error unless it is in quotes. It is attribution only: Ting does not
+  check who wrote the file, and an author is no proof of identity and no approval.
+  The person still reviews the code on the first run. A library has no `author`, and
+  a file with `inherit` gets none from it. The gallery shows it as `by @Disconnecter`
+  and finds it in search; a gallery listing repeats it in `catalog.json`. `author`
+  needs Ting 0.10.1 or later: older versions refuse the file because of the unknown
+  key, so leave it out of a file that must work there.
 - `icon` is shown in the leader menu, launcha and Settings in place of the
   terminal symbol: one character (an emoji such as `🌐` or a letter) or the name
   of an SF Symbol in lower case, such as `globe` or `text.magnifyingglass`. A
@@ -818,7 +829,8 @@ The file is the library with the file's keys over it:
 - `steps`: each item names a library step by `id` and changes only the keys it
   writes; maps inside (`params`, `env`, `headers`, `query`, `body`) merge key by
   key. A change cannot change the kind of a step or add a step;
-- the file keeps its own `id`, `name`, `hidden`, `icon` and `remember`.
+- the file keeps its own `id`, `name`, `author`, `hidden`, `icon` and `remember`.
+  The author of a micro-app is never taken from a library.
 
 A library param that no step reads any more, because step `params` set it, is
 not asked. Use `inherit` for micro-apps that differ only in values, such as one

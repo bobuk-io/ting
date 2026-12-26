@@ -85,6 +85,9 @@ public struct MicroApp: Equatable, Sendable {
     public var hidden: Bool
     /// From the `icon` key; `nil` when the file has none. `microIcons` of the config wins over it.
     public var icon: MicroIcon?
+    /// Who made the file, from the `author` key: a name or a handle such as `@Disconnecter`. It is
+    /// attribution only; nothing checks it, and it approves nothing.
+    public var author: String?
     /// Offer the last used parameter values next time (default `true`).
     public var remember: Bool
     /// From the `running_panel` key; `.panel` when the file has none.
@@ -230,7 +233,7 @@ public enum MicroAppChecker {
     public static let maxFileSize = 256 * 1024
     public static var tooLargeMessage: String { "the file is larger than \(maxFileSize / 1024) KB" }
     public static let notUTF8Message = "the file is not UTF-8 text"
-    public static let topKeys = ["format", "inherit", "id", "name", "description", "tools", "hidden", "icon", "remember", "running_panel", "timeout",
+    public static let topKeys = ["format", "inherit", "id", "name", "author", "description", "tools", "hidden", "icon", "remember", "running_panel", "timeout",
                                  "params", "context", "input", "command", "steps", "output"]
     /// The keys of a library file (`libs/NAME.yaml`).
     public static let libraryKeys = ["format", "description", "tools", "timeout", "params", "context", "input", "steps", "output"]
@@ -426,6 +429,23 @@ public enum MicroAppChecker {
             return s.value
         }
 
+        /// `author`: one line of text. The YAML subset keeps every plain value as text, so a value
+        /// that YAML reads as a number, a boolean or null is refused here unless it is in quotes.
+        mutating func author(_ node: YAMLNode) -> String? {
+            guard let text = string(node, "author"), case .scalar(let s) = node else { return nil }
+            if text.contains(where: \.isNewline) {
+                fail(s.line, "`author` must be one line")
+                return nil
+            }
+            // The number, boolean and null forms of the YAML 1.2 core schema; the parser already took `null` and `~`.
+            let other = #/true|True|TRUE|false|False|FALSE|Null|NULL|[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+|[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?|[-+]?\.(inf|Inf|INF)|\.(nan|NaN|NAN)/#
+            if s.style == .plain, text.wholeMatch(of: other) != nil {
+                fail(s.line, "`author` must be a text value; put `\(text)` in quotes")
+                return nil
+            }
+            return text
+        }
+
         mutating func bool(_ node: YAMLNode, _ what: String) -> Bool? {
             if case .scalar(let s) = node, s.style == .plain {
                 if s.value == "true" { return true }
@@ -518,6 +538,7 @@ public enum MicroAppChecker {
 
             let name = top["name"].flatMap { string($0.value, "name") }
             parsedName = name
+            let author = top["author"].flatMap { self.author($0.value) }
             let description = top["description"].flatMap { string($0.value, "description") }
 
             var tools: [String] = []
@@ -596,6 +617,7 @@ public enum MicroAppChecker {
                                    params: kept.map(\.param), context: declaredContext, input: input, command: command, output: output,
                                    timeLimit: timeLimit)
                 app.icon = icon
+                app.author = author
                 app.runningPanel = runningPanel
                 return app
             }
@@ -603,6 +625,7 @@ public enum MicroAppChecker {
                                params: kept.map(\.param), context: declaredContext, input: input, steps: steps, output: output,
                                timeLimit: timeLimit, source: text)
             app.icon = icon
+            app.author = author
             app.runningPanel = runningPanel
             return app
         }

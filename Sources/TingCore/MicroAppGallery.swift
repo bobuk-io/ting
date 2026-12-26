@@ -13,6 +13,9 @@ public struct MicroAppGallery: Decodable, Sendable {
         public let sha256: String
         /// The `icon` of the YAML, so a list can show it without downloading the file.
         public let icon: String?
+        /// The `author` of the YAML, so a list can show and search it without downloading the file.
+        /// Attribution only: it says nothing about identity, review or approval.
+        public let author: String?
 
         public var fileName: String { "\(id).\(MicroAppChecker.fileExtension)" }
 
@@ -70,7 +73,8 @@ public struct MicroAppGallery: Decodable, Sendable {
                   listing.sha256.utf8.count == 64, listing.sha256.utf8.allSatisfy({
                       (48...57).contains($0) || (97...102).contains($0)
                   }), [listing.title, listing.description, listing.dataAccess, listing.requirements]
-                    .allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
+                    .allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+                  listing.author.map(Self.isAuthor) ?? true else {
                 throw Problem.invalidCatalog
             }
         }
@@ -82,6 +86,7 @@ public struct MicroAppGallery: Decodable, Sendable {
         guard !terms.isEmpty else { return listings }
         return listings.filter { listing in
             let fields = [listing.id, listing.title, listing.description, listing.dataAccess, listing.requirements]
+                + [listing.author].compactMap { $0 }
             return terms.allSatisfy { term in fields.contains { $0.localizedStandardContains(term) } }
         }
     }
@@ -93,6 +98,11 @@ public struct MicroAppGallery: Decodable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey { case version, listings }
+
+    /// The same rule as for the `author` key of the YAML: one line, not blank.
+    private static func isAuthor(_ text: String) -> Bool {
+        !text.contains(where: \.isNewline) && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private static func version(_ text: String) -> [Int]? {
         let parts = text.split(separator: ".", omittingEmptySubsequences: false)

@@ -15,9 +15,12 @@ struct MicroAppGalleryView: View {
     @State private var installError: String?
 
     private let tingVersion: String
+    private let client: GalleryClient
 
-    init(tingVersion: String = AgentPromptSource.version(bundle: .main)) {
+    /// Tests give their own `client`, so none of them uses the network.
+    init(tingVersion: String = AgentPromptSource.version(bundle: .main), client: GalleryClient? = nil) {
         self.tingVersion = tingVersion
+        self.client = client ?? .official(tingVersion: tingVersion)
     }
 
     var body: some View {
@@ -129,6 +132,9 @@ struct MicroAppGalleryView: View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(listing.title).font(.headline).accessibilityAddTraits(.isHeader)
+                if let author = listing.author {
+                    Text(verbatim: "by \(author)").foregroundStyle(.secondary)
+                }
                 Text(listing.description)
                 Text("Data: \(listing.dataAccess)").foregroundStyle(.secondary)
                 Text("Needs: \(listing.requirements)").foregroundStyle(.secondary)
@@ -154,7 +160,7 @@ struct MicroAppGalleryView: View {
         catalogError = nil
         installError = nil
         do {
-            let index = try await MicroAppGallerySource.index(tingVersion: tingVersion)
+            let index = try await client.index()
             try Task.checkCancellation()
             gallery = index
         } catch {
@@ -166,9 +172,7 @@ struct MicroAppGalleryView: View {
     private func loadReview(_ listing: MicroAppGallery.Listing) async {
         installError = nil
         do {
-            let candidate = try await MicroAppGallerySource.review(
-                listing, tingVersion: tingVersion, maxTimeLimit: model.config.microApps.maxTimeout
-            )
+            let candidate = try await client.review(listing, model.config.microApps.maxTimeout)
             try Task.checkCancellation()
             review = candidate
         } catch {
