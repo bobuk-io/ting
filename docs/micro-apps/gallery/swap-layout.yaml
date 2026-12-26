@@ -1,0 +1,32 @@
+format: ting.microapp/2
+name: Swap EN ↔ RU letters
+description: EN → RU maps , . to б ю. Two runs may alter punctuation. Keeps ё.
+
+context: [selection]
+input: none
+steps:
+  - python: |
+      import sys
+
+      en = 'qwertyuiopasdfghjklzxcvbnm'
+      ru = 'йцукенгшщзфывапролдячсмить'
+      en += en.upper()
+      ru += ru.upper()
+      symbols = "[];',.{}:\"<>"
+      extra = 'хъжэбюХЪЖЭБЮ'
+
+      text = sys.stdin.read()
+      chars = set(text)
+      has_en = not chars.isdisjoint(en)
+      has_ru = not chars.isdisjoint(ru + extra + 'ёЁ')
+
+      # Only swap symbol keys when one alphabet sets the direction.
+      table = str.maketrans(en + ru, ru + en)
+      if has_en and not has_ru:
+          table.update(str.maketrans(symbols, extra))
+      elif has_ru and not has_en:
+          table.update(str.maketrans(extra, symbols))
+      sys.stdout.write(text.translate(table))
+    stdin: ${context.selection.text}
+output:
+  to: [app]
