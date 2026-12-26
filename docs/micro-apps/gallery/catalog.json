@@ -126,11 +126,11 @@
     {
       "id": "uninstall-app",
       "title": "Uninstall Application",
-      "description": "Move an app to the Trash with its settings, caches and other files.",
-      "dataAccess": "Reads the lists of installed and running apps, and file names and sizes in the user and system Library folders. Quits the chosen app and moves the items you confirm to the Trash. No network requests.",
-      "requirements": "python3 (Xcode Command Line Tools) and Automation permission for Finder, which may ask for an administrator password.",
+      "description": "Uninstall an app with Homebrew if Homebrew installed it, or move it to the Trash with its settings, caches and other files.",
+      "dataAccess": "Reads the lists of installed and running apps, the Homebrew Caskroom folders, and file names and sizes in the user and system Library folders. For an app that Homebrew installed, runs brew uninstall --cask after you confirm and moves nothing itself; Homebrew deletes the app. Otherwise quits the chosen app and moves the items you confirm to the Trash. No network requests of its own.",
+      "requirements": "python3 (Xcode Command Line Tools). For apps that Homebrew installed: Homebrew in /opt/homebrew or /usr/local. For other apps: Automation permission for Finder, which may ask for an administrator password.",
       "minimumTingVersion": "0.9.1",
-      "sha256": "d0d825fe1db3b39c23fd4fe810ffc7275a04f794f3a4a76b9929076d1095c387",
+      "sha256": "2451d9f9d3f262171aacfb84f17be25b034259ca9af100b5c36e8bbc8b240590",
       "icon": "trash"
     }
   ]

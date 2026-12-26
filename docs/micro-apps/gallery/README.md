@@ -31,7 +31,7 @@ not `main`. Gallery changes reach the app with the next Ting release.
 | [Calendar capture](calendar-capture.yaml) | Review a one-off event and open it in Apple Calendar to import. |
 | [Quit Apps](quit-apps.yaml) | Mark running apps by name, memory or opening time, and quit them together. |
 | [Kill Process](kill-process.yaml) | Pick a running process by memory, CPU, name or start time, and stop it. |
-| [Uninstall Application](uninstall-app.yaml) | Move an app to the Trash with its settings, caches and other files. |
+| [Uninstall Application](uninstall-app.yaml) | [Uninstall an app with Homebrew](#uninstall-application) if Homebrew installed it, or move it to the Trash with its settings, caches and other files. |
 
 See [`catalog.json`](catalog.json) for what each tool reads or writes, any network
 use, and what permissions or tools it needs. Curated by Ting means reviewed for
@@ -46,6 +46,23 @@ that produce letters in both layouts swap (`ghbdtn, руддщ!` → `приве
 
 EN → RU turns even real commas and periods into `б` and `ю` (`ghbdtn,` → `приветб`).
 Running twice may not restore punctuation: `привет,` → `ghbdtn,` → `приветб`.
+
+## Uninstall Application
+
+After you pick an app, and before anything quits or moves, the micro-app looks in
+`/opt/homebrew/Caskroom` and `/usr/local/Caskroom` for a link to that very app.
+
+- **One cask has it:** the panel shows the app, the cask and the command
+  `brew uninstall --cask <token>`. **Cancel** is selected, so `↩` alone changes nothing.
+  Choose **Uninstall with Homebrew** to run the `brew` of the same prefix once. Homebrew
+  deletes the app instead of moving it to the Trash, and settings that the cask does not
+  remove stay. If the link changed, `brew` is missing, fails or takes longer than 200
+  seconds, the run ends with an error and never falls back to moving files.
+- **Otherwise:** you mark the files to move to the Trash, as before. This covers another
+  copy with the same name, a broken link and an app that several casks link to.
+
+Homebrew cannot ask for a password here. If a cask needs one, run the shown command in
+Terminal.
 
 ## Propose a listing
 

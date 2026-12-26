@@ -1,6 +1,6 @@
 format: ting.microapp/2
 name: Uninstall Application
-description: Move an app to the Trash with its settings, caches and other files.
+description: Uninstall an app with Homebrew if Homebrew installed it, or move it to the Trash with its settings, caches and other files.
 icon: trash
 input: none
 # A toast takes no focus, so a password question of Finder stays in front.
@@ -127,7 +127,51 @@ steps:
   - choose: Which app should be uninstalled?
     sort: [Name, Installed, Last used, Size]
 
-  # 2. Its files. A file is listed only when its name belongs to this app and to no other installed app.
+  # 2. The Homebrew cask that installed this copy, if there is exactly one. The steps below then
+  # offer only Homebrew; without a cask they offer the files.
+  - python: |
+      import json
+      import os
+      import re
+      import sys
+
+      def cask_of(app):
+          # The [prefix, token] of the one installed cask that has a link to this very app, or None.
+          found = set()
+          for prefix in ("/opt/homebrew", "/usr/local"):
+              try:
+                  with os.scandir(prefix + "/Caskroom") as entries:
+                      # A linked folder is the old name of a renamed cask.
+                      tokens = [entry.name for entry in entries if entry.is_dir(follow_symlinks=False)]
+              except OSError:
+                  continue
+              for token in tokens:
+                  for folder, folders, files in os.walk(prefix + "/Caskroom/" + token):
+                      for name in folders + files:
+                          link = folder + "/" + name
+                          try:
+                              if os.path.islink(link) and os.path.samefile(link, app):
+                                  found.add((prefix, token))
+                          except OSError:
+                              pass  # a broken link
+                      folders[:] = [name for name in folders if name != ".metadata" and not name.endswith(".app")]
+          if len(found) != 1:
+              return None
+          prefix, token = found.pop()
+          return [prefix, token] if re.fullmatch(r"[a-z0-9][a-z0-9+._@-]*", token) else None
+
+      app = sys.stdin.read().rstrip("\n")
+      cask = cask_of(app)
+      name = " ".join(os.path.basename(app)[:-4].split())
+      prompt = (f"{name} was installed by Homebrew (cask {cask[1]}). Uninstall it with Homebrew?" if cask
+                else "What should move to the Trash?")
+      json.dump({"app": app, "cask": cask, "prompt": prompt}, sys.stdout)
+    id: match
+
+  - json: prompt
+    id: prompt
+
+  # 3. Its files. A file is listed only when its name belongs to this app and to no other installed app.
   - python: |
       import concurrent.futures
       import glob
@@ -141,7 +185,25 @@ steps:
 
       HOME = os.path.expanduser("~")
       LIB = HOME + "/Library"
-      app = sys.stdin.read().rstrip("\n")
+      match = json.load(sys.stdin)
+      app = match["app"]
+
+      if match["cask"]:
+          prefix, token = match["cask"]
+          command = "brew uninstall --cask " + token
+          detail = "\n\n".join([
+              "Homebrew installed this app:", "~~~\n" + " ".join(app.split()) + "\n~~~",
+              f"Cask `{token}` in `{prefix}`. This command uninstalls it:", "~~~\n" + command + "\n~~~",
+              "Homebrew deletes the app; it does not go to the Trash. Settings and other files that the cask "
+              "does not remove stay. Ting itself moves nothing.",
+          ])
+          # The first option is the selected one, so Return alone cancels.
+          json.dump([
+              {"title": "Cancel", "subtitle": "Nothing changes", "icon": "xmark", "detail": detail, "value": "cancel"},
+              {"title": "Uninstall with Homebrew", "subtitle": command, "icon": "file:" + app, "detail": detail,
+               "value": "uninstall", "copy": command},
+          ], sys.stdout, ensure_ascii=False)
+          sys.exit()
 
       # Names that many apps or macOS itself use for their folders.
       GENERIC = {
@@ -350,24 +412,106 @@ steps:
           notes.append("Other installed apps may use these, so they stay:\n\n" + fence(sorted(set(kept))))
       everything["detail"] = "\n\n".join([*notes, everything["detail"]])
       json.dump([everything, *rows], sys.stdout, ensure_ascii=False)
+    stdin: ${steps.match}
 
-  - choose: What should move to the Trash?
+  - choose: ${steps.prompt}
     multiple: true
     details: true
 
-  # 3. Quit the app, unload its agents, move the files. Finder moves the app and system files, as it
-  # can ask for a password. It never gets files of the user Library: for a protected one it opens
-  # an error window and waits.
+  # 4. With a cask, only run Homebrew. Else quit the app, unload its agents, move the files. Finder
+  # moves the app and system files, as it can ask for a password. It never gets files of the user
+  # Library: for a protected one it opens an error window and waits.
   - python: |
-      import glob
       import json
       import os
       import plistlib
+      import re
+      import signal
       import subprocess
       import sys
+      import tempfile
+
+      def cask_of(app):
+          # The [prefix, token] of the one installed cask that has a link to this very app, or None.
+          found = set()
+          for prefix in ("/opt/homebrew", "/usr/local"):
+              try:
+                  with os.scandir(prefix + "/Caskroom") as entries:
+                      # A linked folder is the old name of a renamed cask.
+                      tokens = [entry.name for entry in entries if entry.is_dir(follow_symlinks=False)]
+              except OSError:
+                  continue
+              for token in tokens:
+                  for folder, folders, files in os.walk(prefix + "/Caskroom/" + token):
+                      for name in folders + files:
+                          link = folder + "/" + name
+                          try:
+                              if os.path.islink(link) and os.path.samefile(link, app):
+                                  found.add((prefix, token))
+                          except OSError:
+                              pass  # a broken link
+                      folders[:] = [name for name in folders if name != ".metadata" and not name.endswith(".app")]
+          if len(found) != 1:
+              return None
+          prefix, token = found.pop()
+          return [prefix, token] if re.fullmatch(r"[a-z0-9][a-z0-9+._@-]*", token) else None
+
+      BREW_TIMEOUT = 200  # seconds; less than the timeout of the whole run
+
+      def uninstall_with_brew(app, cask, answer):
+          # Every way out of here ends the run, so the code for the Trash below never follows.
+          if answer != ["uninstall"]:
+              print("Cancelled. Nothing was changed.")
+              sys.exit()
+          prefix, token = cask
+          brew = prefix + "/bin/brew"
+          command = "brew uninstall --cask " + token
+          if cask_of(app) != cask:
+              sys.exit("The Homebrew installation of this app has changed, so nothing was removed. Try again.")
+          if not os.path.isfile(brew) or not os.access(brew, os.X_OK):
+              sys.exit(f"Homebrew was not found at {brew}, so nothing was removed.")
+          with tempfile.TemporaryFile() as log:
+              try:
+                  process = subprocess.Popen([brew, "uninstall", "--cask", token], stdin=subprocess.DEVNULL,
+                                             stdout=log, stderr=subprocess.STDOUT)
+              except OSError as error:
+                  sys.exit(f"Homebrew did not start, so nothing was removed: {error}")
+              try:
+                  code = process.wait(BREW_TIMEOUT)
+              except subprocess.TimeoutExpired:
+                  code = None
+                  # Ting runs this step in a process group of its own: stop the helpers of brew too.
+                  signal.signal(signal.SIGTERM, signal.SIG_IGN)
+                  os.killpg(0, signal.SIGTERM)
+                  try:
+                      process.wait(5)
+                  except subprocess.TimeoutExpired:
+                      process.kill()
+                      process.wait()
+              log.seek(0)
+              said = log.read().decode("utf-8", "replace").strip()[-4000:]
+          if code is None:
+              problem = f"Homebrew did not finish in {BREW_TIMEOUT} seconds and was stopped."
+          elif code != 0:
+              problem = f"Homebrew could not uninstall {token} (exit {code})."
+          elif os.path.lexists(app):
+              problem = f"Homebrew ended without an error, but the app is still there: {app}"
+          else:
+              name = " ".join(os.path.basename(app)[:-4].split())
+              print(f"**Homebrew uninstalled {name}**\n\nCask: `{token}`"
+                    + (f"\n\n~~~\n{said}\n~~~" if said else "")
+                    + "\n\nSettings and other files that the cask does not remove stay.")
+              sys.exit()
+          sys.exit(problem + " Ting itself removed nothing.\n"
+                   + f"If Homebrew needs your password, run this in Terminal: {command}" + (f"\n\n{said}" if said else ""))
 
       HOME = os.path.expanduser("~")
-      chosen = [json.loads(value) for value in json.load(sys.stdin)]
+      answer = json.load(sys.stdin)
+      match = json.loads(os.environ["TING_STEP_MATCH"])
+      if match["cask"]:
+          uninstall_with_brew(match["app"], match["cask"], answer)
+
+      chosen = [json.loads(value) for value in answer]
       app = chosen[0]["app"]
       paths = []
       for item in chosen:
@@ -493,7 +637,6 @@ steps:
           more = f"\n… and {len(items) - 40} more" if len(items) > 40 else ""
           return "~~~\n" + "\n".join(" ".join(item.split()) for item in items[:40]) + more + "\n~~~"
 
-      name = os.path.basename(app)
       report = []
       if moved:
           report.append(f"**Moved to the Trash: {len(moved)}**\n\n" + show(moved))
@@ -504,13 +647,6 @@ steps:
           report.append("macOS said:\n\n" + show(sorted(set(errors.values()))[:5]))
       if any(path.startswith("/Library/LaunchDaemons/") for path in moved):
           report.append("Its system background item stops after a restart.")
-      if app in moved:
-          casks = glob.glob("/opt/homebrew/Caskroom/*/*/" + glob.escape(name)) \
-              + glob.glob("/usr/local/Caskroom/*/*/" + glob.escape(name))
-          # The cask keeps a link to the app, which is broken now; glob lists it anyway.
-          tokens = sorted({path.split("/Caskroom/")[1].split("/")[0] for path in casks})
-          if tokens:
-              report.append(f"Homebrew still lists it. To clear that: `brew uninstall --cask --force {tokens[0]}`")
       if moved:
           report.append("Nothing is deleted for good until you empty the Trash.")
       print("\n\n".join(report))
