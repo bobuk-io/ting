@@ -463,6 +463,7 @@ final class ScheduleController: NSObject {
                                 onOpenPrivacy: { [weak self] in self?.openPrivacySettings() },
                                 onSelect: { [weak self] id in self?.model.select(id) },
                                 onFocusEvent: { [weak self] id in self?.model.browser.focus(id) },
+                                onFocusInPane: { [weak self] id in self?.model.browser.focusInPane(id) },
                                 onClose: { [weak self] in self?.close() },
                                 onShowActions: { [weak self] in self?.onShowActions?() },
                                 perform: { [weak self] in self?.perform($0) })

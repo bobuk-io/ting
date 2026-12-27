@@ -484,6 +484,22 @@ final class SchedulePresentationTests: XCTestCase {
             let more = try frame("1 more all-day")
             let grid = scroll.convert(scroll.bounds, to: nil)
             let strip = grid.maxY - more.minY
+            // "+1 more": the pane has all of them, in the same view.
+            controller.perform(.show(june(24)))
+            controller.perform(.showDetails)
+            await model.loadBrowse()
+            await settle()
+            try save("hours-\(mode.title.lowercased())-more")
+            let pane = try nodes().filter(\.isButton).map(\.label)
+            for title in ["Trip", "Fair", "Rest", "Snack", "Dinner"] {
+                XCTAssertTrue(pane.contains { $0.hasPrefix(title) }, "\(mode): \(title) in \(pane)")
+            }
+            model.browser.focusInPane("Snack")
+            await settle()
+            XCTAssertTrue(try nodes().contains { $0.isButton && $0.label.hasPrefix("Dinner") }, "\(mode): the list stays")
+            try save("hours-\(mode.title.lowercased())-picked")
+            controller.perform(.toggleDetails)
+            await settle()
             model.browser.focus("Trip")
             await settle()
             XCTAssertNoThrow(try frame("Trip"), "\(mode): the selected one shows")

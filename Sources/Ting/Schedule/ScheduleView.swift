@@ -9,6 +9,7 @@ struct ScheduleView: View {
     let onOpenPrivacy: () -> Void
     let onSelect: (String) -> Void
     var onFocusEvent: (String) -> Void = { _ in }
+    var onFocusInPane: (String) -> Void = { _ in }
     let onClose: () -> Void
     /// The gear: the actions menu.
     let onShowActions: () -> Void
@@ -17,7 +18,7 @@ struct ScheduleView: View {
 
     var body: some View {
         ScheduleCard(model: model, onRefresh: onRefresh, onRequestAccess: onRequestAccess,
-                     onOpenPrivacy: onOpenPrivacy, onSelect: onSelect, onFocusEvent: onFocusEvent,
+                     onOpenPrivacy: onOpenPrivacy, onSelect: onSelect, onFocusEvent: onFocusEvent, onFocusInPane: onFocusInPane,
                      onShowActions: onShowActions, onAction: perform,
                      footer: Self.actions(model: model, onRefresh: onRefresh, onClose: onClose, perform: perform).footerCommands)
             .tingPanelTextScale()
@@ -65,6 +66,7 @@ private struct ScheduleCard: View {
     let onOpenPrivacy: () -> Void
     let onSelect: (String) -> Void
     let onFocusEvent: (String) -> Void
+    let onFocusInPane: (String) -> Void
     let onShowActions: () -> Void
     let onAction: (ScheduleKeyAction) -> Void
     let footer: [PanelFooterCommand]
@@ -137,7 +139,7 @@ private struct ScheduleCard: View {
                     if model.mode == .schedule {
                         listAside
                     } else if model.browser.paneShown {
-                        ScheduleSidePane(model: model, onFocus: onFocusEvent, onDoubleClick: { onAction(.doubleClickEvent) }) { onAction(.join) }
+                        ScheduleSidePane(model: model, onFocus: onFocusInPane, onDoubleClick: { onAction(.doubleClickEvent) }) { onAction(.join) }
                     }
                 }
             }

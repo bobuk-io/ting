@@ -127,8 +127,7 @@ private struct ScheduleGridHead: View {
     }
 }
 
-/// All-day events as bars across their days, in two rows at most; "+2 more" under a day opens it in Schedule, which
-/// lists them all.
+/// All-day events as bars across their days, in two rows at most; "+2 more" under a day lists them all in the right pane.
 private struct ScheduleAllDayStrip: View {
     let layout: ScheduleAllDayBand.Layout
     let days: [Date]
@@ -181,11 +180,11 @@ private struct ScheduleAllDayStrip: View {
                     .offset(x: label + 3 + CGFloat(index) * (column + 3), y: CGFloat(layout.rowCount) * rowHeight)
                     .onTapGesture {
                         onAction(.show(days[index]))
-                        onAction(.switchMode(.schedule))
+                        onAction(.showDetails)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(layout.more[index] ?? 0) more all-day, \(ScheduleFormat.shortDay(days[index]))")
-                    .accessibilityHint("Opens the day in Schedule.")
+                    .accessibilityHint("Lists the events of the day.")
                     .accessibilityAddTraits(.isButton)
             }
         }

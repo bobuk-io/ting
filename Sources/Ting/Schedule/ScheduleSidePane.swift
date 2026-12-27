@@ -27,15 +27,13 @@ struct ScheduleSidePane: View {
         let day = browser.cursor.date
         let events = browser.display(browser.cursorDayEvents(now: model.now)) { _ in "Busy" }
         let focused = browser.focusedEvent(now: model.now)
-        let listsDay = browser.mode == .month || browser.mode == .year
+        let listsDay = browser.paneListsDay
         VStack(alignment: .leading, spacing: 6) {
             if listsDay {
                 dayEvents(events, day: day, hasDetails: focused != nil)
                 if focused != nil {
                     Rectangle().fill(Color.tingStroke.opacity(0.6)).frame(height: 0.75).padding(.vertical, 4)
                 }
-            } else if browser.focusedEventID == nil {
-                Self.hint
             }
             if let focused { ScheduleEventDetails(model: model, event: focused, onJoin: onJoin) }
         }
@@ -49,7 +47,7 @@ struct ScheduleSidePane: View {
         let browser = model.browser
         Text(ScheduleFormat.shortDay(day)).scaledFont(size: ScheduleType.dayHeader, weight: .bold)
         if events.isEmpty {
-            // Year has nothing to show until the day is read.
+            // Only Month knows it before the day is read.
             if browser.mode == .month || browser.detailRange?.contains(day) == true {
                 Text("No events").scaledFont(size: 11).foregroundStyle(Color.tingMuted)
             }

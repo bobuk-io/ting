@@ -494,6 +494,28 @@ private actor FakeService: ScheduleServing {
         }
     }
 
+    /// Day and Week: the pane lists a day without a selected event; one picked there leaves the list, one of the grid does not.
+    @Test func thePaneListsTheSelectedDay() async {
+        let model = await open(twoDays)
+        for mode in [ScheduleViewMode.day, .week] {
+            await go(model, .switchMode(mode))
+            model.browser.focus("late")
+            // "+2 more" on a day, also on the one with the selected event.
+            await go(model, .show(date(21)))
+            await go(model, .showDetails)
+            let browser = model.browser
+            #expect(browser.mode == mode && browser.paneShown && browser.focusedEventID == nil && browser.paneListsDay, "\(mode)")
+            browser.focusInPane("late")
+            #expect(browser.focusedEventID == "late" && browser.paneListsDay && !browser.paneFocused, "\(mode)")
+            await go(model, .moveEvent(-1))
+            #expect(browser.focusedEventID != "late" && browser.paneListsDay, "\(mode): the keys keep it")
+            browser.focus("late")
+            #expect(!browser.paneListsDay, "\(mode)")
+            await go(model, .showDetails)
+            await go(model, .toggleDetails)
+        }
+    }
+
     /// Every view lists a day's all-day events, Year too: a holiday is not "No events".
     @Test func yearListsAllDayEvents() async {
         let model = await open(FakeService([event("holiday", date(21), until: date(22)), event("mon", date(21, 10))]))

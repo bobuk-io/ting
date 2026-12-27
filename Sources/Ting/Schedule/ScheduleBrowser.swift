@@ -362,8 +362,22 @@ final class ScheduleBrowser {
         focusedEventID = cursorDayEvents(now: now).first?.id
     }
 
+    /// Day and Week: an event picked in the pane's list of the day leaves the list there, above its details, so that the
+    /// second click of a double-click meets the same event. One picked in the grid has the pane for itself.
+    private(set) var keepsDayList = false
+
+    /// What the pane has of the cursor day: its events, or only the selected one's details.
+    var paneListsDay: Bool { mode == .month || mode == .year || focusedEventID == nil || keepsDayList }
+
+    /// A click in the pane's list.
+    func focusInPane(_ eventID: String) {
+        focus(eventID)
+        keepsDayList = true
+    }
+
     /// A click on an event of the cursor day; in Month and Year the keys go to the pane with it.
     func focus(_ eventID: String) {
+        keepsDayList = false
         if mode == .month || mode == .year { paneFocused = true }
         endSearch()
         isOnNextEvent = false
@@ -526,6 +540,7 @@ final class ScheduleBrowser {
         endSearch()
         focusedEventID = nil
         paneFocused = false
+        keepsDayList = false
     }
 
     // MARK: Loading
