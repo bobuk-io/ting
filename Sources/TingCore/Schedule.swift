@@ -55,6 +55,8 @@ public struct ScheduleEvent: Identifiable, Equatable, Sendable {
     public var start: Date
     public var end: Date
     public var isAllDay: Bool
+    /// The place among events of the same time, before the title: for copies without their titles.
+    public var rank = 0
     /// False for events whose EventKit availability is `free`.
     public var isBusy: Bool
     /// EventKit `calendarItemIdentifier`, shared by every occurrence of a recurring event.
@@ -307,10 +309,11 @@ public enum SchedulePlanner {
         return result
     }
 
-    static func eventOrder(_ lhs: ScheduleEvent, _ rhs: ScheduleEvent) -> Bool {
+    public static func eventOrder(_ lhs: ScheduleEvent, _ rhs: ScheduleEvent) -> Bool {
         if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
         if lhs.start != rhs.start { return lhs.start < rhs.start }
         if lhs.end != rhs.end { return lhs.end < rhs.end }
+        if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
         if lhs.title != rhs.title { return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending }
         return lhs.id < rhs.id
     }

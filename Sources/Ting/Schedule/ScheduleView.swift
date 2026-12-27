@@ -510,7 +510,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
     }
 
     private func chips(_ events: [ScheduleEvent]) -> some View {
-        PanelFooterFlow(spacing: 5, lineSpacing: 4) {
+        ScheduleChipFlow(shapes: shapes.filter(\.isAllDay), spacing: 5) {
             ForEach(events) { event in
                 let rowID = day.rowID(for: event)
                 ScheduleAllDayChip(event: event, selected: rowID == selectedRowID, isPast: event.isPast(on: day.date, at: now, calendar: ScheduleFormat.calendar)) { onSelect(rowID) }
@@ -521,7 +521,6 @@ private struct ScheduleDayView: View, @MainActor Equatable {
                     }
             }
         }
-        .modifier(ScheduleChipLines(shapes: shapes, spacing: 5))
         .padding(.leading, ScheduleRowColumns.titleInset * scale)
         .padding(.vertical, 2)
     }

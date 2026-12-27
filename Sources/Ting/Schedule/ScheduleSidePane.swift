@@ -66,13 +66,12 @@ struct ScheduleSidePane: View {
                     let allDay = events.filter(\.isAllDay)
                     let shapes = model.hiddenShapes
                     if !allDay.isEmpty {
-                        PanelFooterFlow(spacing: 4, lineSpacing: 4) {
+                        ScheduleChipFlow(shapes: shapes.isEmpty ? [] : allDay.compactMap { shapes[$0.id] }, spacing: 4) {
                             ForEach(allDay) { event in
                                 ScheduleAllDayChip(event: event, selected: event.id == focusedID) { onFocus(event.id) }
                                     .id(event.id)
                             }
                         }
-                        .modifier(ScheduleChipLines(shapes: shapes.isEmpty ? [] : allDay.compactMap { shapes[$0.id] }, spacing: 4))
                         .padding(.vertical, 2)
                     }
                     ForEach(events.filter { !$0.isAllDay }) { event in
@@ -207,22 +206,53 @@ private struct SchedulePaneEdge: NSViewRepresentable {
     }
 }
 
-/// With H: "Busy" chips take as many lines as the chips with titles, which are laid out and never drawn.
-struct ScheduleChipLines: ViewModifier {
-    /// Empty while titles show.
+/// All-day chips on as many lines as they need. With H each "Busy" is on the line of its event: the chips with titles are
+/// laid out and never drawn.
+struct ScheduleChipFlow<Chips: View>: View {
+    /// With H the events of the chips, in their order; empty while titles show.
     let shapes: [ScheduleEvent]
     let spacing: CGFloat
+    @ViewBuilder let chips: Chips
 
-    func body(content: Content) -> some View {
-        let allDay = shapes.filter(\.isAllDay)
-        if allDay.isEmpty {
-            content
-        } else {
-            PanelFooterFlow(spacing: spacing, lineSpacing: 4) {
-                ForEach(allDay) { ScheduleAllDayChip(event: $0, selected: false) {} }
-            }
-            .hidden()
-            .overlay(alignment: .topLeading) { content }
+    var body: some View {
+        ScheduleChipLayout(shapeCount: shapes.count, spacing: spacing) {
+            ForEach(shapes) { ScheduleAllDayChip(event: $0, selected: false) {}.hidden() }
+            chips
+        }
+    }
+}
+
+/// The first `shapeCount` subviews only give the lines; the rest are the chips.
+private struct ScheduleChipLayout: Layout {
+    let shapeCount: Int
+    let spacing: CGFloat
+
+    private func frames(width: CGFloat?, subviews: Subviews) -> (shapes: [CGRect], chips: [CGRect]) {
+        func flow(_ subviews: Subviews.SubSequence) -> [CGRect] {
+            PanelFooterFlow.frames(sizes: subviews.map { $0.sizeThatFits(.unspecified) }, width: width ?? .infinity, spacing: spacing, lineSpacing: 4)
+        }
+        let shapes = flow(subviews.prefix(shapeCount))
+        let chips = subviews.dropFirst(shapeCount)
+        guard shapes.count == chips.count else { return (shapes, flow(chips)) }
+        var x: CGFloat = 0
+        return (shapes, zip(shapes, chips).map { shape, chip in
+            if shape.minX == 0 { x = 0 }
+            let size = chip.sizeThatFits(.unspecified)
+            defer { x += size.width + spacing }
+            return CGRect(origin: CGPoint(x: x, y: shape.minY), size: size)
+        })
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let (shapes, chips) = frames(width: proposal.width, subviews: subviews)
+        let all = shapes + chips
+        return CGSize(width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? all.map(\.maxX).max() ?? 0, height: all.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (shapes, chips) = frames(width: bounds.width, subviews: subviews)
+        for (view, frame) in zip(subviews, shapes + chips) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading, proposal: ProposedViewSize(frame.size))
         }
     }
 }

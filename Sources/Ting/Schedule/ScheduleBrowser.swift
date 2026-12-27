@@ -118,9 +118,23 @@ final class ScheduleBrowser {
 
     func isToday(_ now: Date) -> Bool { calendar.isDate(cursor.date, inSameDayAs: now) }
 
-    /// What the views draw: the events, or with H their masked copies, `label` in place of each title.
+    /// What the views draw: the events, or with H their masked copies, `label` in place of each title and in the same order.
     func display(_ events: [ScheduleEvent], label: (ScheduleEvent) -> String) -> [ScheduleEvent] {
-        eventsHidden ? events.map { $0.masked(label($0)) } : events
+        guard eventsHidden else { return events }
+        // Events of the same time stand by title, which the copies do not have.
+        var ranks: [String: Int] = [:]
+        var last: (event: ScheduleEvent, rank: Int)?
+        for event in events.sorted(by: SchedulePlanner.eventOrder) {
+            let isTied = last.map { $0.event.isAllDay == event.isAllDay && $0.event.start == event.start && $0.event.end == event.end } ?? false
+            let rank = isTied ? (last?.rank ?? 0) + 1 : 0
+            ranks[event.id] = rank
+            last = (event, rank)
+        }
+        return events.map { event in
+            var copy = event.masked(label(event))
+            copy.rank = ranks[event.id] ?? 0
+            return copy
+        }
     }
 
     /// The cursor day's events in planner order, in Day and Week all-day ones by their rows. Before its own load finishes, the grid's copy stands in.

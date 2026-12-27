@@ -505,6 +505,24 @@ private actor FakeService: ScheduleServing {
         }
     }
 
+    /// Events of one time stand by title; with H they stay where they were, in the list and in the grid.
+    @Test func hiddenEventsKeepTheirOrder() async {
+        func named(_ id: String, _ title: String, _ start: Date, until end: Date? = nil) -> ScheduleEvent {
+            var event = event(id, start, until: end)
+            event.title = title
+            event.isAllDay = end != nil
+            return event
+        }
+        let model = await open(FakeService([named("a", "Zebra", date(21), until: date(22)), named("b", "Apple", date(21), until: date(22)),
+                                            named("c", "Zoo", date(21, 10)), named("d", "Art", date(21, 10))]))
+        func order() -> [String] { model.dayPlan.days.first { $0.date == date(21) }?.events.map(\.id) ?? [] }
+        #expect(order() == ["b", "a", "d", "c"])
+        await go(model, .toggleHidden)
+        #expect(order() == ["b", "a", "d", "c"])
+        let grid = model.browser.display(model.browser.detailEvents) { _ in "Busy" }.sorted(by: SchedulePlanner.eventOrder)
+        #expect(grid.map(\.id) == ["b", "a", "d", "c"] && grid.allSatisfy { $0.title == "Busy" })
+    }
+
     /// With H an all-day event does not tell whether it is free.
     @Test func hiddenAllDayEventsDoNotSayFree() {
         var trip = event("trip", date(21), until: date(22))

@@ -540,6 +540,11 @@ final class SchedulePresentationTests: XCTestCase {
             await model.loadBrowse()
             for _ in 0..<5 { await settle() }
             func rows() throws -> [CGRect] { try nodes().filter { $0.isButton && $0.label.contains(text) }.map(\.frame) }
+            // The tops of the all-day chips, event by event: in the order of the titles, also with "Busy" on them.
+            func chips(_ isChip: (String) -> Bool) throws -> [CGFloat] { try nodes().filter { $0.isButton && isChip($0.label) }.map(\.frame.minY) }
+            let titles = wrapping.filter { $0.isAllDay && $0.start == june(day) }.map(\.title)
+            let shownChips = try chips { label in titles.contains { label.contains($0) } }
+            XCTAssertEqual(shownChips.count, 5)
             let shown = try rows()
             try save("lines-\(mode.title.lowercased())-\(day)-shown")
             try await pressH()
@@ -547,6 +552,9 @@ final class SchedulePresentationTests: XCTestCase {
             try save("lines-\(mode.title.lowercased())-\(day)-hidden")
             XCTAssertFalse(shown.isEmpty, "\(mode) \(day)")
             XCTAssertEqual(try rows(), shown, "\(mode) \(day)")
+            // Both days of the list have five.
+            let hiddenChips = try chips { $0.contains("Busy") && !$0.contains(":") }
+            XCTAssertEqual(mode == .schedule && day == 10 ? Array(hiddenChips.prefix(5)) : Array(hiddenChips.suffix(5)), shownChips, "\(mode) \(day)")
             let texts = try nodes().flatMap(\.texts)
             for title in wrapping.map(\.title) { XCTAssertFalse(texts.contains { $0.contains(title) }, title) }
             try await pressH()
