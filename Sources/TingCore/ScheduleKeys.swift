@@ -12,6 +12,7 @@ public enum ScheduleKeyAction: Equatable, Sendable {
     case moveEvent(Int)
     /// ⌘↓ (1) and ⌘↑ (-1) in Day and Week: between the whole day, with no event selected, its first timed event and its
     /// last event. An all-day event is before the first timed one.
+    /// Also in the day's list of Month and Year, where ⌘↑ stops at the first event.
     case jumpInDay(Int)
     /// ← → with an event focused in Day and Week: the event beside it, else the closest one of the next or previous day
     /// with one.
@@ -68,7 +69,7 @@ public enum ScheduleKeys {
                               paneFocused: Bool = false, hasFocusedEvent: Bool,
                               eventIsPicked: Bool = true) -> ScheduleKeyAction? {
         guard !composing else { return nil }
-        // In Month and Year with the day pane focused, only ↑↓ move (between the day's events).
+        // In Month and Year with the day pane focused, ↑↓ and ⌘↑ ⌘↓ move between the day's events, and ← → do nothing.
         let inPane = paneFocused && (mode == .month || mode == .year)
         let onEvent = hasFocusedEvent && (mode == .day || mode == .week)
         switch keyCode {
@@ -86,8 +87,8 @@ public enum ScheduleKeys {
         case VirtualKey.up, VirtualKey.down:
             let sign = keyCode == VirtualKey.up ? -1 : 1
             if modifiers == .command {
-                // Where the days run down, as ⌘← ⌘→; Day and Week have a day's events there.
-                return mode == .day || mode == .week ? .jumpInDay(sign) : .move(period(mode: mode, sign: sign, dayCount: dayCount))
+                // Where the days run down, as ⌘← ⌘→; Day, Week and the day pane have a day's events there.
+                return mode == .day || mode == .week || inPane ? .jumpInDay(sign) : .move(period(mode: mode, sign: sign, dayCount: dayCount))
             }
             guard modifiers.isEmpty else { return nil }
             return !(mode == .month || mode == .year) || inPane ? .moveEvent(sign) : .move(.week(sign))

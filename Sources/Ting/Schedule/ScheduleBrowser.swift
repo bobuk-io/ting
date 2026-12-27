@@ -388,24 +388,33 @@ final class ScheduleBrowser {
 
     /// ⌘↓: from the whole day or an all-day event the first timed event, from a timed one the last. A day with only
     /// all-day events goes through those.
-    /// ⌘↑: back to the first timed event, and from there or an all-day one the whole day.
+    /// ⌘↑: back to the first timed event, and from there or an all-day one the whole day; in the day pane of Month and Year
+    /// its first event, as leaving the pane would give the next ⌘↑ to the grid.
     func jumpInDay(_ sign: Int, now: Date) {
         let events = cursorDayEvents(now: now)
         let first = events.firstIndex { !$0.isAllDay } ?? 0
         let focused = events.firstIndex { $0.id == focusedEventID }
-        if sign < 0, focused ?? 0 <= first { return focusDay() }
+        if sign < 0, focused ?? 0 <= first {
+            guard paneFocused, let top = events.first else { return focusDay() }
+            return focus(top.id)
+        }
         guard !events.isEmpty else { return }
         focus(events[sign > 0 && focused ?? -1 >= first ? events.count - 1 : first].id)
     }
 
     /// Where `jumpInDay` starts from.
     func dayPlace(now: Date) -> PanelActions.ScheduleDayPlace {
-        guard mode == .day || mode == .week else { return .noEvents }
+        guard mode == .day || mode == .week || paneFocused else { return .noEvents }
         let events = cursorDayEvents(now: now)
         guard !events.isEmpty else { return .noEvents }
         guard let focused = events.firstIndex(where: { $0.id == focusedEventID }) else { return .day }
         let first = events.firstIndex { !$0.isAllDay } ?? 0
         return focused < first ? .allDay : focused == first ? .first : .later
+    }
+
+    /// The day pane of Month and Year is on its first event: ⌘↑ has nowhere to go.
+    func isAtListTop(now: Date) -> Bool {
+        paneFocused && cursorDayEvents(now: now).first?.id == focusedEventID
     }
 
     private func focusDay() {

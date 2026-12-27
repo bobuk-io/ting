@@ -254,7 +254,7 @@ public enum PanelActions {
 
     // MARK: My Schedule
 
-    /// What is selected in Day and Week, for ⌘↑ and ⌘↓: nothing on a day without events, the whole day, an all-day
+    /// What is selected in Day, Week and the day pane of Month and Year, for ⌘↑ and ⌘↓: nothing on a day without events, the whole day, an all-day
     /// event above the timed ones, the first timed event, or a later one.
     public enum ScheduleDayPlace: Sendable { case noEvents, day, allDay, first, later }
 
@@ -273,10 +273,12 @@ public enum PanelActions {
         public var detailsShown: Bool
         public var titlesHidden: Bool
         public var dayPlace: ScheduleDayPlace
+        /// The day pane of Month and Year is on its first event.
+        public var atListTop: Bool
 
         public init(mode: ScheduleViewMode = .schedule, dayCount: Int = 1, canOpen: Bool = false, canJoin: Bool = false,
                     entersDay: Bool = false, canEnterDay: Bool = true, detailsShown: Bool = false, titlesHidden: Bool = false,
-                    dayPlace: ScheduleDayPlace = .noEvents) {
+                    dayPlace: ScheduleDayPlace = .noEvents, atListTop: Bool = false) {
             self.mode = mode
             self.dayCount = dayCount
             self.canOpen = canOpen
@@ -286,6 +288,7 @@ public enum PanelActions {
             self.detailsShown = detailsShown
             self.titlesHidden = titlesHidden
             self.dayPlace = dayPlace
+            self.atListTop = atListTop
         }
     }
 
@@ -293,9 +296,12 @@ public enum PanelActions {
     /// The menu lists only what the panel does not show: not the footer's actions, nor the views, which have their tabs.
     public static func schedule(_ state: ScheduleState) -> [PanelAction] {
         let place = state.dayPlace
-        let jumps: [PanelAction] = state.mode != .day && state.mode != .week ? [] : [
-            .init(.jumpUp, title: place == .later ? "First Event" : "Whole Day", keys: "⌘↑", label: place == .later ? "first event" : "whole day",
-                  scope: .panel, isEnabled: place != .noEvents && place != .day),
+        let inGrid = state.mode == .day || state.mode == .week
+        let toFirst = place == .later || !inGrid
+        // Month and Year have them only in the day pane; in their grids the keys move the weeks.
+        let jumps: [PanelAction] = !inGrid && place == .noEvents ? [] : [
+            .init(.jumpUp, title: toFirst ? "First Event" : "Whole Day", keys: "⌘↑", label: toFirst ? "first event" : "whole day",
+                  scope: .panel, isEnabled: place != .noEvents && place != .day && !state.atListTop),
             .init(.jumpDown, title: place == .first || place == .later ? "Last Event" : "First Event", keys: "⌘↓",
                   label: place == .first || place == .later ? "last event" : "first event", scope: .panel, isEnabled: place != .noEvents),
         ]

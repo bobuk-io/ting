@@ -470,6 +470,30 @@ private actor FakeService: ScheduleServing {
         }
     }
 
+    /// In the day pane of Month and Year ⌘↑ and ⌘↓ go to the day's events, as in Day, and never out of the pane.
+    @Test func commandArrowsJumpInTheDayPane() async {
+        let model = await open(FakeService([event("holiday", date(21), until: date(22)), event("trip", date(21), until: date(22)),
+                                            event("mon", date(21, 10)), event("noon", date(21, 12)), event("late", date(21, 15))]))
+        func jumps() -> [String] {
+            ScheduleView.actions(model: model, onRefresh: {}, onClose: {}).map(\.action)
+                .filter { [.jumpUp, .jumpDown].contains($0.id) }.map { $0.isEnabled ? $0.title : "-" }
+        }
+        for mode in [ScheduleViewMode.month, .year] {
+            await go(model, .switchMode(mode))
+            #expect(jumps() == [], "\(mode)")
+            await go(model, .enterPane)
+            #expect(model.browser.focusedEventID == "holiday" && jumps() == ["-", "First Event"], "\(mode)")
+            for (sign, id, titles) in [(1, "mon", ["First Event", "Last Event"]), (1, "late", ["First Event", "Last Event"]),
+                                       (-1, "mon", ["First Event", "Last Event"]), (-1, "holiday", ["-", "First Event"]),
+                                       (-1, "holiday", ["-", "First Event"])] {
+                await go(model, .jumpInDay(sign))
+                #expect(model.browser.focusedEventID == id && jumps() == titles, "\(mode) \(id)")
+                #expect(model.browser.paneFocused && model.browser.cursor.date == date(21), "\(mode)")
+            }
+            await go(model, .stepBack)
+        }
+    }
+
     /// Every view lists a day's all-day events, Year too: a holiday is not "No events".
     @Test func yearListsAllDayEvents() async {
         let model = await open(FakeService([event("holiday", date(21), until: date(22)), event("mon", date(21, 10))]))

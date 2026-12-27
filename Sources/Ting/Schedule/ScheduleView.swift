@@ -35,7 +35,7 @@ struct ScheduleView: View {
             // With H ↩ joins, but a dimmed key would tell which events have a meeting: it is there for every one.
             canJoin: hidden ? event != nil : event?.meeting != nil, entersDay: (mode == .month || mode == .year) && !browser.paneFocused,
             canEnterDay: browser.canEnterPane(now: model.now), detailsShown: browser.paneShown, titlesHidden: hidden,
-            dayPlace: browser.dayPlace(now: model.now))
+            dayPlace: browser.dayPlace(now: model.now), atListTop: browser.isAtListTop(now: model.now))
         return PanelMenuAction.list(PanelActions.schedule(state)) { id in
             switch id {
             case .openEvent: perform(.openEvent)
