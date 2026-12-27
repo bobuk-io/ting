@@ -88,6 +88,11 @@ extension ScheduleModel {
             browser.showDetails()
             return .load
         case .switchMode(let mode):
+            // The key of the view on screen keeps the day and the selection; the view is still the one to come back to.
+            guard mode != self.mode else {
+                browser.switchMode(mode)
+                return .handled
+            }
             adoptMarkedDay()
             browser.switchMode(mode)
             dropListSelection()

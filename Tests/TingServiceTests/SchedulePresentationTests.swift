@@ -527,6 +527,22 @@ final class SchedulePresentationTests: XCTestCase {
             await settle()
             XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode): T")
 
+            // Opened from Selecta again after scrolling away: the event is back in view.
+            for _ in 0..<2 {
+                model.selectEvent("Planning")
+                await model.loadBrowse()
+                await settle()
+                XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode): from Selecta")
+                scroll.contentView.scroll(to: .zero)
+                NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroll)
+                await settle()
+                XCTAssertEqual(top(), 0, accuracy: 0.05, "\(mode)")
+            }
+            controller.perform(.toggleDetails)
+            controller.perform(.today)
+            await model.loadBrowse()
+            await settle()
+
             // Opened on a day with all-day events: the first hour is just under them.
             controller.perform(.show(june(24)))
             await model.loadBrowse()

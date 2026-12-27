@@ -323,6 +323,11 @@ private actor FakeService: ScheduleServing {
         await model.loadBrowse()
         #expect(model.selectedEvent?.id == "mon2" && model.scrolledDay == nil)
 
+        // S in Schedule keeps the event picked before the scroll.
+        model.listScrolled(to: date(24))
+        await go(model, .switchMode(.schedule))
+        #expect(model.selectedEvent?.id == "mon2" && model.browser.cursor.date == date(21))
+
         model.listScrolled(to: date(24))
         var other = calendar
         other.timeZone = TimeZone(secondsFromGMT: calendar.timeZone.secondsFromGMT(for: date(21)) - 6 * 3_600)!

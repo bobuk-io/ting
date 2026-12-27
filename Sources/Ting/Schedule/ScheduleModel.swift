@@ -327,6 +327,8 @@ final class ScheduleModel {
         browser.showDetails(isRemembered: false)
         dropListSelection()
         guard mode == .schedule else {
+            // Shows the event also when it was selected before and is scrolled out of view.
+            startGrid()
             return browser.focus(eventID)
         }
         wantedEventID = eventID
