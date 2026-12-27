@@ -233,14 +233,18 @@ final class PanelFooterTests: XCTestCase {
     func testMyScheduleCommands() {
         let spy = Spy()
         let model = ScheduleModel(service: MockScheduleService(startedAt: Date(timeIntervalSince1970: 43_200)))
-        let actions = ScheduleView.actions(model: model, onJoinSelected: spy.record("join"), onRefresh: spy.record("refresh"),
-                                           onClose: spy.record("close"), perform: { spy.log.append("\($0)") })
-        XCTAssertEqual(texts(actions.footerCommands), ["↩ join", "esc close"])
-        XCTAssertEqual(texts(every(actions)), ["↩ join", "⌘R refresh", "H hide titles", "esc close"])
-        assertFooterStyle(every(actions))
-        assertEachCallsOnce(every(actions), spy, ["join", "refresh", "toggleTitles", "close"])
-        assertEachCallsOnce(ScheduleView.footerCommands(model: model, onJoinSelected: spy.record("join"), onRefresh: spy.record("refresh"),
-                                                        onClose: spy.record("close")), spy, ["join", "close"])
+        let actions = ScheduleView.actions(model: model, onRefresh: spy.record("refresh"), onClose: spy.record("close"),
+                                           perform: { spy.log.append("\($0)") })
+        XCTAssertEqual(texts(actions.footerCommands), ["⌘O calendar", "space details", "↩ join", "T today", "H hide titles"])
+        assertFooterStyle(actions.footerCommands)
+        assertEachCallsOnce(actions.footerCommands, spy, ["openEvent", "toggleDetails", "join", "today", "toggleHidden"])
+        let menu = every(actions).filter { !Set(actions.footerCommands.map(\.text)).contains($0.text) }
+        assertEachCallsOnce(menu, spy, ["move(TingCore.ScheduleStep.day(-1))", "move(TingCore.ScheduleStep.day(1))"]
+            + ["refresh", "close"])
+        _ = model.apply(.switchMode(.day))
+        let day = ScheduleView.actions(model: model, onRefresh: {}, onClose: {}, perform: { spy.log.append("\($0)") })
+        assertEachCallsOnce(every(day).filter { ["+", "−"].contains($0.keys) }, spy, ["changeDayCount(1)", "changeDayCount(-1)"])
+        assertEachCallsOnce(every(day).filter { ["⌘↑", "⌘↓"].contains($0.keys) }, spy, ["jumpInDay(-1)", "jumpInDay(1)"])
     }
     #endif
 
@@ -342,11 +346,11 @@ final class PanelFooterTests: XCTestCase {
             let session = controller.session
             let join = session.joinScheduleShortcut.display
             let open = session.openScheduleShortcut.display
-            let expected = (glance.join(for: event.event.id) != nil ? ["\(join) join"] : []) + ["\(open) open"]
+            let expected = (glance.join(for: event.event.id) != nil ? ["\(join) join"] : []) + ["\(open) my schedule"]
             XCTAssertEqual(texts(leaderCommands(controller)), expected + ["esc close"],
                            "the event's own shortcuts replace ↩ open and stay in the footer")
             assertFooterStyle(leaderCommands(controller))
-            try XCTUnwrap(leaderCommands(controller).first { $0.action == "open" }).perform()
+            try XCTUnwrap(leaderCommands(controller).first { $0.action == "my schedule" }).perform()
             XCTAssertEqual(opened, [event.event.id])
             if let joinCommand = leaderCommands(controller).first(where: { $0.action == "join" }) {
                 joinCommand.perform()
@@ -517,7 +521,7 @@ final class PanelFooterTests: XCTestCase {
         #if DEBUG
         let schedule = ScheduleModel(service: MockScheduleService(startedAt: Date(timeIntervalSince1970: 43_200)))
         result.append(PanelFooterCase(name: "My Schedule",
-                                      commands: ScheduleView.footerCommands(model: schedule, onJoinSelected: {}, onRefresh: {}, onClose: {}),
+                                      commands: ScheduleView.actions(model: schedule, onRefresh: {}, onClose: {}).footerCommands,
                                       settings: settings, width: SchedulePanelSize.minimumWidth(textScale: scale) - 40))
         #endif
         let leader = self.leader([.url("n", "Project Notes", "https://example.com/notes"),
@@ -768,8 +772,7 @@ final class PanelFooterTests: XCTestCase {
             #if DEBUG
             schedule.maxCardWidth = SchedulePanelSize.minimumWidth(textScale: scale)
             (hosting, window) = host(ScheduleView(model: schedule, onRefresh: {}, onRequestAccess: {}, onOpenPrivacy: {},
-                                                  onSelect: { _ in }, onJoin: { _ in }, onJoinSelected: {}, onClose: {},
-                                                  onShowActions: {}), scale: scale)
+                                                       onSelect: { _ in }, onClose: {}, onShowActions: {}), scale: scale)
             XCTAssertEqual(hosting.fittingSize.width, SchedulePanelSize.minimumWidth(textScale: scale), accuracy: 0.5)
             window.close()
             #endif

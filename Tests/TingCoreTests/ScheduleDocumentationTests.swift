@@ -22,16 +22,17 @@ import Testing
 
     @Test(arguments: [
         // Views and navigation
-        "**Day** lists the events", "**Week**, the first view, has seven day columns", "separate all-day area",
-        "**Month** has a calendar grid", "**Year** shows all 12 months", "**Back**, **Forward** and **Today**",
-        "Changing the view keeps the date", "Up/down selects an event",
+        "**Schedule** (`S`), the first view, is a list of days without an end", "**Day** (`D`) has an hour grid of one to five days",
+        "**Week** (`W`) seven day columns", "**Month** (`M`) shows events in the days", "**Year** (`Y`) all 12 months",
+        "`T` goes to today", "Changing the view keeps the date", "in the view you used last, also after a restart",
+        "`Space` or a double-click shows the place", "`⌘O` opens the selected event in Calendar",
         // Titles
-        "press `H` in the panel, on any keyboard layout, or click **Titles**", "until Ting quits",
-        "a new Ting starts with titles visible", "Times, calendar colors, participant statuses and the meeting service stay visible",
+        "press `H` in the panel, on any keyboard layout", "a grey \"Busy\" with its time", "Titles stay hidden, also after a restart",
         "It works only inside My Schedule", "Calendar and meeting apps still show names", "does not detect screen sharing",
-        // Statuses and travel
-        "**Accepted**, **Tentative**, **Pending** or **Declined**", "A missing or unknown status shows nothing",
-        "**Travel time is not available:** macOS has no public way",
+        "\"Titles hidden · H to show\"", "`Return` still joins the selected event's meeting", "names neither the event nor the service",
+        "without marks on days with events", "`⌘R` refreshes",
+        // Statuses
+        "**Accepted**, **Tentative**, **Not answered** or **Declined**", "so does an all-day event",
         // Guarantees that were there before
         "read-only EventKit panel", "it never creates, edits or deletes events", "retains only the detected link in memory",
     ])
@@ -43,6 +44,42 @@ import Testing
         #expect(try text("README.md").contains("Ting retains the detected URL in memory and stores no event contents"))
     }
 
+    /// The changed habits, `H` and ↩ read the same in the README, the settings guide and the notes of the next release.
+    @Test func theChangedHabitsAreTheSameEverywhere() throws {
+        let readme = try schedule()
+        let guide = try #require(text("docs/CONFIGURING.md").components(separatedBy: "\n").first { $0.contains("My Schedule has Schedule (`S`") })
+        let notes = try notes(with: "**My Schedule: four habits to change.**")
+        for fact in ["**A double-click opens the details**", "**`D` is the hour grid and `S` is the list.**",
+                     "**The Back, Today, Forward, Titles and Refresh buttons are gone.**",
+                     "`⌘←` for Back, `T` for Today, `⌘→` for Forward, `H` for Titles and `⌘R` for Refresh",
+                     "**Year no longer marks the days with events.**", "also after a restart, until you press it again",
+                     "**My Schedule: `Return` works while titles are hidden.**", "names neither the event nor the meeting service",
+                     "Thanks to [@pavel-alay](https://github.com/pavel-alay) (#145)"] {
+            #expect(notes.contains(fact), "notes: \(fact)")
+        }
+        // The four stand together, under one item.
+        let start = try #require(notes.range(of: "**My Schedule: four habits to change.**\n"))
+        #expect(notes[start.upperBound...].components(separatedBy: "\n").prefix { $0.hasPrefix("  - ") }.count == 4)
+        for fact in ["Schedule (`S`, the list), Day (`D`, the hour grid)", "a double-click opens the details", "⌘← and ⌘→ go back and forward",
+                     "`T` goes to today", "⌘R refreshes", "Year does not mark days with events", "also after a restart",
+                     "Return still joins the selected event's meeting while titles are hidden", "name neither the event nor the service"] {
+            #expect(guide.contains(fact), "CONFIGURING: \(fact)")
+        }
+        for text in [readme, guide, notes] {
+            #expect(text.contains("\"Titles hidden · H to show\""))
+            #expect(!text.contains("until Ting quits"))
+        }
+    }
+
+    /// The README names the test that keeps ↩ working with hidden titles, and that test is there.
+    @Test func readmeNamesTheTestOfReturnWithHiddenTitles() throws {
+        let readme = try schedule()
+        let name = try #require(readme.firstMatch(of: #/the test `(\w+)`/#)?.1)
+        #expect(name.contains("Return") || name.contains("return"))
+        let tests = try text("Tests/TingServiceTests/ScheduleModelTests.swift")
+        #expect(tests.contains("func \(name)("), "no test \(name)")
+    }
+
     @Test func contributorsCreditTheCalendarIdeasBesideTheEarlierWork() throws {
         let rows = try text("CONTRIBUTORS.md").components(separatedBy: "\n").filter { $0.hasPrefix("| [") }
         let row = try #require(rows.first { $0.contains("](https://github.com/pavel-alay) |") })
@@ -50,9 +87,12 @@ import Testing
         let parts = row.components(separatedBy: "**Calendar ideas:**")
         #expect(parts.count == 2 && parts[1].contains("](\(Self.source))"))
         // The earlier contributions stay in the same entry, before the separate credit.
-        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)"] {
+        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)"] {
             #expect(parts[0].contains(earlier), "\(earlier) is gone")
         }
+        // One person, one row, and no mention outside the table.
+        #expect(try text("CONTRIBUTORS.md").components(separatedBy: "pavel-alay)").count == 2)
+        #expect(!(try text("CONTRIBUTORS.md").contains("@pavel-alay")))
         #expect(rows.count == Contributors.all.count)
         for person in Contributors.all { #expect(rows.contains { $0.contains("](https://github.com/\(person.login)) |") }) }
     }
@@ -68,12 +108,14 @@ import Testing
     }
 
     /// `unreleased.md`, until the release Ticket moves its text into the notes of a version.
-    private func nextNotes() throws -> String {
+    private func nextNotes() throws -> String { try notes(with: "**Calendar ideas:**") }
+
+    private func notes(with text: String) throws -> String {
         let folder = Self.root.appendingPathComponent("docs/releases")
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         let texts = try files.filter { $0.pathExtension == "md" }.map { try String(contentsOf: $0, encoding: .utf8) }
-        let found = texts.filter { $0.contains("**Calendar ideas:**") }
-        #expect(found.count == 1, "the thanks stand in one file of docs/releases")
+        let found = texts.filter { $0.contains(text) }
+        #expect(found.count == 1, "\(text) stands in one file of docs/releases")
         return try #require(found.first)
     }
 }

@@ -228,7 +228,7 @@ private enum LaunchaEntry {
             detail = "Clipboard history"
         case .schedule:
             kind = .schedule
-            detail = "Upcoming events and availability"
+            detail = "Calendar and upcoming events"
         case .chatta:
             kind = .chatta
             detail = "AI agent chat"

@@ -189,7 +189,7 @@ and approval to the user.
   When the time runs out, or another micro-app starts, the kept flow is dropped: its run stops and an open question
   is cancelled. Esc, ⌘W and the close button close the panel without keeping it, an approval panel always closes on
   focus loss and is not approved, and kept panels are never saved to disk),
-  `schedule` (`{"calendars": null, "meetingHosts": [], "showInSelecta": false, "hideEventTitles": false, "selectaPosition": "bottom", "selectaCurrentPercent": 50, "openTarget": "ting", "openShortcut": "cmd+return", "joinShortcut": "return", "hotkey": null}`;
+  `schedule` (`{"calendars": null, "meetingHosts": [], "showInSelecta": false, "hideEventTitles": false, "selectaPosition": "bottom", "selectaCurrentPercent": 50, "openTarget": "ting", "openShortcut": "cmd+return", "joinShortcut": "return", "hotkey": null, "showsFreeTime": true, "minFreeTime": 5, "showsPeople": true}`;
   `null` includes every current and future EventKit calendar, while an array is an explicit selection managed in
   **Settings › My Schedule**. `meetingHosts` lists optional custom or self-hosted server objects such as
   `{"host": "vc.company.com", "platform": "trueConf"}` or `{"host": "*.vc.company.com", "platform": "trueConf"}`
@@ -200,7 +200,9 @@ and approval to the user.
   leader menu. `hideEventTitles` keeps timing and Join actions without showing names. `selectaPosition`
   is `top` or `bottom`. `selectaCurrentPercent` is `25`, `50`, `75` or `100` percent of the event duration.
   `openTarget` is `ting` (open the event in My Schedule) or `calendar` (open it in
-  Calendar; a repeating event opens its series). `openShortcut` and `joinShortcut` are distinct local Selecta shortcuts: Return or Enter, or a key with ⌘ or ⌃, since Selecta reads other keys as binding keys; anything else falls back to the default. `hotkey` is a global hotkey that opens My Schedule, and a second press closes it),
+  Calendar; a repeating event opens its series). `openShortcut` and `joinShortcut` are distinct local Selecta shortcuts: Return or Enter, or a key with ⌘ or ⌃, since Selecta reads other keys as binding keys; anything else falls back to the default. `hotkey` is a global hotkey that opens My Schedule, and a second press closes it.
+  `showsFreeTime` shows your availability and the free time between events in the Schedule view; `minFreeTime` (minutes, 1–240) is the shortest gap that counts.
+  With `showsPeople` off, event details show only how many invited people accepted, declined or did not answer, and a click shows the names),
   `chatta` (`{"hotkey": null, "agent": null, "model": null, "effort": null, "idleTimeoutMinutes": 15, "allowTools": false, "textScale": 1, "sendKey": "commandReturn"}`;
   `hotkey` opens the Chatta window, and the optional `withoutHistoryHotkey` opens
   [Chatta Without History](#chatta-without-history); `agent` picks a built-in ACP preset id
@@ -246,7 +248,7 @@ and approval to the user.
   at display edges and between adjacent tiles; each shortcut has a `command` and a `hotkey`, see
   [Window management](#window-management); `layouts` holds the saved window layouts and is written
   only when there is one, see [Window layouts](#window-layouts)). The Clipbawd, Chatta, Chatta Without History, Emojja, Scratchpad, Poppa and Switch Window hotkeys cannot match either
-  leader or another launcher hotkey. Clipbawd (while enabled), My Schedule, Chatta, Chatta Without History, Emojja, Scratchpad and Poppa are also searchable by name in launcha. My Schedule has Day, Week, Month and Year views: left/right move the date, `H` hides or shows event titles until Ting quits (nothing is saved here). It uses up/down to select events and Return to open a recognized meeting link found in the EventKit URL, location or notes; raw notes and event contents are not stored. Drag any edge or corner of the My Schedule panel to resize it, as any window; Ting remembers the size. ⌘+, ⌘− and ⌘0 there change the text, as in Chatta; the panel widens only when it is narrower than 600 points times the text scale.
+  leader or another launcher hotkey. Clipbawd (while enabled), My Schedule, Chatta, Chatta Without History, Emojja, Scratchpad and Poppa are also searchable by name in launcha. My Schedule has Schedule (`S`, the list), Day (`D`, the hour grid), Week, Month and Year views: left/right move the date (from event to event in Schedule), ⌘← and ⌘→ go back and forward by the view's period, `T` goes to today, ⌘R refreshes, and up/down select events. Space or a double-click opens the details of an event, and Return opens a recognized meeting link found in the EventKit URL, location or notes; in Month and Year, Return on a day first goes to its events. Year does not mark days with events. `H` hides or shows event titles; Ting remembers the choice, also after a restart, outside this file, and every view then says "Titles hidden · H to show". Return still joins the selected event's meeting while titles are hidden, and its messages name neither the event nor the service; ⌘O, which would show the event in Calendar, does nothing then. Notes and people are read only for the event whose details are open; raw notes and event contents are not stored. Drag any edge or corner of the My Schedule panel to resize it, as any window; Ting remembers the size. ⌘+, ⌘− and ⌘0 there change the text, as in Chatta; the panel widens only when it is narrower than 600 points times the text scale.
 - Approved micro-app templates can read `${clipboard[-1]}` (newest history entry), `${clipboard[-2]}`, etc. The snapshot is fixed at run start. Pass history to shell through `env:`; never interpolate it into code. Disabled/unavailable history, images, videos and missing entries fail explicitly. Files yield newline-separated paths. The headless runner has no session history.
 
 ### Ignored files
@@ -301,10 +303,11 @@ the seconds each of them keeps its own search after it closes. The default `0` i
   the panel. Opened again in less than that time, it shows the same text, selected so that typing
   replaces it. launcha also selects the same result again (a file once Spotlight lists it, unless you
   edit the query or move the selection first), and Lingva shows the translation it had. Time asleep counts.
+  My Schedule has no search: it keeps its day, event and open details in the same way.
 - **Discarded at once:** `Esc`, `⌘W`, **Close**, using a result (also one that opens another panel),
   `⌘,`, the hotkey of an app, a quicklink, a window command or a layout, a change of Space
   under open launcha, Emojja or Clipbawd, and pausing Ting. A wake, an unlock
-  and a change of screens clear all four panels, also those already hidden. A text given when Lingva
+  and a change of screens clear all these panels, also those already hidden. A text given when Lingva
   opens replaces the kept one. Turning the setting off clears what is kept; turning it on again does not
   bring it back.
 
@@ -552,8 +555,9 @@ Calendar rows can appear above or below bindings. Selecta opens on the first bin
 if one exists. Use **↑↓** to select a row. **⌘↑** jumps to the first row in the top
 section and **⌘↓** to the first row in the bottom section. If that section is empty,
 selection stays where it is.
-By default **⌘↵** opens the selected event in My Schedule. Set **Open event in** to
-**Calendar** to open it in Calendar instead. **↵** joins a recognized meeting
+By default **⌘↵** opens the selected event, with its details, in My Schedule. Set **Open event in** to
+**Calendar** to open it in Calendar instead; the footer names the place. This is only for
+selecta: inside My Schedule **⌘O** always opens the event in Calendar. **↵** joins a recognized meeting
 (camera icon) or opens the event’s explicit web URL (link icon) when no meeting
 service is recognized. It never opens a link automatically. Hover over a row to
 see its shortcuts. Both shortcuts can be recorded in **Settings › My Schedule**.

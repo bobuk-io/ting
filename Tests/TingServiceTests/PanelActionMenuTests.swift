@@ -11,7 +11,7 @@ actor QuietSchedule: ScheduleServing {
     let data: ScheduleData
     private(set) var loads = 0
 
-    /// Without `now` both events are still today, whenever the test runs: Week shows no later week.
+    /// Without `now` both events are still today, whenever the test runs.
     init(now fixed: Date? = nil) {
         let now = fixed ?? Date()
         let today = ScheduleDates.day(1, after: now, calendar: .autoupdatingCurrent).timeIntervalSince(now)
@@ -544,10 +544,10 @@ final class PanelActionMenuTests: XCTestCase {
         let event = try XCTUnwrap(controller.session.selectedScheduleRow?.event.id)
         let onEvent = menu(.selecta, controller.panelActions())
         XCTAssertFalse(onEvent.titles.contains("Open"), "an event has its own keys")
-        let openEvent = try XCTUnwrap(onEvent.item(titled: "Open Event"))
+        let openEvent = try XCTUnwrap(onEvent.item(titled: "Open in My Schedule"))
         XCTAssertEqual(PanelActionMenu.keys(of: openEvent), controller.session.openScheduleShortcut.display, "the configured key")
         XCTAssertEqual(onEvent.item(titled: "Jump to Bindings").flatMap(PanelActionMenu.keys(of:)), "⌘↑")
-        run("Open Event", onEvent)
+        run("Open in My Schedule", onEvent)
         XCTAssertEqual(opened, [event])
         run("Jump to Bindings", menu(.selecta, controller.panelActions()))
         XCTAssertEqual(controller.session.selectedItem?.key, "n")
@@ -709,32 +709,37 @@ final class PanelActionMenuTests: XCTestCase {
         let panel = controller.makePanel()
         controller.open()
         try await waitUntil("the refresh on open") { await service.loads >= 2 }
-        try await waitUntil("the first refresh") { !model.isLoading }
+        try await waitUntil("the first refresh") { !model.isLoading && model.browser.isListLoaded }
         XCTAssertEqual(model.selectedEvent?.id, "sync")
         let sync = menu(.schedule, controller.panelActions())
-        XCTAssertEqual(sync.titles, ["Join Meeting", "—", "Refresh", "Hide Event Titles", "—", "Settings…"])
-        XCTAssertEqual(sync.item(titled: "Hide Event Titles").flatMap(PanelActionMenu.keys(of:)), "H")
+        XCTAssertEqual(sync.titles, ["Previous", "Next", "Refresh", "Close", "—", "Settings…"])
         XCTAssertEqual(sync.item(titled: "Refresh").flatMap(PanelActionMenu.keys(of:)), "⌘R")
-        run("Join Meeting", sync)
+        func join() -> PanelMenuAction? { controller.panelActions().first { $0.action.id == .join } }
+        join()?.perform()
         XCTAssertEqual(opened.map(\.host), ["meet.google.com"])
         XCTAssertFalse(controller.isOpen)
         controller.open()
         model.selectEvent("sync")
         panel.sendEvent(try key(VirtualKey.returnKey, "\r"))
-        XCTAssertEqual(opened.count, 2, "↩ joins as Join Meeting does")
+        XCTAssertEqual(opened.count, 2, "↩ joins as the footer does")
 
         controller.open()
         model.selectEvent("lunch")
-        XCTAssertEqual(menu(.schedule, controller.panelActions()).item(titled: "Join Meeting")?.isEnabled, false,
-                       "an event without a meeting")
+        XCTAssertEqual(join()?.action.isEnabled, false, "an event without a meeting")
 
-        try await waitUntil("the panel's refreshes") { !model.isLoading }
-        let loads = await service.loads
+        // A list this short reads some more weeks by itself.
+        var loads = 0
+        try await waitUntil("the panel's refreshes") {
+            let before = await service.loads
+            try? await Task.sleep(for: .milliseconds(200))
+            loads = await service.loads
+            return loads == before && !model.isLoading
+        }
         run("Refresh", menu(.schedule, controller.panelActions()))
-        try await waitUntil("Refresh") { await service.loads == loads + 1 }
+        try await waitUntil("Refresh: selecta's days and the list") { await service.loads == loads + 2 }
         if KeyTranslator.latin(15) == "r" {
             XCTAssertTrue(panel.performKeyEquivalent(with: try key(15, "r", .command)))
-            try await waitUntil("⌘R") { await service.loads == loads + 2 }
+            try await waitUntil("⌘R") { await service.loads == loads + 4 }
         }
         controller.close()
     }

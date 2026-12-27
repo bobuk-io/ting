@@ -373,7 +373,7 @@ private struct GeneralSettings: View {
 struct KeepSearchSection: View {
     static let title = "Keep search after closing"
     static let step = 5
-    static let hint = "launcha, Lingva, Emojja and Clipbawd each keep their own last search for this long after a click elsewhere, their hotkey, the leader or another Ting panel closes them, and show it selected when reopened. Esc, ⌘W, Close or using a result starts empty, and so do a wake and an unlock. Off always starts empty."
+    static let hint = "launcha, Lingva, Emojja and Clipbawd each keep their own last search for this long after a click elsewhere, their hotkey, the leader or another Ting panel closes them, and show it selected when reopened. My Schedule keeps its day and event. Esc, ⌘W, Close or using a result starts empty, and so do a wake and an unlock. Off always starts empty."
 
     static func display(_ seconds: Int) -> String { seconds == 0 ? "Off" : "\(seconds) s" }
 

@@ -212,29 +212,38 @@ final class ScheduleServiceTests: XCTestCase {
         let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar]))
         let model = ScheduleModel(service: service)
         let controller = ScheduleController(model: model, presentsWindow: false)
-        model.perform(.show(.day)) // The day is inside selecta's seven days, so each refresh is one read.
         model.setOpen(true)
         await model.refresh(at: midnight.addingTimeInterval(-120), calendar: gregorian)
+        await model.loadBrowse()
         XCTAssertNil(controller.glance(at: midnight)) // Selecta disabled
 
         let beforeMidnight = midnight.addingTimeInterval(-60)
         await controller.advanceClock(to: beforeMidnight, calendar: gregorian)
         XCTAssertEqual(model.now, beforeMidnight)
-        let beforeRanges = await service.ranges
-        XCTAssertEqual(beforeRanges.count, 1)
+        // Selecta's seven days, and the same ones for the list. When the day moves, the list reads only the new one.
+        func glanceReads() async -> [Range<Date>] { await service.ranges.filter { $0.upperBound.timeIntervalSince($0.lowerBound) == 7 * 86_400 } }
+        var reads = await service.ranges.count
+        XCTAssertEqual(reads, 2)
 
         let afterMidnight = midnight.addingTimeInterval(30)
         await controller.advanceClock(to: afterMidnight, calendar: gregorian)
-        let afterRanges = await service.ranges
-        XCTAssertEqual(afterRanges.count, 2)
-        XCTAssertEqual(afterRanges.last, midnight..<midnight.addingTimeInterval(7 * 86_400))
+        var glance = await glanceReads()
+        XCTAssertEqual(glance.count, 3)
+        XCTAssertEqual(glance.last, midnight..<midnight.addingTimeInterval(7 * 86_400))
+        XCTAssertEqual(model.browser.cursor.date, midnight, "the list goes along")
+        XCTAssertTrue(model.browser.isListLoaded)
 
         gregorian.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 3_600))
         await controller.advanceClock(to: afterMidnight, calendar: gregorian)
+        reads = await service.ranges.count
         await controller.advanceClock(to: afterMidnight.addingTimeInterval(60), calendar: gregorian)
-        let finalRanges = await service.ranges
-        XCTAssertEqual(finalRanges.count, 3)
-        XCTAssertEqual(finalRanges.last?.lowerBound, midnight.addingTimeInterval(-3_600))
+        let finalReads = await service.ranges.count
+        XCTAssertEqual(finalReads, reads, "nothing moved")
+        glance = await glanceReads()
+        XCTAssertEqual(glance.count, 5)
+        XCTAssertEqual(glance.last?.lowerBound, midnight.addingTimeInterval(-3_600))
+        XCTAssertTrue(model.browser.isListLoaded)
+        ScheduleFormat.calendar = .current
         controller.close()
     }
 
@@ -245,10 +254,10 @@ final class ScheduleServiceTests: XCTestCase {
         let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar]))
         let model = ScheduleModel(service: service)
         let controller = ScheduleController(model: model, presentsWindow: false)
-        model.perform(.show(.day)) // The day is inside selecta's seven days, so each refresh is one read.
         model.setOpen(true)
-        defer { controller.close() }
+        defer { controller.close(); ScheduleFormat.calendar = .current }
         await model.refresh(at: midnight.addingTimeInterval(-60), calendar: gregorian)
+        await model.loadBrowse()
 
         await service.failNextLoad(with: CocoaError(.fileReadUnknown))
         await controller.advanceClock(to: midnight, calendar: gregorian)
@@ -260,7 +269,7 @@ final class ScheduleServiceTests: XCTestCase {
         await controller.advanceClock(to: midnight.addingTimeInterval(120), calendar: gregorian)
         let ranges = await service.ranges
         let newRange = midnight..<midnight.addingTimeInterval(7 * 86_400)
-        XCTAssertEqual(Array(ranges.dropFirst()), [newRange, newRange])
+        XCTAssertEqual(ranges.filter { $0 == newRange }.count, 2, "the failed read and its retry")
     }
 
     func testNavigationStartsAtNextEventAndMovesWithinBounds() async {
@@ -277,16 +286,16 @@ final class ScheduleServiceTests: XCTestCase {
         let model = ScheduleModel(service: service)
         await model.refresh(at: now)
         XCTAssertEqual(model.selectedEventID, "next")
-        model.moveSelection(by: 1)
+        model.moveSelection(by: 1, over: .events)
         XCTAssertEqual(model.selectedEventID, "later")
-        model.moveSelection(by: 8)
+        model.moveSelection(by: 8, over: .events)
         XCTAssertEqual(model.selectedEventID, "later")
-        model.moveSelection(by: -8)
+        model.moveSelection(by: -8, over: .events)
         XCTAssertEqual(model.selectedEventID, "past")
     }
 
     func testOpenFromSelectaInMyScheduleSelectsVisibleEventRow() async {
-        let now = Date()
+        let now = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 3_600)
         let upcoming = ScheduleEvent(id: "next", calendarID: "work", calendarTitle: "Work", title: "Next",
                                      start: now.addingTimeInterval(60), end: now.addingTimeInterval(1_200))
         let current = ScheduleEvent(id: "current", calendarID: "work", calendarTitle: "Work", title: "Current",
@@ -344,8 +353,7 @@ final class ScheduleServiceTests: XCTestCase {
 
     func testNavigationStopsAtEachDayCopyOfMultiDayEvent() async {
         let calendar = Calendar.autoupdatingCurrent
-        // The first day of a week, so that Week shows both days.
-        let now = ScheduleDates.range(of: .week, containing: Date(), calendar: calendar).lowerBound.addingTimeInterval(1_800)
+        let now = calendar.startOfDay(for: Date()).addingTimeInterval(1_800)
         let today = calendar.startOfDay(for: now)
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
         let events = [
@@ -358,10 +366,12 @@ final class ScheduleServiceTests: XCTestCase {
         let model = ScheduleModel(service: service)
         await model.refresh(at: now)
         XCTAssertEqual(model.navigableRows.map(\.event.id), ["trip", "trip", "flight"])
+        XCTAssertNil(model.selectedEventID, "no timed event is left today")
+        model.moveSelection(by: -1, over: .events)
         XCTAssertEqual(model.selectedEventID, "trip")
-        model.moveSelection(by: 1)
+        model.moveSelection(by: 1, over: .events)
         XCTAssertEqual(model.selectedEventID, "trip")
-        model.moveSelection(by: 1)
+        model.moveSelection(by: 1, over: .events)
         XCTAssertEqual(model.selectedEventID, "flight")
     }
 
@@ -707,141 +717,79 @@ final class ScheduleServiceTests: XCTestCase {
         XCTFail("Timed out: \(what)", file: file, line: line)
     }
 
-    /// A model that has loaded the week of 10 June, and the reads it waits for from then on.
+    /// An open panel in Day on 10 June, whose next reads wait for an answer.
     private func browsing(_ events: [ScheduleEvent]) async throws -> (ScheduleModel, HeldScheduleService) {
         let service = HeldScheduleService(calendars: [calendar], events: events)
-        let model = ScheduleModel(service: service)
+        let model = ScheduleModel(service: service, calendar: gregorian)
+        addTeardownBlock { @MainActor in ScheduleFormat.calendar = .current }
         await model.refresh(at: june(10, 10), calendar: gregorian)
         model.setOpen(true)
+        _ = model.apply(.switchMode(.day))
+        await model.loadBrowse()
         await service.hold()
         return (model, service)
     }
 
-    func testEachViewLoadsItsRangeAndTheDateSurvivesViewChanges() async throws {
-        let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar]))
-        let model = ScheduleModel(service: service)
-        await model.refresh(at: june(10, 10), calendar: gregorian)
-        XCTAssertEqual(model.viewMode, .week, "Week is the first view")
-        // The week and selecta's days touch: one read for both.
-        var ranges = await service.ranges
-        XCTAssertEqual(ranges, [june(8)..<june(17)])
-
-        model.perform(.selectDate(june(12)))
-        XCTAssertFalse(model.needsViewLoad, "the same week")
-        for (mode, range) in [(ScheduleViewMode.month, june(1)..<june(36)), (.day, june(12)..<june(13)),
-                              (.year, june(-150)..<june(215)), (.week, june(8)..<june(15))] {
-            model.perform(.show(mode))
-            XCTAssertEqual(model.selectedDate, june(12), "\(mode)")
-            XCTAssertTrue(model.needsViewLoad)
-            await model.loadView()
-            XCTAssertTrue(model.isViewLoaded)
-            ranges = await service.ranges
-            XCTAssertEqual(ranges.last, range, "\(mode) reads only its own range")
-        }
-        XCTAssertEqual(ranges.count, 5, "browsing does not read selecta's days again")
-
-        model.perform(.movePeriod(-1))
-        XCTAssertEqual(model.selectedDate, june(5))
-        model.perform(.moveDay(1))
-        XCTAssertEqual(model.selectedDate, june(6))
-        model.perform(.today)
-        XCTAssertEqual(model.selectedDate, june(10))
-        model.perform(.openDate(june(20)))
-        XCTAssertEqual(model.viewMode, .day)
-        XCTAssertEqual(model.selectedDate, june(20))
-        XCTAssertEqual(model.now, june(10, 10), "the clock does not follow the browsed date")
-    }
+    /// Day reads a week on each side.
+    private func around(_ day: Int) -> Range<Date> { june(day - 7)..<june(day + 8) }
 
     func testLateAnswersOfAnOlderRangeChangeNothing() async throws {
         for lateFailure in [false, true] {
-            let (model, service) = try await browsing([meeting("june", june(10, 12)), meeting("next", june(17, 12)), meeting("later", june(24, 12))])
-            model.perform(.movePeriod(1))
-            let first = Task { await model.loadView() }
+            let (model, service) = try await browsing([meeting("august", june(70, 12)), meeting("september", june(100, 12))])
+            _ = model.apply(.show(june(70)))
+            let first = Task { await model.loadBrowse() }
             try await waitUntil("the first read") { await service.waiting == 1 }
-            model.perform(.movePeriod(1))
-            let second = Task { await model.loadView() }
+            _ = model.apply(.show(june(100)))
+            let second = Task { await model.loadBrowse() }
             try await waitUntil("the second read") { await service.waiting == 2 }
-
-            await service.answer(june(22)..<june(29))
+            await service.answer(around(100))
             await second.value
-            XCTAssertEqual(model.events.map(\.id), ["later"])
-            await service.answer(june(15)..<june(22), failure: lateFailure ? CocoaError(.fileReadUnknown) : nil)
+            XCTAssertEqual(model.browser.detailEvents.map(\.id), ["september"])
+            await service.answer(around(70), failure: lateFailure ? CocoaError(.fileReadUnknown) : nil)
             await first.value
-            XCTAssertEqual(model.events.map(\.id), ["later"], "late failure: \(lateFailure)")
-            XCTAssertNil(model.error)
-            XCTAssertTrue(model.isViewLoaded)
-            XCTAssertFalse(model.isLoading)
+            XCTAssertEqual(model.browser.detailEvents.map(\.id), ["september"], "late failure: \(lateFailure)")
+            XCTAssertEqual(model.browser.detailRange, around(100))
         }
     }
 
-    func testAnOlderAnswerThatComesFirstDoesNotShowEither() async throws {
-        let (model, service) = try await browsing([meeting("next", june(17, 12)), meeting("later", june(24, 12))])
-        model.perform(.movePeriod(1))
-        let first = Task { await model.loadView() }
-        try await waitUntil("the first read") { await service.waiting == 1 }
-        model.perform(.movePeriod(1))
-        let second = Task { await model.loadView() }
-        try await waitUntil("the second read") { await service.waiting == 2 }
-        await service.answer(june(15)..<june(22), failure: CocoaError(.fileReadUnknown))
-        await first.value
-        XCTAssertNil(model.error)
-        XCTAssertTrue(model.isLoading, "the newer read is still on its way")
-        XCTAssertFalse(model.isViewLoaded)
-        await service.answer(june(22)..<june(29))
-        await second.value
-        XCTAssertEqual(model.events.map(\.id), ["later"])
-    }
-
     func testACalendarChangeDropsTheReadThatBeganBeforeIt() async throws {
-        let (model, service) = try await browsing([meeting("old", june(17, 12))])
-        model.perform(.movePeriod(1))
-        let load = Task { await model.loadView() }
+        let (model, service) = try await browsing([meeting("old", june(70, 12))])
+        _ = model.apply(.show(june(70)))
+        let load = Task { await model.loadBrowse() }
         try await waitUntil("the read") { await service.waiting == 1 }
         model.calendarStoreDidChange()
-        await service.answer(june(15)..<june(22))
+        await service.answer(around(70))
         await load.value
-        XCTAssertTrue(model.isViewStale)
-        XCTAssertFalse(model.isViewLoaded)
-        XCTAssertTrue(model.needsViewLoad)
-
-        await service.replace([meeting("new", june(17, 13))])
-        let reload = Task { await model.refresh(at: june(10, 10), calendar: gregorian) }
-        // 10 to 16 June and the week of the 15th touch: one read.
-        try await waitUntil("the new read") { await service.waiting == 1 }
-        await service.answer(june(10)..<june(22))
-        await reload.value
-        XCTAssertEqual(model.events.map(\.id), ["new"])
-        XCTAssertFalse(model.isViewStale)
+        XCTAssertNil(model.browser.detailRange)
+        XCTAssertTrue(model.isStale)
+        await service.replace([meeting("new", june(70, 13))])
+        await service.release()
+        await model.refresh(at: june(10, 10), calendar: gregorian)
+        await model.loadBrowse()
+        XCTAssertEqual(model.browser.detailEvents.map(\.id), ["new"])
+        XCTAssertFalse(model.isStale)
     }
 
-    func testBrowsingThatOvertakesARefreshStillBringsSelectaItsDays() async throws {
+    func testBrowsingLeavesARefreshOfSelectasDaysAlone() async throws {
         let (model, service) = try await browsing([meeting("current", june(10, 9.75))])
-        await service.replace([meeting("moved", june(10, 9.75)), meeting("autumn", june(100, 9))])
+        await service.replace([meeting("moved", june(10, 9.75))])
         let refresh = Task { await model.refresh(at: june(10, 10), calendar: gregorian) }
         try await waitUntil("the refresh") { await service.waiting == 1 }
-        model.perform(.selectDate(june(100)))
-        let browse = Task { await model.loadView() }
-        try await waitUntil("the glance of the new load") { await service.waiting == 2 }
-        await service.answer(june(8)..<june(17))
-        await refresh.value
-        XCTAssertEqual(model.glance(at: june(10, 10))?.current?.id, "current", "the overtaken answer is dropped")
-        await service.answer(june(10)..<june(17))
-        try await waitUntil("the browsed week") { await service.waiting == 1 }
-        XCTAssertEqual(model.glance(at: june(10, 10))?.current?.id, "moved")
-        // The distant week fails: it has its own error, and selecta keeps its snapshot.
-        await service.answer(june(99)..<june(106), failure: CocoaError(.fileReadUnknown))
+        _ = model.apply(.show(june(100)))
+        let browse = Task { await model.loadBrowse() }
+        try await waitUntil("both reads") { await service.waiting == 2 }
+        await service.answer(around(100))
         await browse.value
-        XCTAssertNotNil(model.error)
+        await service.answer(june(10)..<june(17))
+        await refresh.value
         XCTAssertEqual(model.glance(at: june(10, 10))?.current?.id, "moved")
+        XCTAssertEqual(model.browser.cursor.date, june(100))
     }
 
     func testBrowsingPastAndFutureLeavesSelectaAndAvailabilityOnTheRealTime() async throws {
         let now = Date()
         let current = meeting("now", now.addingTimeInterval(-300))
-        let calendar = Calendar.autoupdatingCurrent
-        let past = meeting("past", ScheduleDates.move(now, by: -3, in: .month, calendar: calendar).addingTimeInterval(43_200))
-        let future = meeting("future", ScheduleDates.move(now, by: 2, in: .year, calendar: calendar).addingTimeInterval(43_200))
-        let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [self.calendar], events: [past, current, future]))
+        let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar], events: [current]))
         let model = ScheduleModel(service: service)
         var opened: [URL] = []
         let controller = ScheduleController(model: model, presentsWindow: false, openURL: { opened.append($0); return true })
@@ -851,74 +799,32 @@ final class ScheduleServiceTests: XCTestCase {
         config.schedule.showInSelecta = true
         controller.configure(config)
         let shown = try XCTUnwrap(controller.glance(at: now))
-        XCTAssertEqual(shown.current?.id, "now")
-        for (mode, event) in [(ScheduleViewMode.month, past), (.day, future), (.week, past), (.year, future)] {
-            controller.perform(.show(mode))
-            controller.perform(.selectDate(event.start))
-            try await waitUntil("\(mode)") { model.isViewLoaded && !model.isLoading }
-            XCTAssertTrue(model.events.contains(event))
-            XCTAssertFalse(model.events.contains(current))
+        for mode in ScheduleViewMode.allCases {
+            controller.perform(.switchMode(mode))
+            controller.perform(.move(.year(1)))
             XCTAssertEqual(controller.glance(at: now), shown, "\(mode)")
             XCTAssertEqual(model.availability, .busy(current), "\(mode)")
             XCTAssertTrue(controller.joinFromSelecta(try XCTUnwrap(shown.join), at: now))
         }
-        XCTAssertEqual(opened, Array(repeating: try XCTUnwrap(current.meeting?.url), count: 4))
-
+        XCTAssertEqual(opened.count, ScheduleViewMode.allCases.count)
         // Opening the event from selecta brings the panel back to it, also from Year.
-        XCTAssertTrue(controller.isOpen)
         controller.open(eventID: "now")
-        XCTAssertEqual(model.selectedEventID, "now")
-        XCTAssertEqual(model.selectedDate, calendar.startOfDay(for: now))
-        XCTAssertNotEqual(model.viewMode, .year)
+        try await waitUntil("the event") { model.selectedEventID == "now" }
+        XCTAssertEqual(model.mode, .schedule)
         controller.close()
     }
 
-    func testDeniedAccessAndRefreshWhileBrowsing() async throws {
+    func testDeniedAccessWhileBrowsing() async throws {
         let (model, service) = try await browsing([meeting("current", june(10, 9.75))])
         await service.release()
         await service.setAccess(.denied)
-        model.perform(.movePeriod(4))
-        await model.loadView()
+        await model.refresh(at: june(10, 10), calendar: gregorian)
         XCTAssertEqual(model.access, .denied)
         XCTAssertNil(model.glance(at: june(10, 10)))
-        await model.refresh(at: june(10, 10), calendar: gregorian)
-        XCTAssertTrue(model.navigableRows.isEmpty)
-        XCTAssertEqual(model.availability, .free(until: nil))
-        XCTAssertFalse(model.isLoading)
+        XCTAssertTrue(model.events.isEmpty)
         await service.setAccess(.fullAccess)
         await model.refresh(at: june(10, 10), calendar: gregorian)
-        XCTAssertEqual(model.access, .fullAccess)
         XCTAssertEqual(model.glance(at: june(10, 10))?.current?.id, "current")
-        XCTAssertEqual(model.selectedDate, june(38), "a refresh keeps the browsed date")
-    }
-
-    func testDeselectedCalendarsLeaveEveryViewAtOnce() async throws {
-        var home = meeting("home", june(10, 12))
-        home.calendarID = "home"
-        let (model, _) = try await browsing([meeting("work", june(10, 12)), home])
-        XCTAssertEqual(Set(model.navigableRows.map(\.event.id)), ["work", "home"])
-        var config = Config()
-        config.schedule.calendars = ["work"]
-        model.configure(config)
-        XCTAssertEqual(model.navigableRows.map(\.event.id), ["work"])
-        XCTAssertTrue(model.needsViewLoad)
-    }
-
-    func testMidnightMovesOnlyADateThatIsToday() async throws {
-        let (model, service) = try await browsing([])
-        await service.release()
-        model.updateNow(june(11, 0.1), calendar: gregorian)
-        XCTAssertEqual(model.selectedDate, june(11))
-        model.perform(.selectDate(june(12)))
-        model.updateNow(june(13, 0.1), calendar: gregorian)
-        XCTAssertEqual(model.selectedDate, june(12))
-        XCTAssertTrue(model.needsLoad, "selecta's days moved")
-        // The panel opens on today again and keeps its view.
-        model.perform(.show(.month))
-        model.setOpen(false)
-        model.setOpen(true)
-        XCTAssertEqual(model.selectedDate, june(13))
-        XCTAssertEqual(model.viewMode, .month)
     }
 
     // MARK: Keys, selection and joining
@@ -935,114 +841,73 @@ final class ScheduleServiceTests: XCTestCase {
                                   defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
     }
 
-    func testHTogglesTitlesOnLatinRussianAndUkrainianLayouts() throws {
+    /// SwiftUI resizes the window of a hosting view that is its content view, which crashed Ting. Tests run
+    /// without a SwiftUI `App`, where it does not, so only the structure can be checked here.
+    func testSwiftUIDoesNotOwnThePanelWindow() throws {
+        _ = NSApplication.shared
+        let controller = try isolated(ScheduleModel(service: ScheduleUnavailableService()))
+        let panel = controller.makePanel()
+        let content = try XCTUnwrap(panel.contentView)
+        XCTAssertFalse(content is NSHostingView<ScheduleView>)
+        let hosting = try XCTUnwrap(content.subviews.first as? NSHostingView<ScheduleView>)
+        for size in [NSSize(width: 762, height: 619), NSSize(width: 600, height: 520)] {
+            panel.setFrame(NSRect(origin: .zero, size: size), display: false)
+            XCTAssertEqual(hosting.frame, NSRect(origin: .zero, size: size))
+        }
+    }
+
+    func testKeysWorkOnLatinRussianAndUkrainianLayouts() throws {
         _ = NSApplication.shared
         let model = ScheduleModel(service: ScheduleUnavailableService())
         let controller = try isolated(model)
         let panel = controller.makePanel()
         let code = try XCTUnwrap(KeyCodes.code(for: "h"))
-        XCTAssertFalse(model.titlesHidden, "a new session shows titles")
         var hidden = false
         // The physical key types р with both Cyrillic layouts.
         for characters in ["h", "р", "Р"] {
             XCTAssertTrue(panel.handleKey(try key(code, characters)))
             hidden.toggle()
-            XCTAssertEqual(model.titlesHidden, hidden, characters)
+            XCTAssertEqual(model.browser.eventsHidden, hidden, characters)
         }
         XCTAssertTrue(panel.handleKey(try key(code, "h", repeats: true)), "a held key is taken and ignored")
-        XCTAssertEqual(model.titlesHidden, hidden)
+        XCTAssertEqual(model.browser.eventsHidden, hidden)
         for flags in [NSEvent.ModifierFlags.command, .option, .control, .shift] {
             XCTAssertFalse(panel.handleKey(try key(code, "h", flags)))
         }
         XCTAssertFalse(panel.handleKey(try key(try XCTUnwrap(KeyCodes.code(for: "j")), "j")))
-        XCTAssertEqual(model.titlesHidden, hidden)
-    }
-
-    func testHAndTheMenuActionShareOneTransitionThatOutlivesThePanel() async throws {
-        _ = NSApplication.shared
-        let (model, service) = try await browsing([meeting("june", june(10, 12))])
-        await service.release()
-        let controller = try isolated(model)
-        let panel = controller.makePanel()
-        let action = { try XCTUnwrap(controller.panelActions().first { $0.action.id == .toggleTitles }) }
-        XCTAssertEqual(try action().action.title, "Hide Event Titles")
-        try action().perform()
-        XCTAssertTrue(model.titlesHidden)
-        XCTAssertEqual(try action().action.title, "Show Event Titles")
-        XCTAssertTrue(panel.handleKey(try key(try XCTUnwrap(KeyCodes.code(for: "h")), "h")))
-        XCTAssertFalse(model.titlesHidden)
-        controller.perform(.toggleTitles)
-
-        for mode in ScheduleViewMode.allCases {
-            controller.perform(.show(mode))
-            controller.perform(.movePeriod(1))
-            XCTAssertTrue(model.titlesHidden)
+        for (letter, cyrillic, mode) in [("w", "ц", ScheduleViewMode.week), ("d", "в", .day), ("m", "ь", .month), ("y", "н", .year),
+                                         ("s", "ы", .schedule)] {
+            XCTAssertTrue(panel.handleKey(try key(try XCTUnwrap(KeyCodes.code(for: letter)), cyrillic)))
+            XCTAssertEqual(model.mode, mode)
         }
-        await model.refresh(at: june(10, 10), calendar: gregorian)
-        controller.close()
-        controller.open(at: june(10, 10))
-        XCTAssertTrue(model.titlesHidden, "closing the panel keeps it")
-        controller.close()
-        XCTAssertFalse(ScheduleModel(service: service).titlesHidden, "a new session starts with titles")
     }
 
-    func testMessagesFollowTheTitleSwitch() async throws {
-        let start = Self.soon()
-        let event = ScheduleEvent(id: "x", calendarID: "work", calendarTitle: "Work", title: "ORCHID", start: start, end: start.addingTimeInterval(60))
-        let model = ScheduleModel(service: FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar], events: [event])))
-        await model.refresh()
-        let controller = try isolated(model)
-        model.setOpen(true)
-        controller.join()
-        XCTAssertEqual(model.message, "No meeting link found in ORCHID.")
-        controller.perform(.toggleTitles)
-        XCTAssertEqual(model.message, "No meeting link found in this event.")
-        controller.perform(.toggleTitles)
-        XCTAssertEqual(model.message, "No meeting link found in ORCHID.")
-    }
-
-    func testReturnJoinsTheExactSelectedEventInEveryViewAndOpensTheDayInYear() async throws {
+    func testReturnJoinsAndCommandOOpensTheSelectedEvent() async throws {
         _ = NSApplication.shared
-        // The same hour twice, and one meeting over midnight.
-        let events = [meeting("one", june(10, 12)), meeting("two", june(10, 12)), meeting("night", june(10, 23), minutes: 120)]
+        // The same hour twice.
+        var events = [meeting("one", june(10, 12)), meeting("two", june(10, 12))]
+        for index in events.indices { events[index].calendarItemID = events[index].id }
         let (model, service) = try await browsing(events)
         await service.release()
         var opened: [URL] = []
         let controller = try isolated(model) { opened.append($0); return true }
         let panel = controller.makePanel()
-        for mode in [ScheduleViewMode.day, .week, .month] {
-            for event in events {
+        for mode in [ScheduleViewMode.schedule, .day, .week] {
+            for (steps, event) in events.enumerated() {
                 model.setOpen(true)
-                controller.perform(.show(mode))
-                await model.loadView()
-                controller.join(rowID: try XCTUnwrap(model.navigableRows.last { $0.event.id == event.id }).id)
+                _ = model.apply(.switchMode(mode))
+                await model.loadBrowse()
+                for _ in 0..<steps { XCTAssertTrue(panel.handleKey(try key(VirtualKey.down, "\u{F701}", [.function, .numericPad]))) }
+                XCTAssertTrue(panel.handleKey(try key(VirtualKey.returnKey, "\r")))
                 XCTAssertEqual(opened.popLast(), event.meeting?.url, "\(mode) \(event.id)")
                 XCTAssertFalse(controller.isOpen)
             }
         }
-        // The copy of the next day is the same event, and the date goes with it.
         model.setOpen(true)
-        controller.perform(.show(.week))
-        await model.loadView()
-        XCTAssertEqual(model.navigableRows.map(\.event.id), ["one", "two", "night", "night"])
-        for _ in 0..<3 { XCTAssertTrue(panel.handleKey(try key(VirtualKey.down, "\u{F701}", [.function, .numericPad]))) }
-        XCTAssertEqual(model.selectedDate, june(11))
-        XCTAssertTrue(panel.handleKey(try key(VirtualKey.returnKey, "\r")))
-        XCTAssertEqual(opened, [try XCTUnwrap(events[2].meeting?.url)])
-
-        // Year has no events to select: the arrows move the date and ↩ opens it.
-        model.setOpen(true)
-        controller.perform(.show(.year))
-        XCTAssertNil(model.selectedEvent)
-        XCTAssertTrue(panel.handleKey(try key(VirtualKey.down, "\u{F701}", [.function, .numericPad])))
-        XCTAssertTrue(panel.handleKey(try key(VirtualKey.right, "\u{F703}", [.function, .numericPad])))
-        XCTAssertEqual(model.selectedDate, june(18))
-        XCTAssertEqual(controller.panelActions().first?.action.title, "Open Selected Day")
-        XCTAssertTrue(panel.handleKey(try key(VirtualKey.returnKey, "\r")))
-        XCTAssertEqual(model.viewMode, .day)
-        XCTAssertEqual(model.selectedDate, june(18))
-        XCTAssertEqual(opened.count, 1)
-        controller.close()
+        await model.loadBrowse()
+        XCTAssertTrue(panel.handleKey(try key(try XCTUnwrap(KeyCodes.code(for: "o")), "o", .command)))
+        XCTAssertEqual(opened, [try XCTUnwrap(events[0].calendarURL)])
+        XCTAssertFalse(controller.isOpen)
     }
 
     #if DEBUG
@@ -1054,7 +919,9 @@ final class ScheduleServiceTests: XCTestCase {
         let data = try await service.load(from: now.addingTimeInterval(-600), to: now.addingTimeInterval(3_600),
                                           calendarIDs: nil)
         XCTAssertEqual(data.access, .fullAccess)
-        XCTAssertEqual(data.events.map(\.title), ["Design review", "Workshop", "Team sync", "Writing block"])
+        // Beside its ordinary weeks.
+        func aroundNow(_ data: ScheduleData) -> [String] { data.events.filter { !$0.id.hasPrefix("week-") }.map(\.title) }
+        XCTAssertEqual(aroundNow(data), ["Design review", "Workshop", "Team sync", "Writing block"])
         let glance = ScheduleGlance(events: data.events, now: now)
         XCTAssertEqual(glance.current?.title, "Design review")
         XCTAssertEqual(glance.next?.title, "Team sync")
@@ -1072,7 +939,7 @@ final class ScheduleServiceTests: XCTestCase {
         XCTAssertTrue(noEvents.events.isEmpty)
         let selected = try await service.load(from: now, to: now.addingTimeInterval(3_600),
                                               calendarIDs: ["preview-personal"])
-        XCTAssertEqual(selected.events.map { $0.title }, ["Workshop", "Team sync"])
+        XCTAssertEqual(aroundNow(selected), ["Workshop", "Team sync"])
     }
     #endif
 
@@ -1107,7 +974,8 @@ final class ScheduleServiceTests: XCTestCase {
 
     func testJoinableScheduleViewRendersOffscreen() async throws {
         _ = NSApplication.shared
-        let now = Date()
+        // Noon: late in the evening the next event would be tomorrow's, which is not selected.
+        let now = Calendar.current.startOfDay(for: Date()).addingTimeInterval(12 * 3_600)
         let meetURL = try XCTUnwrap(URL(string: "https://meet.google.com/abc-defg-hij"))
         let events = [
             ScheduleEvent(id: "standup", calendarID: "work", calendarTitle: "Work",
@@ -1131,10 +999,45 @@ final class ScheduleServiceTests: XCTestCase {
         }
     }
 
+    /// Days without events are not drawn, so the rows on screen say nothing about how many days are loaded.
+    func testAQuietListStopsLoadingDays() async throws {
+        _ = NSApplication.shared
+        let today = Calendar.current.startOfDay(for: Date())
+        let now = today.addingTimeInterval(10.5 * 3_600)
+        let events = (0..<4).flatMap { day in
+            [9, 12, 15].map { hour in
+                let start = ScheduleDates.day(day, after: today, calendar: .current).addingTimeInterval(Double(hour) * 3_600)
+                return ScheduleEvent(id: "\(day)-\(hour)", calendarID: "work", calendarTitle: "Work", title: "Demo",
+                                     start: start, end: start.addingTimeInterval(2_700))
+            }
+        }
+        let model = ScheduleModel(service: FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar], events: events)))
+        model.maxCardWidth = 620
+        model.updateNow(now)
+        model.setOpen(true)
+        await model.refresh(at: now)
+        await model.loadBrowse()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 700), styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = scheduleHosting(model)
+        defer { window.close() }
+        var (days, quiet) = (0, 0)
+        while quiet < 15, days < 200 {
+            window.contentView?.layoutSubtreeIfNeeded()
+            window.contentView?.displayIfNeeded()
+            try await Task.sleep(for: .milliseconds(20))
+            let loaded = model.dayPlan.days.count
+            quiet = loaded == days ? quiet + 1 : 0
+            days = loaded
+        }
+        // About three months, and up to two more reads on their way when the limit is passed.
+        XCTAssertLessThan(days, 150)
+        XCTAssertGreaterThan(days, 21, "it does look a little further")
+    }
+
     private func scheduleHosting(_ model: ScheduleModel) -> NSHostingView<ScheduleView> {
         NSHostingView(rootView: ScheduleView(model: model, onRefresh: {}, onRequestAccess: {},
-                                             onOpenPrivacy: {}, onSelect: { model.select($0) },
-                                             onJoin: { _ in }, onJoinSelected: {}, onClose: {}, onShowActions: {}))
+                                             onOpenPrivacy: {}, onSelect: { model.select($0) }, onClose: {}, onShowActions: {}))
     }
 
     private func save(_ hosting: NSHostingView<ScheduleView>, at url: URL) throws {

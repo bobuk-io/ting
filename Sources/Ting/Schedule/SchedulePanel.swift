@@ -17,13 +17,9 @@ final class SchedulePanel: BobukPanel {
     /// The standard width; the card fills the window, so the visible edge is the resize edge.
     static let width: CGFloat = 600
 
-    var onMove: ((Int) -> Void)?
-    /// ← and → move the shown date by a day.
-    var onMoveDay: ((Int) -> Void)?
-    /// ↩: join the selected meeting, or open the selected date in Year.
-    var onJoin: (() -> Void)?
-    /// H, only in this panel while it takes keys; never a global hotkey.
-    var onToggleTitles: (() -> Void)?
+    /// What a key does in the shown view, given whether an input method is composing; nil passes the key on.
+    var actionForKey: ((NSEvent, Bool) -> ScheduleKeyAction?)?
+    var onAction: ((ScheduleKeyAction) -> Void)?
     var onRefresh: (() -> Void)?
     var onOpenSettings: (() -> Void)?
     /// ⌘K: the actions menu.
@@ -54,7 +50,8 @@ final class SchedulePanel: BobukPanel {
                 if !event.isARepeat { onShowActions?() }
                 return true
             }
-            return false
+            // Its own ⌘ keys: the panel swallows the rest, so they would never reach `sendEvent`.
+            return event.modifierFlags.contains(.command) && handleKey(event)
         }
     }
 
@@ -62,29 +59,48 @@ final class SchedulePanel: BobukPanel {
     /// the panel keeps the size the person dragged.
     override func zoom(_ sender: Any?) {}
 
+    /// Day: a sideways two-finger scroll slides the days.
+    var slidesDays: (() -> Bool)?
+    private var sideways: CGFloat = 0
+    private static let pointsPerDay: CGFloat = 60
+
+    /// Days to slide by for a sideways scroll, 0 while it adds up; nil for any other scroll. The momentum after the
+    /// fingers lift is dropped, so the days stop where the fingers do.
+    private func sidewaysDays(_ event: NSEvent) -> Int? {
+        if event.phase == .began { sideways = 0 }
+        guard event.hasPreciseScrollingDeltas, slidesDays?() == true,
+              abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return nil }
+        guard event.momentumPhase.isEmpty else { return 0 }
+        sideways -= event.scrollingDeltaX
+        let days = Int(sideways / Self.pointsPerDay)
+        sideways -= CGFloat(days) * Self.pointsPerDay
+        return days
+    }
+
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, let days = sidewaysDays(event) {
+            if days != 0 { onAction?(.slideDays(days)) }
+            return
+        }
         if event.type == .keyDown, handleKey(event) { return }
         super.sendEvent(event)
     }
 
-    /// The panel's own keys without ⌘; true when the key is taken.
+    /// The panel's own keys (`ScheduleKeys`); true when the key is taken.
     func handleKey(_ event: NSEvent) -> Bool {
-        let composing = KeyEquivalent.isComposing(in: self)
-        if let delta = LaunchaPanel.navigationDelta(keyCode: event.keyCode, flags: event.modifierFlags, composing: composing) {
-            onMove?(delta)
-            return true
-        }
-        guard !composing, event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty else { return false }
-        switch event.keyCode {
-        case VirtualKey.left: onMoveDay?(-1)
-        case VirtualKey.right: onMoveDay?(1)
-        case let code where VirtualKey.isReturn(code): onJoin?()
-        default:
-            // The Latin key, so that Р on Russian and Ukrainian layouts is H too.
-            guard KeyEquivalent.latin(of: event) == "h" else { return false }
-            if !event.isARepeat { onToggleTitles?() }
-        }
+        guard let action = actionForKey?(event, KeyEquivalent.isComposing(in: self)) else { return false }
+        // A held key goes on with moves only: H, Space and the views would flicker.
+        if !event.isARepeat || action.repeats { onAction?(action) }
         return true
+    }
+}
+
+private extension ScheduleKeyAction {
+    var repeats: Bool {
+        switch self {
+        case .move, .moveEvent, .moveEventDay, .focusEvent, .jumpInDay, .scrollDetails: true
+        default: false
+        }
     }
 }
 
@@ -116,8 +132,7 @@ final class ScheduleController: NSObject {
 
     /// The actions of the panel and its selected event; each runs what its key does.
     func panelActions() -> [PanelMenuAction] {
-        ScheduleView.actions(model: model, onJoinSelected: { [weak self] in self?.join() },
-                             onRefresh: { [weak self] in self?.refresh() }, onClose: { [weak self] in self?.close() },
+        ScheduleView.actions(model: model, onRefresh: { [weak self] in self?.refresh() }, onClose: { [weak self] in self?.close() },
                              perform: { [weak self] in self?.perform($0) })
     }
 
@@ -167,9 +182,10 @@ final class ScheduleController: NSObject {
                     if self == nil { return }
                 }
             } : nil
-        } else if enabled && changedInputs {
+        } else if enabled && changedInputs && !isOpen {
             refreshGlanceIfNeeded()
         }
+        if changedInputs && isOpen { refresh() }
         if !enabled && !isOpen {
             eventRefresh?.cancel()
             eventRefresh = nil
@@ -205,38 +221,59 @@ final class ScheduleController: NSObject {
         await refreshSchedule()
     }
 
-    private func refreshSchedule(at date: Date = Date(), calendar: Calendar = .autoupdatingCurrent) async {
-        // While the panel is closed only selecta reads the calendar, and only its days.
-        await model.refresh(at: date, calendar: calendar, includingView: isOpen)
+    private func refreshSchedule(at date: Date = Date(), calendar: Calendar = .current) async {
+        await model.refresh(at: date, calendar: calendar)
         onGlanceChanged?()
+        // While the panel is closed only selecta reads the calendar, and only its days.
+        if isOpen { await model.loadBrowse() }
     }
 
-    /// Every key and button of the views and the title switch.
-    func perform(_ command: ScheduleCommand) {
-        model.perform(command)
-        loadViewIfNeeded()
-    }
-
-    func moveSelection(by delta: Int) {
-        model.moveSelection(by: delta)
-        loadViewIfNeeded()
-    }
-
-    private func loadViewIfNeeded() {
-        guard isOpen, model.needsViewLoad else { return }
-        viewLoad?.cancel()
-        viewLoad = Task { [weak self] in
-            guard let self, !Task.isCancelled else { return }
-            await self.model.loadView()
-            self.onGlanceChanged?()
+    /// Every key and button of the panel.
+    func perform(_ action: ScheduleKeyAction) {
+        switch model.apply(action) {
+        case .handled: break
+        case .load: browse()
+        case .join: join()
+        case .open: openEvent()
         }
     }
 
-    func advanceClock(to date: Date = Date(), calendar: Calendar = .autoupdatingCurrent) async {
+    /// Reads what the view shows now, instead of what an earlier key asked for.
+    private func browse() {
         guard isOpen else { return }
-        model.updateNow(date, calendar: calendar)
-        // A new local day or time zone moves the ranges the panel and selecta read.
-        if eventRefresh == nil, model.needsLoad { await refreshSchedule(at: date, calendar: calendar) }
+        viewLoad?.cancel()
+        viewLoad = Task { [weak self] in await self?.model.loadBrowse() }
+    }
+
+    func keyAction(_ event: NSEvent, composing: Bool) -> ScheduleKeyAction? {
+        let flags = event.modifierFlags
+        var modifiers: ScheduleKeyModifiers = []
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        let browser = model.browser
+        return ScheduleKeys.action(keyCode: event.keyCode, latin: KeyEquivalent.latin(of: event), modifiers: modifiers,
+                                   composing: composing, mode: model.mode, dayCount: browser.dayCount,
+                                   paneShown: browser.paneShown, paneFocused: browser.paneFocused,
+                                   hasFocusedEvent: browser.focusedEventID != nil, eventIsPicked: browser.hasPickedEvent)
+    }
+
+    func advanceClock(to date: Date = Date(), calendar: Calendar = .current) async {
+        guard isOpen else { return }
+        let viewMoved = model.updateNow(date, calendar: calendar)
+        guard eventRefresh == nil else { return }
+        // A new local day or time zone moves selecta's days too.
+        if model.needsNewScheduleWindow(at: date, calendar: calendar) {
+            await refreshSchedule(at: date, calendar: calendar)
+        } else if viewMoved {
+            browse()
+        }
+    }
+
+    /// Just past it, so that the minute shown is the new one.
+    nonisolated static func untilNextMinute(from date: Date) -> TimeInterval {
+        60 - date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60) + 0.02
     }
 
     private func calendarStoreDidChange() {
@@ -252,7 +289,7 @@ final class ScheduleController: NSObject {
     }
 
     func toggle() {
-        if isOpen { close() } else { open() }
+        if isOpen { close(keepSearch: true) } else { open() }
     }
 
     /// Opens a still-visible Selecta event in My Schedule or Calendar.
@@ -273,25 +310,20 @@ final class ScheduleController: NSObject {
         if isOpen {
             if let eventID {
                 model.selectEvent(eventID)
-                loadViewIfNeeded()
+                browse()
             }
             return
         }
         model.updateNow(date)
         model.setOpen(true)
         if let eventID { model.selectEvent(eventID) }
-        // Not only when idle: a read that began while the panel was closed has no view range.
-        if eventRefresh == nil {
-            viewLoad?.cancel()
-            viewLoad = Task { [weak self] in
-                guard !Task.isCancelled else { return }
-                await self?.refreshSchedule()
-            }
-        }
+        // A pending refresh after a calendar change reads selecta's days itself.
+        if eventRefresh == nil { Task { await refreshSchedule() } } else { browse() }
         clockLoop?.cancel()
         clockLoop = Task { [weak self] in
             while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                // On the minute, as the clock in the menu bar.
+                do { try await Task.sleep(for: .seconds(Self.untilNextMinute(from: Date())), tolerance: .milliseconds(50)) } catch { return }
                 guard let self, self.isOpen else { return }
                 await self.advanceClock()
             }
@@ -303,18 +335,25 @@ final class ScheduleController: NSObject {
         panel.orderFrontRegardless()
     }
 
-    func close() {
+    /// Hides My Schedule and forgets the day and event it was left on. A focus loss, its hotkey, the leader and a switch
+    /// to another Ting panel pass `keepSearch: true`: they stay for `Config.keepSearchFor`.
+    func close(keepSearch: Bool = false) {
         guard isOpen else { return }
         clockLoop?.cancel()
         clockLoop = nil
         viewLoad?.cancel()
-        model.setOpen(false)
+        // First: hiding resigns key, and that focus loss must find the panel already closed.
+        model.setOpen(false, keepsPlace: keepSearch)
         panel?.orderOut(nil)
     }
+
+    /// Drops the place kept by an earlier close: the next open starts on today.
+    func forgetSearch() { model.forgetPlace() }
 
     func refresh() {
         eventRefresh?.cancel()
         eventRefresh = nil
+        model.browser.invalidate()
         Task { await refreshSchedule() }
     }
     func requestAccess() {
@@ -324,21 +363,32 @@ final class ScheduleController: NSObject {
         }
     }
 
-    /// ↩ and double-click: join the event's meeting. In Year ↩ opens the selected date in Day.
-    func join(rowID: String? = nil) {
-        if model.viewMode == .year { return perform(.openDate(model.selectedDate)) }
-        guard !model.isViewStale else { return model.show(.calendarChanged) }
-        if let rowID { model.select(rowID) }
-        guard let event = model.selectedEvent else { return }
+    /// ↩: join the selected event's meeting. With H too, but its messages then name neither the event nor the service.
+    func join() {
+        guard canActOnEvents(), let event = model.actionTarget else { return }
+        let hidden = model.browser.eventsHidden
         guard let meeting = event.meeting else {
-            model.show(.noMeetingLink(eventTitle: event.title))
-            return
+            return model.showMessage(hidden ? "No meeting link found in this event." : "No meeting link found in \(event.title).")
         }
         guard openMeetingURL(meeting.url, nativeAppURL: meeting.nativeAppURL) else {
-            model.show(.couldNotOpen(platform: meeting.platform.title))
-            return
+            return model.showMessage(hidden ? "Could not open the meeting." : "Could not open the \(meeting.platform.title) meeting.")
         }
         close()
+    }
+
+    /// ⌘O: the selected event in Calendar. Not a day: only a script can show one, and that asks to control Calendar.
+    func openEvent() {
+        guard canActOnEvents(), !model.browser.eventsHidden, let event = model.actionTarget else { return }
+        guard let url = event.calendarURL, openURL(url) else {
+            return model.showMessage("Could not open \(event.title) in Calendar.")
+        }
+        close()
+    }
+
+    private func canActOnEvents() -> Bool {
+        guard model.isStale else { return true }
+        model.showMessage("Calendar changed. Try again after it refreshes.")
+        return false
     }
 
     func openPrivacySettings() {
@@ -402,11 +452,10 @@ final class ScheduleController: NSObject {
             forName: NSWindow.willStartLiveResizeNotification, object: panel, queue: .main) { [weak self, weak panel] _ in
                 MainActor.assumeIsolated { self?.sizeAtDragStart = panel?.frame.size }
             })
-        panel.onDismiss = { [weak self] _ in self?.close() }
-        panel.onMove = { [weak self] delta in self?.moveSelection(by: delta) }
-        panel.onMoveDay = { [weak self] days in self?.perform(.moveDay(days)) }
-        panel.onToggleTitles = { [weak self] in self?.perform(.toggleTitles) }
-        panel.onJoin = { [weak self] in self?.join() }
+        panel.onDismiss = { [weak self] reason in self?.close(keepSearch: reason == .resignedKey) }
+        panel.actionForKey = { [weak self] event, composing in self?.keyAction(event, composing: composing) }
+        panel.onAction = { [weak self] in self?.perform($0) }
+        panel.slidesDays = { [weak self] in self?.model.mode == .day }
         panel.onRefresh = { [weak self] in self?.refresh() }
         panel.onOpenSettings = { [weak self] in self?.onOpenSettings?() }
         panel.onShowActions = { [weak self] in self?.onShowActions?() }
@@ -415,8 +464,7 @@ final class ScheduleController: NSObject {
                                 onRequestAccess: { [weak self] in self?.requestAccess() },
                                 onOpenPrivacy: { [weak self] in self?.openPrivacySettings() },
                                 onSelect: { [weak self] id in self?.model.select(id) },
-                                onJoin: { [weak self] id in self?.join(rowID: id) },
-                                onJoinSelected: { [weak self] in self?.join() },
+                                onFocusEvent: { [weak self] id in self?.model.browser.focus(id) },
                                 onClose: { [weak self] in self?.close() },
                                 onShowActions: { [weak self] in self?.onShowActions?() },
                                 perform: { [weak self] in self?.perform($0) })
