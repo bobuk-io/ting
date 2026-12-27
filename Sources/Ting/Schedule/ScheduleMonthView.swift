@@ -24,12 +24,17 @@ struct ScheduleMonthView: View {
         let compact = size.width > 0 && (size.width - 18) / 7 < 52 * scale
         let roomy = (size.width - 18) / 7 >= 96 * scale
         let cellHeight = (size.height - 15) / 6
-        // Under the dots only where a cell is tall enough for both.
-        let fitsBar = cellHeight >= ScheduleMonthBars.top(compact: true, scale: scale) + ScheduleMonthCell.chipHeight * scale
+        // In narrow cells a dot for each event, on as many lines as fit; at the bottom, room for the selected event's bar.
+        let dot = ScheduleEventDot.size * scale
+        let chipHeight = ScheduleMonthCell.chipHeight * scale
+        let underNumber = cellHeight - ScheduleMonthBars.top(scale: scale)
+        let fitsBar = underNumber >= dot + 6 + chipHeight
+        let dotLines = max(Int((underNumber - 4 - (fitsBar ? chipHeight + 2 : 0) + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
+        let dotsInLine = max(Int(((size.width - 18) / 7 - 11 + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
         let multiDay = events.filter {
             !$0.isDeclined && ScheduleAllDayBand.isMultiDay($0, calendar: calendar) && (!compact || (fitsBar && $0.id == browser.focusedEventID))
         }
-        let multiDayIDs = Set(multiDay.map(\.id))
+        let multiDayIDs = compact ? [] : Set(multiDay.map(\.id))
         let chips = events.filter { !multiDayIDs.contains($0.id) }
         let summaries = ScheduleSummaries.make(events: chips, days: grid, calendar: calendar).map {
             loaded.contains($0.date) ? $0 : ScheduleDaySummary(date: $0.date, count: 0, colorHexes: [])
@@ -38,7 +43,7 @@ struct ScheduleMonthView: View {
         let titled = ScheduleDates.monthWindowTitle(grid, calendar: calendar)
         let month = titled.count == 1 ? titled.first : nil
         // As many bars as a cell holds under its number, up to three.
-        let barHeight = (ScheduleMonthCell.chipHeight * scale) + 2
+        let barHeight = chipHeight + 2
         let capacity = Int((cellHeight - 8 - ScheduleMonthCell.numberHeight * scale) / barHeight)
         let maxRows = min(max(capacity, 1), 3)
         VStack(spacing: 3) {
@@ -56,7 +61,7 @@ struct ScheduleMonthView: View {
                                               isToday: calendar.isDate(summary.date, inSameDayAs: now),
                                               isCursor: summary.date == cursor, gridFocused: !browser.paneFocused,
                                               isOutside: month.map { !calendar.isDate(summary.date, equalTo: $0, toGranularity: .month) } ?? false,
-                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, roomy: roomy,
+                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, dotLines: dotLines, dotsInLine: dotsInLine, roomy: roomy,
                                               barRows: rows(of: bars.bars, on: index), capacity: capacity,
                                               bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0,
                                               onMore: {
@@ -113,7 +118,7 @@ private struct ScheduleMonthEdges: Shape {
 }
 
 /// A week's multi-day bars, laid over its cells below the day numbers; in narrow cells the selected event's
-/// alone, outlined, below the dots.
+/// alone, outlined, at the bottom, clear of the dots.
 private struct ScheduleMonthBars: View {
     let bars: [ScheduleAllDayBand.Bar]
     let events: [ScheduleEvent]
@@ -121,17 +126,14 @@ private struct ScheduleMonthBars: View {
     @Environment(\.panelTextScale) private var scale
 
     /// From a cell's top to its first bar.
-    static func top(compact: Bool, scale: CGFloat) -> CGFloat {
-        let number = 4 + ScheduleMonthCell.numberHeight * scale + 2
-        return compact ? number + ScheduleEventDot.size * scale + 6 : number
-    }
+    static func top(scale: CGFloat) -> CGFloat { 4 + ScheduleMonthCell.numberHeight * scale + 2 }
 
     var body: some View {
         GeometryReader { geometry in
             let gap: CGFloat = 3
             let cell = (geometry.size.width - gap * 6) / 7
             let chipHeight = ScheduleMonthCell.chipHeight * scale
-            let top = Self.top(compact: compact, scale: scale)
+            let top = compact ? geometry.size.height - 4 - chipHeight : Self.top(scale: scale)
             ForEach(bars, id: \.id) { bar in
                 if let event = events.first(where: { $0.id == bar.id }) {
                     let span = CGFloat(bar.last - bar.first + 1)
@@ -177,8 +179,10 @@ private struct ScheduleMonthCell: View {
     /// A day of another month than the title's.
     let isOutside: Bool
     let isWeekend: Bool
-    /// Dots instead of titles.
+    /// Dots instead of titles, at most `dotLines` of `dotsInLine`.
     let compact: Bool
+    let dotLines: Int
+    let dotsInLine: Int
     /// Wide enough for "+N more" beside the number. Not a second `ViewThatFits` in that row: it doubled Month's time.
     let roomy: Bool
     /// Rows the multi-day bars over this day take above the chips.
@@ -195,12 +199,13 @@ private struct ScheduleMonthCell: View {
 
     static let numberHeight: CGFloat = 18
     static let chipHeight: CGFloat = 15
+    static let dotGap: CGFloat = 3
 
     var body: some View {
         let numberHeight = Self.numberHeight * scale
         let chipHeight = Self.chipHeight * scale
         let fit = max(capacity - barRows, 0)
-        let count = summary.count + bars + hiddenBars
+        let count = compact ? summary.count : summary.count + bars + hiddenBars
         VStack(alignment: .leading, spacing: 2) {
             // A narrow cell (the pane open) drops the year, then the month.
             HStack(spacing: 0) {
@@ -227,11 +232,15 @@ private struct ScheduleMonthCell: View {
                 }
             }
             if compact {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 3) { ForEach(summary.events.prefix(4)) { ScheduleEventDot(event: $0) } }
-                    HStack(spacing: 3) { ForEach(summary.events.prefix(3)) { ScheduleEventDot(event: $0) } }
+                let dots = summary.events.prefix(dotLines * dotsInLine)
+                VStack(alignment: .leading, spacing: Self.dotGap) {
+                    ForEach(Array(stride(from: 0, to: dots.count, by: dotsInLine)), id: \.self) { first in
+                        HStack(spacing: Self.dotGap) {
+                            ForEach(dots[first..<min(first + dotsInLine, dots.count)]) { ScheduleEventDot(event: $0) }
+                        }
+                    }
                 }
-                    .padding(.leading, 3)
+                .padding(.leading, 3)
             } else {
                 let events = summary.events
                 let shown = events.count + hiddenBars > fit ? max(fit - 1, 0) : events.count

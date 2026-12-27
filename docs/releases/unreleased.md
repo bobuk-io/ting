@@ -21,5 +21,6 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 
 ## Fixed
 
+- **My Schedule: Month beside the right pane has a dot for each event of a day**, on as many lines as fit. It showed four at most.
 - **My Schedule: `⌘↓` from an all-day event** goes to the first timed event, not past it to the last one.
 - **My Schedule: Year lists all-day events.** A holiday read "No events".

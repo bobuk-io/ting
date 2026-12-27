@@ -637,6 +637,50 @@ final class SchedulePresentationTests: XCTestCase {
         XCTAssertEqual(model.browser.cursor.date, june(20))
     }
 
+    /// Beside the pane a day of Month has a dot for each event, with a multi-day one selected too.
+    func testNarrowMonthCellsHaveADotForEachEvent() async throws {
+        let events = [event("trip", "Trip", june(16), hours: 72, color: "FF0000", allDay: true)]
+            + (0..<10).map { event("e\($0)", "Event \($0)", june(17, 8 + Double($0)), hours: 1, color: "FF0000") }
+        try await show(.month, events)
+        controller.perform(.show(june(17)))
+        controller.perform(.showDetails)
+        await model.loadBrowse()
+        await settle()
+        /// Red spots of a dot's size in the day's cell, by flood fill.
+        func dots() throws -> Int {
+            let cell = try XCTUnwrap(nodes().first { $0.label.contains("11 events") }).frame
+            let bitmap = try picture()
+            let (left, top) = (Int(cell.minX * 2), Int((bitmap.size.height - cell.maxY) * 2))
+            let (width, height) = (Int(cell.width * 2), Int(cell.height * 2))
+            var red = (0..<(width * height)).map { index -> Bool in
+                guard let color = bitmap.colorAt(x: left + index % width, y: top + index / width)?.usingColorSpace(.sRGB) else { return false }
+                return color.redComponent > 0.8 && color.greenComponent < 0.35 && color.blueComponent < 0.35
+            }
+            var count = 0
+            for start in red.indices where red[start] {
+                var (stack, area) = ([start], 0)
+                red[start] = false
+                while let place = stack.popLast() {
+                    area += 1
+                    let x = place % width
+                    for next in [x > 0 ? place - 1 : -1, x < width - 1 ? place + 1 : -1, place - width, place + width]
+                        where red.indices.contains(next) && red[next] {
+                        red[next] = false
+                        stack.append(next)
+                    }
+                }
+                if (40...160).contains(area) { count += 1 }
+            }
+            return count
+        }
+        XCTAssertEqual(try dots(), 11)
+        try save("dots")
+        model.browser.focusInPane("trip")
+        await settle()
+        try save("dots-selected")
+        XCTAssertEqual(try dots(), 11, "with the bar of the selected event")
+    }
+
     private func scrollViews() -> [NSScrollView] {
         func all(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(all) }
         return panel.contentView.map(all) ?? []
