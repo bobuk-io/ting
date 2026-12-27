@@ -24,6 +24,8 @@ private actor FakeService: ScheduleServing {
         self.access = access
     }
 
+    func set(_ events: [ScheduleEvent]) { self.events = events }
+
     func load(from start: Date, to end: Date, calendarIDs: [String]?, meetingHosts: [ScheduleMeetingHost]) async throws -> ScheduleData {
         ScheduleData(access: access, events: access.canRead ? events.filter { $0.end > start && $0.start < end } : [])
     }
@@ -290,6 +292,42 @@ private actor FakeService: ScheduleServing {
         model.updateNow(model.now.addingTimeInterval(1), calendar: other)
         await model.loadBrowse()
         #expect(model.selectedEvent?.id == "tue" && model.listDay == other.startOfDay(for: date(22, 11)))
+    }
+
+    /// The day marked while the list is scrolled by hand is one it shows, and other views open on what is on screen.
+    @Test func theScrolledDayEndsWhenTheListMoves() async {
+        defer { ScheduleFormat.calendar = .current }
+        let service = FakeService([event("mon", date(21, 11)), event("mon2", date(21, 13)), event("thu", date(24, 11))])
+        let model = await open(service)
+        model.listScrolled(to: date(24))
+        await go(model, .switchMode(.day))
+        #expect(model.browser.cursor.date == date(24))
+
+        // Details beside the list are of another day than the one on top.
+        await go(model, .switchMode(.schedule))
+        await go(model, .today)
+        await go(model, .toggleDetails)
+        model.listScrolled(to: date(24))
+        await go(model, .switchMode(.day))
+        #expect(model.browser.cursor.date == date(21))
+        await go(model, .toggleDetails)
+
+        // The selected event is gone: the list goes to another one.
+        await go(model, .switchMode(.schedule))
+        await go(model, .today)
+        #expect(model.selectedEvent?.id == "mon")
+        model.listScrolled(to: date(24))
+        await service.set([event("mon2", date(21, 13)), event("thu", date(24, 11))])
+        model.calendarStoreDidChange()
+        await model.refresh(at: model.now)
+        await model.loadBrowse()
+        #expect(model.selectedEvent?.id == "mon2" && model.scrolledDay == nil)
+
+        model.listScrolled(to: date(24))
+        var other = calendar
+        other.timeZone = TimeZone(secondsFromGMT: calendar.timeZone.secondsFromGMT(for: date(21)) - 6 * 3_600)!
+        model.updateNow(model.now.addingTimeInterval(1), calendar: other)
+        #expect(model.scrolledDay == nil && model.markedDay == model.browser.cursor.date)
     }
 
     @Test func viewsFillOnceAccessIsAllowed() async {

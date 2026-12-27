@@ -29,6 +29,7 @@ final class ScheduleGridScroller {
         if startedWith != watcher.start {
             top = CGFloat(min(watcher.start.hour, 24 - watcher.start.shown)) - covered
             revealed = nil
+            clicked = nil
             if watcher.isLoaded { startedWith = watcher.start }
         }
         if watcher.focusedHours == nil, watcher.isLoaded { revealed = nil }

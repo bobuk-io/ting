@@ -257,6 +257,8 @@ final class ScheduleModel {
             let day = ScheduleLocalDate(listDay, calendar: browser.calendar)
             ScheduleFormat.calendar = calendar
             browser.setCalendar(calendar)
+            // The list goes back to the cursor's day.
+            scrolledDay = nil
             if let picked { keepPicked(picked, on: day.start(in: calendar)) }
         }
         let follows = wasOnToday && !browser.isToday(date)
@@ -507,6 +509,8 @@ final class ScheduleModel {
         // The cursor day's first event; today the one going on or next. None when the day has none (left).
         let ofDay = Self.eventRows(of: dayPlan.days.filter { $0.date == cursorDay })
         selectedRowID = ofDay.first { !isToday || $0.event.isNext(at: now) }?.id
+        // The list goes to it.
+        if selectedRowID != nil { scrolledDay = nil }
     }
 
     /// People and notes for the details on screen, and only for them.
@@ -525,10 +529,12 @@ final class ScheduleModel {
 
     func dropExtras() { if openExtras != nil { openExtras = nil } }
 
-    /// Leaving a day of the list: from the one the small month marks, not the day the list was opened on.
+    /// Leaving a day of the list: from the event whose details show, else from the day the small month marks, not from
+    /// the day the list was opened on.
     func adoptMarkedDay() {
-        guard mode == .schedule, markedDay != browser.cursor.date else { return }
-        browser.step(to: markedDay)
+        let day = browser.paneShown && selectedEvent != nil ? listDay : markedDay
+        guard mode == .schedule, day != browser.cursor.date else { return }
+        browser.step(to: day)
     }
 
     /// The cursor moved in Schedule: the selection goes to the new day once its list loads.

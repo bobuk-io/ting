@@ -572,8 +572,29 @@ final class SchedulePresentationTests: XCTestCase {
             let shown = list.convert(list.bounds, to: nil)
             XCTAssertLessThan(shown.height, 300, "\(mode)")
             XCTAssertTrue(shown.insetBy(dx: -2, dy: -2).contains(try row().frame), "\(mode): the picked row is in view")
+            // Another event at once has its details at once.
+            _ = try button("Row 3.").element.perform(NSSelectorFromString("accessibilityPerformPress"))
+            model.browser.focus("row-5")
+            await settle()
+            XCTAssertTrue(try nodes().contains { $0.label.contains("Calendar") && $0.label.contains("Demo Work") }, "\(mode)")
             controller.perform(.toggleDetails)
         }
+    }
+
+    /// Titles shorter than "Busy" take the lines that "Busy" needs, so H moves nothing.
+    func testShortAllDayTitlesKeepTheirLinesWithH() async throws {
+        let events = (0..<6).map { event("a\($0)", ["A", "B", "C", "D", "E", "F"][$0], june(10), hours: 24, allDay: true) }
+            + [event("late", "Late", june(10, 15), hours: 1)]
+        try await show(.month, events)
+        controller.perform(.showDetails)
+        await model.loadBrowse()
+        await settle()
+        let shown = try XCTUnwrap(nodes().first { $0.isButton && $0.label.hasPrefix("Late") }).frame
+        try await pressH()
+        await settle()
+        let hidden = try XCTUnwrap(nodes().first { $0.isButton && $0.label.hasPrefix("Busy") && !$0.label.contains("All day") }).frame
+        XCTAssertEqual(hidden, shown)
+        try await pressH()
     }
 
     /// The small month marks the day at the top of the list while it is scrolled, also in another month.
@@ -679,6 +700,17 @@ final class SchedulePresentationTests: XCTestCase {
         await settle()
         try save("dots-selected")
         XCTAssertEqual(try dots(), 11, "with the bar of the selected event")
+
+        // The smallest panel has room for them too when no bar can come.
+        let timed = (0..<11).map { event("t\($0)", "Event \($0)", june(17, 8 + Double($0)), hours: 1, color: "FF0000") }
+        controller.perform(.toggleDetails)
+        try await show(.month, timed, minimum: true)
+        controller.perform(.show(june(17)))
+        controller.perform(.showDetails)
+        await model.loadBrowse()
+        await settle()
+        try save("dots-minimum")
+        XCTAssertEqual(try dots(), 11, "smallest panel")
     }
 
     private func scrollViews() -> [NSScrollView] {

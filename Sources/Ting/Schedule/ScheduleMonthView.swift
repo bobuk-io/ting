@@ -24,12 +24,16 @@ struct ScheduleMonthView: View {
         let compact = size.width > 0 && (size.width - 18) / 7 < 52 * scale
         let roomy = (size.width - 18) / 7 >= 96 * scale
         let cellHeight = (size.height - 15) / 6
-        // In narrow cells a dot for each event, on as many lines as fit; at the bottom, room for the selected event's bar.
+        // In narrow cells a dot for each event, on as many lines as fit. A day with a multi-day event keeps room at the
+        // bottom for the bar it gets when selected.
         let dot = ScheduleEventDot.size * scale
         let chipHeight = ScheduleMonthCell.chipHeight * scale
         let underNumber = cellHeight - ScheduleMonthBars.top(scale: scale)
         let fitsBar = underNumber >= dot + 6 + chipHeight
-        let dotLines = max(Int((underNumber - 4 - (fitsBar ? chipHeight + 2 : 0) + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
+        let dotLines = { (events: [ScheduleEvent]) -> Int in
+            let hasBar = fitsBar && events.contains { ScheduleAllDayBand.isMultiDay($0, calendar: calendar) }
+            return max(Int((underNumber - 4 - (hasBar ? chipHeight + 2 : 0) + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
+        }
         let dotsInLine = max(Int(((size.width - 18) / 7 - 11 + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
         let multiDay = events.filter {
             !$0.isDeclined && ScheduleAllDayBand.isMultiDay($0, calendar: calendar) && (!compact || (fitsBar && $0.id == browser.focusedEventID))
@@ -61,7 +65,7 @@ struct ScheduleMonthView: View {
                                               isToday: calendar.isDate(summary.date, inSameDayAs: now),
                                               isCursor: summary.date == cursor, gridFocused: !browser.paneFocused,
                                               isOutside: month.map { !calendar.isDate(summary.date, equalTo: $0, toGranularity: .month) } ?? false,
-                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, dotLines: dotLines, dotsInLine: dotsInLine, roomy: roomy,
+                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, dotLines: compact ? dotLines(summary.events) : 0, dotsInLine: dotsInLine, roomy: roomy,
                                               barRows: rows(of: bars.bars, on: index), capacity: capacity,
                                               bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0,
                                               onMore: {

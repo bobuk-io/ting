@@ -31,8 +31,9 @@ struct ScheduleSidePane: View {
         let browser = model.browser
         let day = browser.cursor.date
         let events = browser.display(browser.cursorDayEvents(now: model.now)) { _ in "Busy" }
-        let focused = held == nil ? browser.focusedEvent(now: model.now) : nil
         let listsDay = browser.paneListsDay
+        let waits = listsDay && held != nil && held == browser.focusedEventID
+        let focused = waits ? nil : browser.focusedEvent(now: model.now)
         VStack(alignment: .leading, spacing: 6) {
             if listsDay {
                 dayEvents(events, day: day, hasDetails: focused != nil)
@@ -229,59 +230,60 @@ private struct SchedulePaneEdge: NSViewRepresentable {
     }
 }
 
-/// All-day chips on as many lines as they need. With H each "Busy" is on the line of its event: the chips with titles are
-/// laid out and never drawn.
+/// All-day chips on as many lines as they need, the same with H and without: the lines are those of the titles, none
+/// taken as narrower than "Busy". What only gives sizes is laid out and never drawn.
 struct ScheduleChipFlow<Chips: View>: View {
     /// With H the events of the chips, in their order; empty while titles show.
     let shapes: [ScheduleEvent]
     let spacing: CGFloat
     @ViewBuilder let chips: Chips
 
+    private static var busy: ScheduleEvent {
+        ScheduleEvent(id: "busy", calendarID: "", calendarTitle: "", title: "Busy", start: .distantPast, end: .distantPast, isAllDay: true)
+    }
+
     var body: some View {
         ScheduleChipLayout(shapeCount: shapes.count, spacing: spacing) {
+            ScheduleAllDayChip(event: Self.busy, selected: false) {}.hidden()
             ForEach(shapes) { ScheduleAllDayChip(event: $0, selected: false) {}.hidden() }
             chips
         }
     }
 }
 
-/// The first `shapeCount` subviews only give the lines; the rest are the chips.
+/// The first subview is a "Busy", the next `shapeCount` the chips with titles, the rest the chips to draw.
 private struct ScheduleChipLayout: Layout {
     let shapeCount: Int
     let spacing: CGFloat
 
-    private func frames(width: CGFloat?, subviews: Subviews) -> (shapes: [CGRect], chips: [CGRect]) {
+    private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
         let width = width ?? .infinity
         // A longer title is cut, not the chip.
         let sizes = subviews.map { view in
             let size = view.sizeThatFits(.unspecified)
             return CGSize(width: min(size.width, width), height: size.height)
         }
-        func flow(_ sizes: ArraySlice<CGSize>) -> [CGRect] {
-            PanelFooterFlow.frames(sizes: Array(sizes), width: width, spacing: spacing, lineSpacing: 4)
-        }
-        let shapes = flow(sizes.prefix(shapeCount))
-        let chips = sizes.dropFirst(shapeCount)
-        guard shapes.count == chips.count else { return (shapes, flow(chips)) }
+        guard let busy = sizes.first else { return [] }
+        let chips = sizes.dropFirst(1 + shapeCount)
+        let titles = shapeCount == chips.count ? sizes.dropFirst().prefix(shapeCount) : chips
+        let lines = PanelFooterFlow.frames(sizes: titles.map { CGSize(width: max($0.width, busy.width), height: $0.height) },
+                                           width: width, spacing: spacing, lineSpacing: 4)
         var x: CGFloat = 0
-        let placed = zip(shapes, chips).map { shape, size in
-            if shape.minX == 0 { x = 0 }
+        return zip(lines, chips).map { line, size in
+            if line.minX == 0 { x = 0 }
             defer { x += size.width + spacing }
-            return CGRect(origin: CGPoint(x: x, y: shape.minY), size: size)
+            return CGRect(origin: CGPoint(x: x, y: line.minY), size: size)
         }
-        // Titles shorter than "Busy": all in view comes before the same lines.
-        return (shapes, placed.allSatisfy { $0.maxX <= width } ? placed : flow(chips))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let (shapes, chips) = frames(width: proposal.width, subviews: subviews)
-        let all = shapes + chips
-        return CGSize(width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? all.map(\.maxX).max() ?? 0, height: all.map(\.maxY).max() ?? 0)
+        let chips = frames(width: proposal.width, subviews: subviews)
+        return CGSize(width: proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? chips.map(\.maxX).max() ?? 0, height: chips.map(\.maxY).max() ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let (shapes, chips) = frames(width: bounds.width, subviews: subviews)
-        for (view, frame) in zip(subviews, shapes + chips) {
+        for view in subviews.prefix(1 + shapeCount) { view.place(at: bounds.origin, anchor: .topLeading, proposal: .zero) }
+        for (view, frame) in zip(subviews.dropFirst(1 + shapeCount), frames(width: bounds.width, subviews: subviews)) {
             view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading, proposal: ProposedViewSize(frame.size))
         }
     }
@@ -345,7 +347,8 @@ private struct ScheduleSidePaneRow: View {
 
     private func titles(_ event: ScheduleEvent) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(event.title).scaledFont(size: 12, weight: focused ? .semibold : .regular).lineLimit(2)
+            // One weight: bold could take a second line and move the rows below, also under a double-click.
+            Text(event.title).scaledFont(size: 12).lineLimit(2)
                 .strikethrough(event.showsDeclined)
             ScheduleClockTime(text: ScheduleFormat.dayRange(event, on: day))
         }
