@@ -88,12 +88,12 @@ extension ScheduleModel {
             browser.showDetails()
             return .load
         case .switchMode(let mode):
-            adoptPickedDay()
+            adoptMarkedDay()
             browser.switchMode(mode)
             dropListSelection()
             return .load
         case .move(let step):
-            adoptPickedDay()
+            adoptMarkedDay()
             browser.move(step)
             dropListSelection()
             return .load
@@ -104,6 +104,7 @@ extension ScheduleModel {
         case .today:
             browser.goToToday(now)
             dropListSelection()
+            startGrid()
             return .load
         }
     }

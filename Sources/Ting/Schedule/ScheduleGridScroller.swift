@@ -63,8 +63,8 @@ struct ScheduleGridWatcher: NSViewRepresentable {
     struct Start: Equatable {
         var hour: Int
         var shown: Int
-        /// Counts the openings that did not keep the place.
-        var opening: Int
+        /// `ScheduleModel.gridStarts`.
+        var count: Int
     }
 
     let scroller: ScheduleGridScroller

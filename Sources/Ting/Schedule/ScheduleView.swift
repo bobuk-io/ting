@@ -166,7 +166,7 @@ private extension ScheduleCard {
                             onNearEnd: { sign, day, byHand in Task { await model.extendList(sign, showing: day, byHand: byHand) } })
         case .day, .week:
             ScheduleGridView(browser: model.browser, now: model.now,
-                             start: .init(hour: model.dayStartsAt, shown: model.hoursShown, opening: model.freshOpenings), onAction: onAction, onFocus: onFocusEvent)
+                             start: .init(hour: model.dayStartsAt, shown: model.hoursShown, count: model.gridStarts), onAction: onAction, onFocus: onFocusEvent)
         case .month:
             ScheduleMonthView(browser: model.browser, now: model.now, onAction: onAction)
         case .year:
@@ -180,7 +180,7 @@ private extension ScheduleCard {
             ScheduleEventDetails(model: model, event: event) { onAction(.join) }
                 .modifier(ScheduleSidePaneFrame(model: model))
         } else {
-            ScheduleMonthAside(model: model, day: model.scrolledDay ?? model.listDay, now: model.now, calendar: model.browser.calendar,
+            ScheduleMonthAside(model: model, day: model.markedDay, now: model.now, calendar: model.browser.calendar,
                                asksForEvent: model.browser.paneShown) { day in
                 onAction(.show(day))
             }
@@ -287,7 +287,7 @@ private struct ScheduleContent: View {
                             ForEach(shownDays) { day in
                                 ScheduleDayView(day: day, shapes: shapes.isEmpty ? [] : day.events.compactMap { shapes[$0.id] }, now: now, calendar: ScheduleFormat.calendar, showsFreeTime: showsFreeTime,
                                                 selectedRowID: selectedRowID.flatMap { id in day.events.contains { day.rowID(for: $0) == id } ? id : nil },
-                                                onSelect: onSelect, onDoubleClick: onDoubleClick,
+                                                onSelect: { scroller.clicked = $0; onSelect($0) }, onDoubleClick: onDoubleClick,
                                                 onFirstRowFrame: { rowFrames.frames[$0] = $1 })
                                     .equatable()
                                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ScheduleListScroller.space)) } action: {
@@ -315,7 +315,9 @@ private struct ScheduleContent: View {
                     // Minimal scroll, as in native lists: rows already in view stay where they are. The row
                     // selected with a new cursor day may be on a later one: that day is brought in below.
                     .onChange(of: selectedRowID) { old, _ in
-                        guard let selectedRowID else { return }
+                        let clicked = scroller.clicked
+                        scroller.clicked = nil
+                        guard let selectedRowID, selectedRowID != clicked else { return }
                         let isOnCursorDay = shownDays.first { $0.date == cursorDay }.map { day in
                             day.events.contains { day.rowID(for: $0) == selectedRowID }
                         } == true
@@ -797,7 +799,7 @@ enum ScheduleFormat {
         let calendar = browser.calendar
         switch browser.mode {
         case .schedule:
-            return monthTitle(model.scrolledDay ?? model.listDay)
+            return monthTitle(model.markedDay)
         case .day, .week:
             let days = browser.gridDays
             guard let first = days.first, let last = days.last else { return "" }

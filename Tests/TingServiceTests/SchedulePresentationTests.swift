@@ -517,6 +517,16 @@ final class SchedulePresentationTests: XCTestCase {
             await settle()
             XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode): opened again")
 
+            // Scrolled away on today, T comes back to the hours and the event.
+            scroll.contentView.scroll(to: .zero)
+            NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroll)
+            await settle()
+            XCTAssertEqual(top(), 0, accuracy: 0.05, "\(mode)")
+            controller.perform(.today)
+            await model.loadBrowse()
+            await settle()
+            XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode): T")
+
             // Opened on a day with all-day events: the first hour is just under them.
             controller.perform(.show(june(24)))
             await model.loadBrowse()
@@ -610,6 +620,21 @@ final class SchedulePresentationTests: XCTestCase {
         await settle()
         XCTAssertNil(model.scrolledDay)
         XCTAssertNotNil(try mark())
+
+        // A click on a row cut off at the top leaves it there: the second one of a double-click must meet it.
+        let row = try XCTUnwrap(nodes().first { $0.isButton && $0.label.contains("Event 1") && $0.frame.height > 20 })
+        let shown = list.convert(list.bounds, to: nil)
+        list.contentView.scroll(to: NSPoint(x: 0, y: list.contentView.bounds.minY + shown.maxY - row.frame.midY))
+        await settle()
+        let place = list.contentView.bounds.minY
+        _ = row.element.perform(NSSelectorFromString("accessibilityPerformPress"))
+        await settle()
+        XCTAssertEqual(list.contentView.bounds.minY, place, accuracy: 0.5)
+
+        // Other views open on the marked day.
+        model.listScrolled(to: june(20))
+        controller.perform(.switchMode(.day))
+        XCTAssertEqual(model.browser.cursor.date, june(20))
     }
 
     private func scrollViews() -> [NSScrollView] {

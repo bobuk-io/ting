@@ -47,8 +47,8 @@ final class ScheduleModel {
     var doubleClick = ScheduleDoubleClick.calendar
     var dayStartsAt = ScheduleSettings.defaultDayStart
     var hoursShown = ScheduleSettings.defaultHoursShown
-    /// Openings that did not keep the place: Day and Week start at their first hour again.
-    private(set) var freshOpenings = 0
+    /// Changes with each T and each opening that did not keep the place: Day and Week go back to their first hour.
+    private(set) var gridStarts = 0
     var selectedCalendarIDs: [String]?
     var meetingHosts: [ScheduleMeetingHost] = []
 
@@ -189,6 +189,9 @@ final class ScheduleModel {
         return dayPlan.days.first { day in day.events.contains { day.rowID(for: $0) == selectedRowID } }?.date ?? browser.cursor.date
     }
 
+    /// The day in the title and the small month: the top one of a list scrolled by hand, else the selection's.
+    var markedDay: Date { scrolledDay ?? listDay }
+
     /// The events on screen are older than the last calendar change: not to be opened or joined. The Schedule list
     /// keeps its rows until the reload after a change ends.
     var isStale: Bool {
@@ -287,12 +290,14 @@ final class ScheduleModel {
         }
         openings += 1
         if keptPlace.take(at: time) == nil {
-            freshOpenings += 1
+            startGrid()
             browser.reopen(now)
             dropListSelection()
         }
         reconcileSelection()
     }
+
+    func startGrid() { gridStarts += 1 }
 
     func forgetPlace() { keptPlace.discard() }
 
@@ -520,10 +525,10 @@ final class ScheduleModel {
 
     func dropExtras() { if openExtras != nil { openExtras = nil } }
 
-    /// Leaving a day of the list: from the picked event's day, not the day the list was opened on.
-    func adoptPickedDay() {
-        guard mode == .schedule, pickedRow, listDay != browser.cursor.date else { return }
-        browser.step(to: listDay)
+    /// Leaving a day of the list: from the one the small month marks, not the day the list was opened on.
+    func adoptMarkedDay() {
+        guard mode == .schedule, markedDay != browser.cursor.date else { return }
+        browser.step(to: markedDay)
     }
 
     /// The cursor moved in Schedule: the selection goes to the new day once its list loads.
