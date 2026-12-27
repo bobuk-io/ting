@@ -180,7 +180,7 @@ private struct ScheduleMonthCell: View {
     let capacity: Int
     /// Multi-day events of this day drawn as bars, not in `summary`.
     let bars: Int
-    /// Multi-day events of this day left out of the bars: counted in "+N".
+    /// Multi-day events of this day left out of the bars: counted in "+N more".
     let hiddenBars: Int
     @Environment(\.panelTextScale) private var scale
 
@@ -210,8 +210,7 @@ private struct ScheduleMonthCell: View {
                 // Bars fill the cell: the rest is counted beside the number.
                 if !compact, fit <= 0, summary.events.count + hiddenBars > 0 {
                     Spacer(minLength: 2)
-                    Text("+\(summary.events.count + hiddenBars)").scaledFont(size: 10).foregroundStyle(Color.tingMuted)
-                        .lineLimit(1).padding(.trailing, 2)
+                    ScheduleMoreLabel(count: summary.events.count + hiddenBars).padding(.trailing, 2)
                 }
             }
             if compact {
@@ -228,7 +227,7 @@ private struct ScheduleMonthCell: View {
                         ScheduleMonthChip(event: event).frame(height: chipHeight)
                     }
                     if events.count + hiddenBars > shown, fit > 0 {
-                        Text("+\(events.count + hiddenBars - shown)").scaledFont(size: 10).foregroundStyle(Color.tingMuted)
+                        ScheduleMoreLabel(count: events.count + hiddenBars - shown)
                             .frame(height: chipHeight).padding(.leading, 4)
                     }
                 }

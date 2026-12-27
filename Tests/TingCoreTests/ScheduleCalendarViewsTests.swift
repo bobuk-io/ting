@@ -127,6 +127,21 @@ import Testing
                       start: start, end: end, isAllDay: allDay, isBusy: true)
     }
 
+    @Test func twoRowsOfAllDayEventsCountTheRest() {
+        let cal = calendar()
+        let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
+        let events = [allDay("a", 14, 16, in: cal), allDay("b", 15, 15, in: cal), allDay("c", 15, 16, in: cal), allDay("d", 15, 15, in: cal)]
+        let all = ScheduleAllDayBand.layout(events, days: days, calendar: cal, maxRows: .max)
+        #expect(all.rowCount == 4 && all.rows(4, showing: nil) == all)
+        let two = all.rows(2, showing: nil)
+        #expect(two.bars.map(\.id) == ["a", "c"] && two.bars.map(\.row) == [0, 1])
+        #expect(two.more == [1: 2] && two.rowCount == 2)
+        // The selected one is always in.
+        let last = all.rows(2, showing: "d")
+        #expect(last.bars.map(\.id) == ["b", "d"] && last.bars.map(\.row) == [0, 1])
+        #expect(last.more == [0: 1, 1: 2, 2: 2])
+    }
+
     private func allDay(_ id: String, _ from: Int, _ to: Int, in cal: Calendar) -> ScheduleEvent {
         // Dec 14 2026 is a Monday; EventKit ends an all-day event at midnight after its last day.
         ScheduleEvent(id: id, calendarID: "c", calendarTitle: "C", title: id,

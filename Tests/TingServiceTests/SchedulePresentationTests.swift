@@ -478,10 +478,17 @@ final class SchedulePresentationTests: XCTestCase {
             XCTAssertEqual(top(), 6, accuracy: 0.05, "\(mode): the place stays")
             XCTAssertEqual(try frame("Snack").height, planning.height, accuracy: 0.5, "\(mode)")
             XCTAssertEqual(try frame("Snack").minY, planning.minY - 3 * planning.height, accuracy: 3, "\(mode): the hours keep their place")
-            let rows = try ["Trip", "Fair", "Rest"].map { try frame($0) }
-            XCTAssertEqual(Set(rows.map(\.minY)).count, 3, "\(mode): each all-day event has its row")
+            // Two of the three, then the count.
+            let shown = try nodes().filter { node in ["Trip", "Fair", "Rest"].contains { node.label.hasPrefix($0) } }
+            XCTAssertEqual(shown.count, 2, "\(mode)")
+            let more = try frame("1 more all-day")
             let grid = scroll.convert(scroll.bounds, to: nil)
-            let strip = grid.maxY - (rows.map(\.minY).min() ?? 0)
+            let strip = grid.maxY - more.minY
+            model.browser.focus("Trip")
+            await settle()
+            XCTAssertNoThrow(try frame("Trip"), "\(mode): the selected one shows")
+            controller.perform(.jumpInDay(-1))
+            await settle()
             try save("hours-\(mode.title.lowercased())-allday")
 
             model.setOpen(false)
@@ -499,7 +506,7 @@ final class SchedulePresentationTests: XCTestCase {
             model.dayStartsAt = 8
             await settle()
             XCTAssertEqual(top(), 8 - strip / hour, accuracy: 0.3, "\(mode)")
-            XCTAssertGreaterThan(try frame("Rest").minY, grid.maxY - (8 - top()) * hour - 0.5, "\(mode)")
+            XCTAssertGreaterThan(try frame("1 more all-day").minY, grid.maxY - (8 - top()) * hour - 0.5, "\(mode)")
             try save("hours-\(mode.title.lowercased())-start")
             // The first hour of the day comes out from under them.
             scroll.contentView.scroll(to: NSPoint(x: 0, y: -1_000))

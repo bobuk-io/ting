@@ -127,7 +127,7 @@ public enum ScheduleAllDayBand {
 
     public struct Layout: Equatable, Sendable {
         public var bars: [Bar]
-        /// Day index to the count of its events left out; shown as "+N" in the last row.
+        /// Day index to the count of its events left out; shown as "+N more".
         public var more: [Int: Int]
         public var rowCount: Int
 
@@ -136,10 +136,26 @@ public enum ScheduleAllDayBand {
             self.more = more
             self.rowCount = rowCount
         }
+
+        /// At most `count` rows, the first ones or those down to the one of `id`; `more` counts the rest of each day.
+        public func rows(_ count: Int, showing id: String?) -> Layout {
+            guard rowCount > count else { return self }
+            let top = max(0, (bars.first { $0.id == id }?.row ?? 0) - count + 1)
+            var shown = Layout(bars: [], more: more, rowCount: count)
+            for var bar in bars {
+                if (top..<top + count).contains(bar.row) {
+                    bar.row -= top
+                    shown.bars.append(bar)
+                } else {
+                    for day in bar.first...bar.last { shown.more[day, default: 0] += 1 }
+                }
+            }
+            return shown
+        }
     }
 
     /// `days` are the starts of the week's days. Events earlier in the week and longer ones take the upper rows.
-    /// With more than `maxRows` rows needed, the last row shows "+N" per day instead of bars.
+    /// With more than `maxRows` rows needed, the last row is left for "+N more" per day instead of bars.
     public static func layout(_ events: [ScheduleEvent], days: [Date], calendar: Calendar, maxRows: Int = 2) -> Layout {
         guard let firstDay = days.first, let lastDay = days.last, maxRows > 0 else {
             return Layout(bars: [], more: [:], rowCount: 0)

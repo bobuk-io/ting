@@ -470,6 +470,15 @@ private actor FakeService: ScheduleServing {
         }
     }
 
+    /// Every view lists a day's all-day events, Year too: a holiday is not "No events".
+    @Test func yearListsAllDayEvents() async {
+        let model = await open(FakeService([event("holiday", date(21), until: date(22)), event("mon", date(21, 10))]))
+        for mode in ScheduleViewMode.allCases {
+            await go(model, .switchMode(mode))
+            #expect(model.browser.cursorDayEvents(now: date(21, 9)).map(\.id) == ["holiday", "mon"], "\(mode)")
+        }
+    }
+
     @Test func theGridScrollsOnlyAsFarAsAnEventNeeds() {
         func top(_ event: ClosedRange<Double>) -> Double { ScheduleGridScroller.top(showing: event, from: 9, visible: 10) }
         #expect(top(10...11) == 9 && top(18...19) == 9)

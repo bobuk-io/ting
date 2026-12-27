@@ -624,14 +624,13 @@ final class ScheduleBrowser {
         start..<ScheduleDates.day(count, after: start, calendar: calendar)
     }
 
-    /// What the view shows of a day: the Day and Week grids leave out declined events, Year all-day ones.
+    /// What the view shows of a day: the Day and Week grids leave out declined events.
     private func dayEvents(_ events: [ScheduleEvent], on day: Date, now: Date) -> [ScheduleEvent] {
         let all = SchedulePlanner.plan(events: events, now: now, calendar: calendar, dayCount: 1, start: day)
             .days.first?.events ?? []
         switch mode {
         case .day, .week: return all.filter { !$0.isDeclined }
-        case .year: return all.filter { !$0.isAllDay }
-        case .schedule, .month: return all
+        case .schedule, .month, .year: return all
         }
     }
 }

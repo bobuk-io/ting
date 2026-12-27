@@ -40,7 +40,8 @@ struct ScheduleGridView: View {
             GeometryReader { geometry in
                 let hourHeight = geometry.size.height / CGFloat(start.shown)
                 let band = ScheduleAllDayBand.layout(allDay, days: days, calendar: calendar, maxRows: .max)
-                let strip = ScheduleAllDayStrip.height(rows: band.rowCount, scale: scale, available: geometry.size.height)
+                    .rows(2, showing: browser.focusedEventID)
+                let strip = ScheduleAllDayStrip.height(band, scale: scale)
                 ZStack(alignment: .top) {
                     ScrollView(.vertical) {
                         HStack(spacing: 3) {
@@ -126,8 +127,8 @@ private struct ScheduleGridHead: View {
     }
 }
 
-/// All-day events as bars across their days, all of them unless they take half of the grid: then they scroll, with half
-/// of the next row in view to say so, and the focused one is brought in.
+/// All-day events as bars across their days, in two rows at most; "+2 more" under a day opens it in Schedule, which
+/// lists them all.
 private struct ScheduleAllDayStrip: View {
     let layout: ScheduleAllDayBand.Layout
     let days: [Date]
@@ -139,41 +140,22 @@ private struct ScheduleAllDayStrip: View {
     @Environment(\.panelTextScale) private var scale
 
     private static let rowHeight: CGFloat = 19
+    private static let moreHeight: CGFloat = 13
     /// Under the last row, with the line that parts it from the hours.
     private static let bottom: CGFloat = 5
 
-    static func height(rows: Int, scale: CGFloat, available: CGFloat) -> CGFloat {
-        guard rows > 0 else { return 0 }
-        let row = rowHeight * scale
-        let fitting = max(1, floor(available / 2 / row - 0.5)) + 0.5
-        return min(CGFloat(rows), fitting) * row + bottom
+    static func height(_ layout: ScheduleAllDayBand.Layout, scale: CGFloat) -> CGFloat {
+        guard layout.rowCount > 0 else { return 0 }
+        return (CGFloat(layout.rowCount) * rowHeight + (layout.more.isEmpty ? 0 : moreHeight)) * scale + bottom
     }
 
     var body: some View {
-        let rowHeight = Self.rowHeight * scale
-        GeometryReader { geometry in
-            let scrolls = CGFloat(layout.rowCount) * rowHeight > geometry.size.height + 0.5
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    // The rows only give the scroll targets; the bars lie over them.
-                    VStack(spacing: 0) {
-                        ForEach(0..<layout.rowCount, id: \.self) { Color.clear.frame(height: rowHeight).id($0) }
-                    }
-                    .overlay(alignment: .topLeading) { bars(layout, rowHeight: rowHeight) }
-                }
-                .scrollIndicators(scrolls ? .automatic : .never)
-                .scrollDisabled(!scrolls)
-                .onChange(of: focusedID) {
-                    if let row = layout.bars.first(where: { $0.id == focusedID })?.row { proxy.scrollTo(row) }
-                }
-            }
-        }
-        .padding(.bottom, Self.bottom)
-        .background(Color.tingPanel)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.tingStroke).frame(height: 1) }
-        // The events under it get no clicks.
-        .contentShape(Rectangle())
-        .onTapGesture {}
+        bars(layout, rowHeight: Self.rowHeight * scale)
+            .background(Color.tingPanel)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.tingStroke).frame(height: 1) }
+            // The events under it get no clicks.
+            .contentShape(Rectangle())
+            .onTapGesture {}
     }
 
     /// Columns line up with the hour grid's: the hour labels' width, then 3-point gaps.
@@ -191,6 +173,21 @@ private struct ScheduleAllDayStrip: View {
                         .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.doubleClickEvent) })
                 }
             }
+            ForEach(layout.more.keys.sorted(), id: \.self) { index in
+                ScheduleMoreLabel(count: layout.more[index] ?? 0)
+                    .padding(.leading, 6)
+                    .frame(width: max(column, 0), height: Self.moreHeight * scale, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .offset(x: label + 3 + CGFloat(index) * (column + 3), y: CGFloat(layout.rowCount) * rowHeight)
+                    .onTapGesture {
+                        onAction(.show(days[index]))
+                        onAction(.switchMode(.schedule))
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(layout.more[index] ?? 0) more all-day, \(ScheduleFormat.shortDay(days[index]))")
+                    .accessibilityHint("Opens the day in Schedule.")
+                    .accessibilityAddTraits(.isButton)
+            }
         }
     }
 
@@ -199,6 +196,19 @@ private struct ScheduleAllDayStrip: View {
         let cursorIndex = days.firstIndex(of: cursor)
         if cursorIndex.map({ !(first...last).contains($0) }) ?? true { onAction(.show(days[first])) }
         onFocus(id)
+    }
+}
+
+/// The events of a day that have no room, also in Month.
+struct ScheduleMoreLabel: View {
+    let count: Int
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text("+\(count) more")
+            Text("+\(count)")
+        }
+        .scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1)
     }
 }
 
