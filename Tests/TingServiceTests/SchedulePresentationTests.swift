@@ -473,6 +473,39 @@ final class SchedulePresentationTests: XCTestCase {
         }
     }
 
+    /// All-day events on two lines and titles on two, on two days, with free time between.
+    private var wrapping: [ScheduleEvent] {
+        [10, 15].flatMap { day in
+            ["Trip", "Company offsite", "Quarterly planning days", "A very long all-day event", "Another long all-day event"].enumerated().map {
+                event("all-\(day)-\($0)", "\($1) \(day)", june(day), hours: 24, allDay: true)
+            } + [event("long-\(day)", "Workshop about the plans of the whole department for the next year, part \(day)", june(day, 13), hours: 1, meets: true),
+                 event("short-\(day)", "Review \(day)", june(day, 16), hours: 1)]
+        }
+    }
+
+    /// In the list and in the pane beside Month every "Busy" is as high as its event, on a later day too.
+    func testHiddenTitlesKeepTheirLines() async throws {
+        for (mode, day, text) in [(ScheduleViewMode.schedule, 10, "16:00–17:00"), (.schedule, 15, "16:00–17:00"), (.month, 15, "16:00")] {
+            try await show(mode, wrapping)
+            controller.perform(.show(june(day)))
+            if mode == .month { controller.perform(.toggleDetails) }
+            await model.loadBrowse()
+            for _ in 0..<5 { await settle() }
+            func rows() throws -> [CGRect] { try nodes().filter { $0.isButton && $0.label.contains(text) }.map(\.frame) }
+            let shown = try rows()
+            try save("lines-\(mode.title.lowercased())-\(day)-shown")
+            try await pressH()
+            for _ in 0..<5 { await settle() }
+            try save("lines-\(mode.title.lowercased())-\(day)-hidden")
+            XCTAssertFalse(shown.isEmpty, "\(mode) \(day)")
+            XCTAssertEqual(try rows(), shown, "\(mode) \(day)")
+            let texts = try nodes().flatMap(\.texts)
+            for title in wrapping.map(\.title) { XCTAssertFalse(texts.contains { $0.contains(title) }, title) }
+            try await pressH()
+            if model.browser.paneShown { controller.perform(.toggleDetails) }
+        }
+    }
+
     /// H leaves the header, the days and the footer where they are.
     func testHidingTitlesMovesNothing() async throws {
         for mode in ScheduleViewMode.allCases {

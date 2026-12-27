@@ -64,6 +64,7 @@ struct ScheduleSidePane: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 2) {
                     let allDay = events.filter(\.isAllDay)
+                    let shapes = model.hiddenShapes
                     if !allDay.isEmpty {
                         PanelFooterFlow(spacing: 4, lineSpacing: 4) {
                             ForEach(allDay) { event in
@@ -71,10 +72,11 @@ struct ScheduleSidePane: View {
                                     .id(event.id)
                             }
                         }
+                        .modifier(ScheduleChipLines(shapes: shapes.isEmpty ? [] : allDay.compactMap { shapes[$0.id] }, spacing: 4))
                         .padding(.vertical, 2)
                     }
                     ForEach(events.filter { !$0.isAllDay }) { event in
-                        ScheduleSidePaneRow(event: event, day: day, focused: event.id == focusedID) { onFocus(event.id) }
+                        ScheduleSidePaneRow(event: event, shape: shapes[event.id], day: day, focused: event.id == focusedID) { onFocus(event.id) }
                             .id(event.id)
                     }
                 }
@@ -106,6 +108,26 @@ struct ScheduleSidePaneFrame: ViewModifier {
     }
 }
 
+/// With H: "Busy" chips take as many lines as the chips with titles, which are laid out and never drawn.
+struct ScheduleChipLines: ViewModifier {
+    /// Empty while titles show.
+    let shapes: [ScheduleEvent]
+    let spacing: CGFloat
+
+    func body(content: Content) -> some View {
+        let allDay = shapes.filter(\.isAllDay)
+        if allDay.isEmpty {
+            content
+        } else {
+            PanelFooterFlow(spacing: spacing, lineSpacing: 4) {
+                ForEach(allDay) { ScheduleAllDayChip(event: $0, selected: false) {} }
+            }
+            .hidden()
+            .overlay(alignment: .topLeading) { content }
+        }
+    }
+}
+
 /// An all-day event: its title filled in the calendar colour, as wide as it is.
 struct ScheduleAllDayChip: View {
     let event: ScheduleEvent
@@ -132,16 +154,20 @@ struct ScheduleAllDayChip: View {
 
 private struct ScheduleSidePaneRow: View {
     let event: ScheduleEvent
+    /// With H, the event with its title: only its size is used.
+    let shape: ScheduleEvent?
     let day: Date
     let focused: Bool
     let onFocus: () -> Void
 
     var body: some View {
         Button(action: onFocus) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(event.title).scaledFont(size: 12, weight: focused ? .semibold : .regular).lineLimit(2)
-                    .strikethrough(event.showsDeclined)
-                ScheduleClockTime(text: ScheduleFormat.dayRange(event, on: day))
+            Group {
+                if let shape {
+                    titles(shape).hidden().overlay(alignment: .topLeading) { titles(event) }
+                } else {
+                    titles(event)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 10)
@@ -156,5 +182,13 @@ private struct ScheduleSidePaneRow: View {
         .accessibilityLabel([event.title, ScheduleFormat.range(event.start, event.end), event.replyTitle]
             .compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(focused ? .isSelected : [])
+    }
+
+    private func titles(_ event: ScheduleEvent) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(event.title).scaledFont(size: 12, weight: focused ? .semibold : .regular).lineLimit(2)
+                .strikethrough(event.showsDeclined)
+            ScheduleClockTime(text: ScheduleFormat.dayRange(event, on: day))
+        }
     }
 }

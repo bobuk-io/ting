@@ -116,6 +116,13 @@ final class ScheduleModel {
                              minimumFreeTime: minimumFreeTime).availability
     }
 
+    /// With H, the events behind the "Busy" ones, by ID. Views only take their size, so that nothing moves on H; it tells
+    /// how many lines a title has and nothing else. Empty while titles show.
+    var hiddenShapes: [String: ScheduleEvent] {
+        guard browser.eventsHidden else { return [:] }
+        return Dictionary((browser.detailEvents + events).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// The first event after today that takes time, among the days read for `availability`.
     var nextDayEvent: ScheduleEvent? {
         let tomorrow = ScheduleDates.day(1, after: now, calendar: browser.calendar)
