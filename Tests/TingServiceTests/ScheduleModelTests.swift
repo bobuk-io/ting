@@ -1,13 +1,23 @@
 import AppKit
+import BobukSystem
+import BobukTestSupport
+import BobukUI
 import SwiftUI
 import Testing
 import TingCore
 @testable import Ting
 
-/// Events from memory; `grants` turns access on when it is asked for.
+/// Events from memory; `grants` turns access on when it is asked for. The longer reads of an arrow (`loadSummary`) can
+/// fail or wait on their own, and the reads of people and notes are counted.
 private actor FakeService: ScheduleServing {
     private var events: [ScheduleEvent]
     private var access: ScheduleAccess
+    /// The answers of the next longer reads; nil and none left succeed.
+    private var summaryFailures: [(any Error)?] = []
+    private(set) var summaryReads: [Range<Date>] = []
+    private(set) var extrasReads: [String] = []
+    private var holds = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     init(_ events: [ScheduleEvent], access: ScheduleAccess = .fullAccess) {
         self.events = events
@@ -17,6 +27,29 @@ private actor FakeService: ScheduleServing {
     func load(from start: Date, to end: Date, calendarIDs: [String]?, meetingHosts: [ScheduleMeetingHost]) async throws -> ScheduleData {
         ScheduleData(access: access, events: access.canRead ? events.filter { $0.end > start && $0.start < end } : [])
     }
+
+    func loadSummary(from start: Date, to end: Date, calendarIDs: [String]?) async throws -> ScheduleData {
+        summaryReads.append(start..<end)
+        let failure = summaryFailures.isEmpty ? nil : summaryFailures.removeFirst()
+        // The calendar as it is when the read begins.
+        let data = try await load(from: start, to: end, calendarIDs: calendarIDs, meetingHosts: [])
+        await wait()
+        if let failure { throw failure }
+        return data
+    }
+
+    func failSummaries(_ failures: [(any Error)?]) { summaryFailures = failures }
+
+    /// Longer reads, and those of people and notes, wait from here on until `release`.
+    func hold() { holds = true }
+    func release() {
+        holds = false
+        waiting.forEach { $0.resume() }
+        waiting = []
+    }
+    private func wait() async { if holds { await withCheckedContinuation { waiting.append($0) } } }
+    /// Until a read waits.
+    func reached() async { while waiting.isEmpty { await Task.yield() } }
 
     func change(to events: [ScheduleEvent], access: ScheduleAccess = .fullAccess) {
         self.events = events
@@ -28,11 +61,37 @@ private actor FakeService: ScheduleServing {
         return access
     }
 
-    func extras(for event: ScheduleEvent) async -> ScheduleEventExtras? { ScheduleEventExtras(notes: "Notes of \(event.title)") }
+    func extras(for event: ScheduleEvent) async -> ScheduleEventExtras? {
+        extrasReads.append(event.id)
+        await wait()
+        return ScheduleEventExtras(people: [.init(name: "Guest of \(event.title)", reply: .accepted)], notes: "Notes of \(event.title)")
+    }
 }
 
-@MainActor @Suite struct ScheduleModelTests {
+/// Fake calendars, caught URLs, and a temporary config and defaults: nothing of the person's is read or changed.
+/// One at a time, for the config's place is one for the whole process.
+@MainActor @Suite(.serialized) final class ScheduleModelTests {
     private let calendar = Calendar.current
+    private let folder: TemporaryDirectory
+    private let savedConfig = ProcessInfo.processInfo.environment["TING_CONFIG"]
+    private let suite: String
+    private let defaults: UserDefaults
+
+    init() throws {
+        folder = try TemporaryDirectory(prefix: "ting-schedule-model")
+        (defaults, suite) = IsolatedDefaults.make()
+        setenv("TING_CONFIG", folder.url.appendingPathComponent("config.json").path, 1)
+    }
+
+    deinit {
+        if let savedConfig { setenv("TING_CONFIG", savedConfig, 1) } else { unsetenv("TING_CONFIG") }
+        IsolatedDefaults.remove(suite)
+        folder.remove()
+    }
+
+    private func controller(_ model: ScheduleModel, openURL: @escaping ScheduleController.OpenURL = { _ in false }) -> ScheduleController {
+        ScheduleController(model: model, presentsWindow: false, canOpenAppURL: { _ in false }, openURL: openURL, defaults: defaults)
+    }
 
     private func date(_ day: Int, _ hour: Int = 0, month: Int = 12) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
@@ -137,6 +196,7 @@ private actor FakeService: ScheduleServing {
 
     @Test func peopleAndNotesGoWhenThePanelCloses() async {
         let model = await open(FakeService([event("mon", date(21, 10))]))
+        await go(model, .toggleDetails)
         await model.readExtras(for: model.selectedEvent!)
         #expect(model.openExtras?.notes == AttributedString("Notes of mon"))
         model.setOpen(false)
@@ -278,7 +338,7 @@ private actor FakeService: ScheduleServing {
         controller.close()
     }
 
-    /// Space and the arrows work on "Busy" blocks; ↩ and ⌘O do nothing.
+    /// Space, the arrows and ↩ work on "Busy" blocks; ⌘O does nothing.
     @Test func hiddenEventsKeepTheirKeys() async {
         for mode in ScheduleViewMode.allCases {
             let model = await open(twoDays)
@@ -292,7 +352,8 @@ private actor FakeService: ScheduleServing {
             await go(model, .moveEvent(1))
             let event = model.joinTarget
             #expect(event?.title == "Busy" && event?.calendarTitle == "", "\(mode)")
-            #expect(model.apply(.join) == .handled && model.apply(.openEvent) == .handled)
+            #expect(event?.meeting == nil && event?.calendarURL == nil && event?.selectaJoinURL == nil, "\(mode)")
+            #expect(model.apply(.join) == .join && model.apply(.openEvent) == .handled)
             // The event stays selected when the titles come back.
             await go(model, .toggleHidden)
             #expect(model.joinTarget?.id == event?.id && model.joinTarget?.title == event?.id, "\(mode)")
@@ -500,6 +561,9 @@ private actor FakeService: ScheduleServing {
         _ = [ScheduleKeyAction.switchMode(.day), .changeDayCount(2), .toggleHidden].map(first.apply)
         let second = ScheduleModel(service: FakeService([]), modeDefaults: defaults)
         #expect(second.mode == .day && second.browser.dayCount == 3 && second.browser.eventsHidden)
+        _ = second.apply(.toggleHidden)
+        #expect(!second.browser.eventsHidden)
+        #expect(!ScheduleModel(service: FakeService([]), modeDefaults: defaults).browser.eventsHidden, "the second H is kept too")
     }
 
     @Test func calendarsTurnedOffLeaveAtOnce() async {
@@ -701,7 +765,7 @@ private actor FakeService: ScheduleServing {
         linked.meeting = ScheduleMeetingLink(url: URL(string: "https://meet.google.com/abc-defg-hij")!, platform: .googleMeet)
         let model = await open(FakeService([linked, event("late", date(21, 15))]))
         var opened: [URL] = []
-        let controller = ScheduleController(model: model, presentsWindow: false, openURL: { opened.append($0); return true })
+        let controller = controller(model) { opened.append($0); return true }
         func dimmed() -> [String] {
             ScheduleView.actions(model: model, onRefresh: {}, onClose: {}).footerCommands.filter { !$0.isEnabled }.map(\.action)
         }
@@ -714,7 +778,13 @@ private actor FakeService: ScheduleServing {
         #expect(opened.isEmpty && model.isOpen && model.message == nil)
         await go(model, .today)
         await go(model, .toggleHidden)
-        #expect(dimmed() == ["calendar", "join"], "hidden titles")
+        #expect(dimmed() == ["calendar"], "↩ joins with hidden titles too")
+        // No key tells which hidden event has a meeting.
+        await go(model, .moveEvent(1))
+        #expect(model.selectedEvent?.id == "late" && dimmed() == ["calendar"])
+        await go(model, .show(date(23)))
+        #expect(dimmed() == ["calendar", "join"], "no event")
+        await go(model, .today)
         await go(model, .toggleHidden)
         // In Month ↩ goes to the day's events, if it has any.
         await go(model, .switchMode(.month))
@@ -867,7 +937,7 @@ private actor FakeService: ScheduleServing {
 
     @Test func swiftUIDoesNotOwnThePanelWindow() throws {
         _ = NSApplication.shared
-        let controller = ScheduleController(model: ScheduleModel(service: ScheduleUnavailableService()), presentsWindow: false)
+        let controller = controller(ScheduleModel(service: ScheduleUnavailableService()))
         let panel = controller.makePanel()
         let content = try #require(panel.contentView)
         #expect(!(content is NSHostingView<ScheduleView>))
@@ -881,7 +951,7 @@ private actor FakeService: ScheduleServing {
     @Test func commandKeysReachCalendar() throws {
         _ = NSApplication.shared
         let model = ScheduleModel(service: ScheduleUnavailableService())
-        let controller = ScheduleController(model: model, presentsWindow: false)
+        let controller = controller(model)
         let panel = controller.makePanel()
         func press(_ characters: String, _ keyCode: UInt16) throws -> Bool {
             panel.performKeyEquivalent(with: try #require(NSEvent.keyEvent(
@@ -897,5 +967,247 @@ private actor FakeService: ScheduleServing {
         #expect(model.browser.cursor.date > today)
         #expect(try press("t", 17))
         #expect(model.browser.cursor.date == today)
+    }
+
+    // MARK: ↩ with titles shown and hidden
+
+    private static let secrets = ["ORCHID", "Google Meet", "meet.google.com", "VELVETROOM"]
+
+    private func meeting(_ id: String, _ start: Date, linked: Bool = true) -> ScheduleEvent {
+        ScheduleEvent(id: id, calendarID: "c", calendarTitle: "VELVETROOM calendar", title: "ORCHID \(id)", location: "VELVETROOM",
+                      meeting: linked ? ScheduleMeetingLink(url: url(id), platform: .googleMeet) : nil,
+                      start: start, end: start.addingTimeInterval(3_600), calendarItemID: id)
+    }
+
+    private func url(_ id: String) -> URL { URL(string: "https://meet.google.com/\(id)")! }
+
+    private func press(_ panel: SchedulePanel, _ keyCode: UInt16, _ characters: String) throws {
+        let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                                  characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+                                                  keyCode: keyCode))
+        #expect(panel.handleKey(event), "\(characters) is not taken")
+    }
+
+    private func press(_ panel: SchedulePanel, _ letter: String) throws { try press(panel, try #require(KeyCodes.code(for: letter)), letter) }
+    private func pressReturn(_ panel: SchedulePanel) throws { try press(panel, VirtualKey.returnKey, "\r") }
+
+    /// A key's own load runs in a task of the controller: until it brought what the test waits for.
+    private func wait(_ what: String, until done: () -> Bool) async throws {
+        for _ in 0..<400 where !done() { try await Task.sleep(for: .milliseconds(5)) }
+        try #require(done(), "timed out: \(what)")
+    }
+
+    /// The panel in `mode`, reached by its keys, on the second of the day's two events at one hour. In Month and Year ↩ on
+    /// the date opens the day's list first.
+    private func panelOnSecondEvent(_ mode: ScheduleViewMode, hidden: Bool, _ service: FakeService,
+                                    openURL: @escaping ScheduleController.OpenURL) async throws -> (SchedulePanel, ScheduleController) {
+        _ = NSApplication.shared
+        let model = await open(service)
+        let controller = controller(model, openURL: openURL)
+        let panel = controller.makePanel()
+        try press(panel, mode.rawValue)
+        if hidden { try press(panel, "h") }
+        #expect(model.mode == mode && model.browser.eventsHidden == hidden)
+        if mode == .month || mode == .year {
+            #expect(model.joinTarget == nil && !model.browser.paneShown)
+            try pressReturn(panel)
+            #expect(model.browser.paneShown && model.browser.paneFocused && model.isOpen, "↩ on a date opens its list")
+        }
+        try await wait("the first event") { model.joinTarget?.id == "first" }
+        try press(panel, VirtualKey.down, "\u{F701}")
+        #expect(model.joinTarget?.id == "second")
+        #expect(model.joinTarget?.title == (hidden ? "Busy" : "ORCHID second"), "what the views get")
+        if hidden { #expect(model.joinTarget?.meeting == nil && model.joinTarget?.location == nil) }
+        return (panel, controller)
+    }
+
+    /// README names this test.
+    @Test(arguments: ScheduleViewMode.allCases, [false, true])
+    func returnJoinsTheSelectedEventWithTitlesHidden(mode: ScheduleViewMode, hidden: Bool) async throws {
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10)), meeting("next", date(22, 10))])
+        let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return true }
+        #expect(opened.isEmpty)
+        try pressReturn(panel)
+        #expect(opened == [url("second")])
+        #expect(!controller.isOpen && controller.model.browser.eventsHidden == hidden)
+    }
+
+    @Test(arguments: ScheduleViewMode.allCases, [false, true])
+    func aFailedReturnSaysWhyWithoutNamingAHiddenEvent(mode: ScheduleViewMode, hidden: Bool) async throws {
+        for (linked, shown, neutral) in [(true, "Could not open the Google Meet meeting.", "Could not open the meeting."),
+                                         (false, "No meeting link found in ORCHID second.", "No meeting link found in this event.")] {
+            var opened: [URL] = []
+            let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10), linked: linked)])
+            let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return false }
+            try pressReturn(panel)
+            #expect(opened == (linked ? [url("second")] : []))
+            #expect(controller.isOpen && controller.model.joinTarget?.id == "second", "the panel and the selection stay")
+            let message = try #require(controller.model.message)
+            #expect(message == (hidden ? neutral : shown))
+            if hidden { for secret in Self.secrets { #expect(!message.contains(secret)) } }
+        }
+    }
+
+    /// A changed calendar: the link read before is not opened, the one read after is.
+    @Test(arguments: ScheduleViewMode.allCases, [false, true])
+    func returnWaitsForAChangedCalendar(mode: ScheduleViewMode, hidden: Bool) async throws {
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return true }
+        let model = controller.model
+        var moved = meeting("second", date(21, 10))
+        moved.meeting = ScheduleMeetingLink(url: url("moved"), platform: .googleMeet)
+        await service.change(to: [meeting("first", date(21, 10)), moved])
+        model.calendarStoreDidChange()
+        try pressReturn(panel)
+        #expect(opened.isEmpty && model.isOpen)
+        #expect(model.message == "Calendar changed. Try again after it refreshes.")
+        // Selecta's days are new, the view's are not yet.
+        await model.refresh(at: date(21, 9))
+        try pressReturn(panel)
+        #expect(opened.isEmpty && model.isOpen)
+        await model.loadBrowse()
+        #expect(model.joinTarget?.id == "second", "the selection stays")
+        try pressReturn(panel)
+        #expect(opened == [url("moved")])
+    }
+
+    // MARK: An arrow past the loaded days whose read fails
+
+    private struct ReadFailure: LocalizedError { var errorDescription: String? { "Could not read ORCHID" } }
+
+    /// Day or Week on the one event of the loaded days, with another far away on each side.
+    private func alone(_ mode: ScheduleViewMode) async -> (ScheduleModel, FakeService) {
+        let service = FakeService([event("before", date(1, 10, month: 10)), event("mon", date(21, 10)), event("after", date(1, 10, month: 15))])
+        let model = await open(service)
+        await go(model, .switchMode(mode))
+        model.browser.focus("mon")
+        return (model, service)
+    }
+
+    private func isOnMonday(_ model: ScheduleModel) -> Bool {
+        model.browser.focusedEventID == "mon" && model.browser.cursor.date == date(21)
+    }
+
+    @Test(arguments: [ScheduleViewMode.day, .week], [-1, 1])
+    func aFailedReadPastTheLoadedDaysIsShown(mode: ScheduleViewMode, sign: Int) async {
+        // The first longer read fails, or only the second, a year long.
+        for failures: [(any Error)?] in [[ReadFailure()], [nil, ReadFailure()]] {
+            let (model, service) = await alone(mode)
+            if failures.count == 2 { await service.change(to: [event("mon", date(21, 10))]) }
+            await service.failSummaries(failures)
+            await go(model, .moveEventDay(sign))
+            #expect(await service.summaryReads.count == failures.count, "only the longer reads fail")
+            #expect(model.error == "Could not read ORCHID" && isOnMonday(model) && !model.browser.isSearching)
+            // H does not take the error away.
+            await go(model, .toggleHidden)
+            #expect(model.error != nil)
+            await go(model, .toggleHidden)
+            // The next try succeeds.
+            await service.change(to: [event("before", date(1, 10, month: 10)), event("mon", date(21, 10)), event("after", date(1, 10, month: 15))])
+            await go(model, .moveEventDay(sign))
+            #expect(model.error == nil && model.browser.focusedEventID == (sign > 0 ? "after" : "before"))
+        }
+    }
+
+    @Test func aRefreshOrAMoveTakesTheFailedReadAway() async {
+        for again: @MainActor (ScheduleModel) async -> Void in [
+            { await $0.refresh(at: $0.now) }, { await self.go($0, .move(.day(1))) }, { await self.go($0, .today) },
+            { $0.setOpen(false) }, { $0.browser.focus("mon") },
+        ] {
+            let (model, service) = await alone(.day)
+            await service.failSummaries([ReadFailure()])
+            await go(model, .moveEventDay(1))
+            #expect(model.error != nil)
+            await again(model)
+            #expect(model.error == nil)
+        }
+    }
+
+    enum Interruption: CaseIterable { case cancelled, move, otherSearch, calendarChange, close }
+
+    /// A read that ends late, with an error or with an event, says and moves nothing.
+    @Test(arguments: Interruption.allCases, [false, true])
+    func aLateReadPastTheLoadedDaysChangesNothing(interruption: Interruption, fails: Bool) async {
+        for sign in [-1, 1] {
+            let (model, service) = await alone(.day)
+            if fails { await service.failSummaries([ReadFailure()]) }
+            await service.hold()
+            #expect(model.apply(.moveEventDay(sign)) == .load)
+            let read = Task { await model.loadBrowse() }
+            await service.reached()
+            switch interruption {
+            case .cancelled: read.cancel()
+            case .move: #expect(model.apply(.move(.day(1))) == .load)
+            case .otherSearch:
+                // As the controller does: the key ends the read and brings its own.
+                read.cancel()
+                #expect(model.apply(.moveEventDay(-sign)) == .load)
+            case .calendarChange: model.calendarStoreDidChange()
+            case .close: model.setOpen(false)
+            }
+            await service.release()
+            await read.value
+            #expect(model.error == nil, "\(interruption) \(sign)")
+            if interruption == .move {
+                #expect(model.browser.focusedEventID == nil && model.browser.cursor.date == date(22))
+                continue
+            }
+            #expect(isOnMonday(model), "\(interruption) \(sign)")
+            // What comes after works.
+            if interruption == .close { model.setOpen(true) }
+            if interruption == .calendarChange || interruption == .close { await model.refresh(at: date(21, 9)) }
+            await model.loadBrowse()
+            #expect(model.error == nil)
+            if interruption == .otherSearch { #expect(model.browser.focusedEventID == (sign > 0 ? "before" : "after")) }
+            if interruption == .calendarChange {
+                #expect(isOnMonday(model), "the step ended with the change")
+                await go(model, .moveEventDay(sign))
+                #expect(model.browser.focusedEventID == (sign > 0 ? "after" : "before"))
+            }
+        }
+    }
+
+    @Test func aReadThatIsCancelledByTheCalendarIsNoError() async {
+        let (model, service) = await alone(.day)
+        await service.failSummaries([CancellationError()])
+        await go(model, .moveEventDay(1))
+        #expect(model.error == nil && isOnMonday(model) && !model.browser.isSearching)
+    }
+
+    // MARK: People and notes
+
+    @Test(arguments: ScheduleViewMode.allCases) func peopleAndNotesAreReadOnlyForOpenDetails(mode: ScheduleViewMode) async throws {
+        let service = FakeService([event("mon", date(21, 10)), event("late", date(21, 15))])
+        let model = await open(service)
+        await go(model, .switchMode(mode))
+        // Closed details read nothing.
+        await model.readExtras(for: event("mon", date(21, 10)))
+        #expect(await service.extrasReads.isEmpty)
+        await go(model, mode == .month || mode == .year ? .enterPane : .toggleDetails)
+        let shown = try #require(model.joinTarget)
+        await model.readExtras(for: shown)
+        #expect(await service.extrasReads == ["mon"])
+        #expect(model.openExtras?.eventID == "mon" && model.openExtras?.people.count == 1)
+        // H drops them at once and reads nothing.
+        _ = model.apply(.toggleHidden)
+        #expect(model.openExtras == nil)
+        await model.readExtras(for: try #require(model.joinTarget))
+        #expect(await service.extrasReads == ["mon"])
+        _ = model.apply(.toggleHidden)
+        await model.readExtras(for: shown)
+        #expect(model.openExtras != nil)
+        // So does closing the details, also for a read still on its way.
+        _ = model.apply(.toggleDetails)
+        #expect(!model.browser.paneShown && model.openExtras == nil)
+        _ = model.apply(.toggleDetails)
+        await service.hold()
+        let read = Task { await model.readExtras(for: shown) }
+        await service.reached()
+        _ = model.apply(.toggleDetails)
+        await service.release()
+        await read.value
+        #expect(model.openExtras == nil)
     }
 }

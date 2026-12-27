@@ -72,6 +72,8 @@ final class ScheduleBrowser {
     /// The arrow that is still looking: finds its target among the events of a longer range.
     @ObservationIgnored private var search: (sign: Int, find: (Range<Date>, [ScheduleEvent]) -> ScheduleEventSteps.Target?)?
     var isSearching: Bool { search != nil }
+    /// Why that longer read failed, until the next move, click or refresh.
+    private(set) var searchError: String?
 
     /// Fixed, not the autoupdating one: that would move the stored days by itself when the time zone changes.
     private(set) var calendar: Calendar
@@ -144,11 +146,15 @@ final class ScheduleBrowser {
         return Dictionary(layout.bars.map { ($0.id, $0.row) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The focused event with its meeting link, once the cursor day is loaded.
+    /// The focused event as the views show it, once the cursor day is loaded: with H no more than the masked block does.
     func focusedEvent(now: Date) -> ScheduleEvent? {
+        focusedOriginal(now: now).map { eventsHidden ? $0.masked("Busy") : $0 }
+    }
+
+    /// The focused event with its meeting link, also with H: to join or open, never to show.
+    func focusedOriginal(now: Date) -> ScheduleEvent? {
         guard let focusedEventID, detailRange?.contains(cursor.date) == true else { return nil }
-        // With H its details show no more than the masked block does.
-        return dayEvents(detailEvents, on: cursor.date, now: now).first { $0.id == focusedEventID }.map { eventsHidden ? $0.masked("Busy") : $0 }
+        return dayEvents(detailEvents, on: cursor.date, now: now).first { $0.id == focusedEventID }
     }
 
     /// Calendar data changed: what is loaded stays on screen until the reload, but is not acted on.
@@ -166,7 +172,7 @@ final class ScheduleBrowser {
 
     /// Access was taken away: nothing read before stays.
     func removeAll() {
-        search = nil
+        endSearch()
         detailEvents = []
         gridEvents = []
         invalidate()
@@ -179,7 +185,7 @@ final class ScheduleBrowser {
         cursor = ScheduleCursor(date: day.start(in: calendar), mode: mode, calendar: calendar)
         alignWindows()
         dayTop = top.start(in: calendar)
-        search = nil
+        endSearch()
         listedRange = nil
         gridTop = nil
         invalidate()
@@ -320,7 +326,7 @@ final class ScheduleBrowser {
 
     /// Tab and ⇧Tab in Day and Week wrap around the cursor day's events.
     func focusEvent(_ delta: Int, now: Date) {
-        search = nil
+        endSearch()
         let events = cursorDayEvents(now: now)
         guard !events.isEmpty else { return }
         isOnNextEvent = false
@@ -345,7 +351,7 @@ final class ScheduleBrowser {
     /// A click on an event of the cursor day; in Month and Year the keys go to the pane with it.
     func focus(_ eventID: String) {
         if mode == .month || mode == .year { paneFocused = true }
-        search = nil
+        endSearch()
         isOnNextEvent = false
         guard eventID != focusedEventID else { return }
         focusedEventID = eventID
@@ -361,7 +367,7 @@ final class ScheduleBrowser {
         let current = focused ?? (delta >= 0 ? -1 : events.count)
         let target = events[min(max(current + delta, 0), events.count - 1)].id
         guard target != focusedEventID else { return }
-        search = nil
+        endSearch()
         focusedEventID = target
         isOnNextEvent = false
     }
@@ -409,6 +415,7 @@ final class ScheduleBrowser {
     /// Goes to the event `find` gives, or leaves the search to the next load when the loaded days have none.
     private func step(_ sign: Int, find: @escaping (Range<Date>, [ScheduleEvent]) -> ScheduleEventSteps.Target?) {
         guard let range = detailRange else { return }
+        searchError = nil
         if let target = find(range, detailEvents) { go(to: target) } else { search = (sign, find) }
     }
 
@@ -418,17 +425,34 @@ final class ScheduleBrowser {
         for count in Self.searchDays {
             let edge = ScheduleDates.day(search.sign * count, after: cursor.date, calendar: calendar)
             let range = min(cursor.date, edge)..<ScheduleDates.day(1, after: max(cursor.date, edge), calendar: calendar)
-            guard let data = try? await service.loadSummary(from: range.lowerBound, to: range.upperBound,
-                                                            calendarIDs: calendarIDs) else { break }
-            // Another key may have ended the search, or a calendar change made these events old.
-            guard serial == self.serial, revision == self.revision, isSearching else { return }
-            if let target = search.find(range, data.events) { return go(to: target) }
+            let read: Result<ScheduleData, any Error>
+            do {
+                read = .success(try await service.loadSummary(from: range.lowerBound, to: range.upperBound, calendarIDs: calendarIDs))
+            } catch {
+                read = .failure(error)
+            }
+            // Another key may have ended the search or taken it over, or a calendar change made these events old.
+            guard serial == self.serial, revision == self.revision, isSearching, !Task.isCancelled else { return }
+            switch read {
+            case .success(let data):
+                if let target = search.find(range, data.events) { return go(to: target) }
+            case .failure(let error):
+                self.search = nil
+                if !(error is CancellationError) { searchError = error.localizedDescription }
+                return
+            }
         }
         if serial == self.serial { self.search = nil }
     }
 
-    private func go(to target: ScheduleEventSteps.Target) {
+    /// The arrow stops looking, and what its last read said goes.
+    func endSearch() {
         search = nil
+        if searchError != nil { searchError = nil }
+    }
+
+    private func go(to target: ScheduleEventSteps.Target) {
+        endSearch()
         let days = ScheduleDates.dayCount(from: cursor.date, to: target.day, calendar: calendar)
         if days != 0 { move(.day(days)) }
         focusedEventID = target.eventID
@@ -474,7 +498,7 @@ final class ScheduleBrowser {
     func restoreList(_ range: Range<Date>) { listRange = range }
 
     private func clearFocus() {
-        search = nil
+        endSearch()
         focusedEventID = nil
         paneFocused = false
     }
@@ -607,17 +631,14 @@ extension ScheduleEvent {
     func isNext(at now: Date) -> Bool { !isAllDay && !isDeclined && end > now }
 
     /// H, for sharing the screen: the event as a plain block in one colour with `title` in place of its own,
-    /// and nothing else of it (calendar, place, meeting, reply, whether an all-day event is free).
+    /// and nothing else of it (calendar, place, links, reply, whether an all-day event is free). A new value, so that
+    /// whatever an event gets later stays out too.
     func masked(_ title: String) -> ScheduleEvent {
-        var copy = self
-        copy.title = title
-        copy.calendarTitle = ""
-        copy.calendarColorHex = "8E8E93"
-        copy.location = nil
-        copy.meeting = nil
-        copy.rsvp = nil
-        // Timed ones keep it: the free time around them shows it anyway.
-        if isAllDay { copy.isBusy = true }
-        return copy
+        ScheduleEvent(id: id, calendarID: "", calendarTitle: "", calendarColorHex: "8E8E93", title: title,
+                      start: start, end: end, isAllDay: isAllDay,
+                      // Timed ones keep it: the free time around them shows it anyway.
+                      isBusy: isAllDay || isBusy,
+                      // The views leave a declined event out or show it as any other.
+                      isDeclined: isDeclined)
     }
 }

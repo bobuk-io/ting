@@ -14,17 +14,25 @@ enum ScheduleActionResult: Equatable {
 extension ScheduleModel {
     var mode: ScheduleViewMode { browser.mode }
 
-    /// The event ↩ joins and ⌘O opens: the selected row in Schedule, the focused event elsewhere.
+    /// The event ↩ joins and ⌘O opens, as the panel shows it: the selected row in Schedule, the focused event elsewhere.
     var joinTarget: ScheduleEvent? {
         mode == .schedule ? selectedEvent : browser.focusedEvent(now: now)
     }
 
+    /// The same event as the calendar has it. With H `joinTarget` has no link to open; this one is for the controller
+    /// alone, never for a view or a message.
+    var actionTarget: ScheduleEvent? {
+        mode == .schedule ? selectedOriginal : browser.focusedOriginal(now: now)
+    }
+
     func apply(_ action: ScheduleKeyAction) -> ScheduleActionResult {
         clearMessage()
+        // People and notes go at once with the details they were read for.
+        defer { if !mayShowExtras { dropExtras() } }
         switch action {
-        // With H every key works as usual, on "Busy" blocks; only what would open an event is off.
         case .join:
-            return browser.eventsHidden ? .handled : .join
+            return .join
+        // With H every other key works as usual, on "Busy" blocks. Not this one: Calendar would show the event.
         case .openEvent:
             return browser.eventsHidden ? .handled : .open
         case .toggleHidden:

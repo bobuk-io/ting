@@ -363,21 +363,22 @@ final class ScheduleController: NSObject {
         }
     }
 
-    /// ↩: join the selected event's meeting.
+    /// ↩: join the selected event's meeting. With H too, but its messages then name neither the event nor the service.
     func join() {
-        guard canActOnEvents(), let event = model.joinTarget else { return }
+        guard canActOnEvents(), let event = model.actionTarget else { return }
+        let hidden = model.browser.eventsHidden
         guard let meeting = event.meeting else {
-            return model.showMessage("No meeting link found in \(event.title).")
+            return model.showMessage(hidden ? "No meeting link found in this event." : "No meeting link found in \(event.title).")
         }
         guard openMeetingURL(meeting.url, nativeAppURL: meeting.nativeAppURL) else {
-            return model.showMessage("Could not open the \(meeting.platform.title) meeting.")
+            return model.showMessage(hidden ? "Could not open the meeting." : "Could not open the \(meeting.platform.title) meeting.")
         }
         close()
     }
 
     /// ⌘O: the selected event in Calendar. Not a day: only a script can show one, and that asks to control Calendar.
     func openEvent() {
-        guard canActOnEvents(), let event = model.joinTarget else { return }
+        guard canActOnEvents(), !model.browser.eventsHidden, let event = model.actionTarget else { return }
         guard let url = event.calendarURL, openURL(url) else {
             return model.showMessage("Could not open \(event.title) in Calendar.")
         }

@@ -8,12 +8,18 @@ import XCTest
 @testable import Ting
 
 /// My Schedule as a person sees it: its real panel, never on a screen, with made-up events. The tests read
-/// frames and texts from the accessibility tree and the picture itself, and save review pictures to
-/// `TING_SCHEDWEEK_DIR` when it is set (design/schedweek, which git ignores).
+/// frames and texts from the accessibility tree and the picture itself, and save review pictures, each with its
+/// accessibility texts, to `TING_SCHEDWEEK_DIR` when it is set (a folder in design/, which git ignores).
 @MainActor
 final class SchedulePresentationTests: XCTestCase {
     private static let secret = "ORCHID"
     private static let secretTitle = "ORCHID merger talks"
+    /// Everything the fixture's calendar knows of its events, in no text and no picture with H: titles, the place, the
+    /// calendar, people, notes, the meeting's service and links.
+    private static let markers = ["ORCHID", "VELVETKEY", "QUUXBY", "ZEPHYRCAL", "Demo Work", "Google Meet", "meet.google", "example.invalid",
+                                  "standup", "Lunch", "Budget", "conference", "Design review", "Night deploy", "Interview", "Accepted",
+                                  "Tentative", "Not answered", "Declined", "organiser"]
+    private static let hint = "Titles hidden. Press H to show them."
 
     private var root: URL!
     private var savedConfig: String?
@@ -27,13 +33,30 @@ final class SchedulePresentationTests: XCTestCase {
     private actor FixtureSchedule: ScheduleServing {
         var events: [ScheduleEvent] = []
         var failure: String?
+        var summaryFailure: String?
+        private(set) var extrasReads: [String] = []
         func set(_ events: [ScheduleEvent]) { self.events = events }
         func fail(_ text: String?) { failure = text }
+        /// Only the longer reads of an arrow that looks past the loaded days.
+        func failSummaries(_ text: String?) { summaryFailure = text }
+        func clearReads() { extrasReads = [] }
+
+        func loadSummary(from start: Date, to end: Date, calendarIDs: [String]?) async throws -> ScheduleData {
+            if let summaryFailure { throw NSError(domain: "fixture", code: 2, userInfo: [NSLocalizedDescriptionKey: summaryFailure]) }
+            return try await load(from: start, to: end, calendarIDs: calendarIDs, meetingHosts: [])
+        }
+
+        func extras(for event: ScheduleEvent) async -> ScheduleEventExtras? {
+            extrasReads.append(event.id)
+            return ScheduleEventExtras(people: [.init(name: "QUUXBY Zebulon", reply: .accepted, isOrganiser: true),
+                                                .init(name: "Guest QUUXBY", reply: .noAnswer)],
+                                       notes: "VELVETKEY agenda https://example.invalid/VELVETKEY")
+        }
 
         func load(from start: Date, to end: Date, calendarIDs: [String]?, meetingHosts: [ScheduleMeetingHost]) async throws -> ScheduleData {
             if let failure { throw NSError(domain: "fixture", code: 1, userInfo: [NSLocalizedDescriptionKey: failure]) }
             return ScheduleData(access: .fullAccess,
-                                calendars: [ScheduleCalendarInfo(id: "work", title: "Demo Work", source: "Demo", colorHex: "579BFF")],
+                                calendars: [ScheduleCalendarInfo(id: "work", title: "Demo Work", source: "ZEPHYRCAL", colorHex: "579BFF")],
                                 events: events.filter { $0.end > start && $0.start < end })
         }
 
@@ -209,12 +232,54 @@ final class SchedulePresentationTests: XCTestCase {
                              "no button \(text): \(all.filter(\.isButton).map(\.label))", file: file, line: line)
     }
 
-    private func pressH() async throws {
+    private func press(_ keyCode: UInt16, _ characters: String) async throws {
         let event = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
-                                                   characters: "h", charactersIgnoringModifiers: "h", isARepeat: false,
-                                                   keyCode: try XCTUnwrap(KeyCodes.code(for: "h"))))
+                                                   characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+                                                   keyCode: keyCode))
         XCTAssertTrue(panel.handleKey(event))
         await settle()
+    }
+
+    private func pressH() async throws { try await press(try XCTUnwrap(KeyCodes.code(for: "h")), "h") }
+
+    private func waitUntil(_ what: String, file: StaticString = #filePath, line: UInt = #line, _ done: () -> Bool) async {
+        for _ in 0..<300 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(done(), "timed out: \(what)", file: file, line: line)
+        await settle()
+    }
+
+    /// The details of the secret event in any view: in Month and Year from the day's list.
+    private func openSecretDetails(_ mode: ScheduleViewMode) async {
+        controller.perform(mode == .month || mode == .year ? .enterPane : .showDetails)
+        await model.loadBrowse()
+        // Year leaves out nothing timed: the night's event is the day's first.
+        controller.model.mode == .schedule ? model.select(secretRow()) : model.browser.focus("secret")
+        await waitUntil("people and notes in \(mode)") { model.openExtras?.eventID == "secret" }
+    }
+
+    private func secretRow() -> String {
+        model.navigableRows.first { $0.event.id == "secret" }?.id ?? ""
+    }
+
+    /// Nothing of the calendar in any text of the panel (labels, values, help, tooltips) nor in its picture, and the way
+    /// back in both. Saves the picture and the texts.
+    private func assertHidden(_ name: String, words expected: [String] = [], file: StaticString = #filePath, line: UInt = #line) throws {
+        let shown = try nodes()
+        let texts = shown.flatMap(\.texts)
+        for marker in Self.markers {
+            XCTAssertEqual(texts.filter { $0.localizedCaseInsensitiveContains(marker) }, [], "\(name): \(marker)", file: file, line: line)
+        }
+        let hint = try XCTUnwrap(shown.first { $0.texts.contains(Self.hint) }, "\(name): no hint in \(texts)", file: file, line: line)
+        XCTAssertTrue(try XCTUnwrap(panel.contentView).bounds.contains(hint.frame), "\(name): the hint is cut off", file: file, line: line)
+        for word in expected { XCTAssertTrue(texts.contains { $0.contains(word) }, "\(name): no \(word)", file: file, line: line) }
+        let bitmap = try save(name)
+        // Year's small numbers are read quickly; what is above them, with the hint, always accurately.
+        let picture = try words(in: bitmap, quickly: model.mode == .year)
+        for marker in Self.markers { XCTAssertFalse(picture.localizedCaseInsensitiveContains(marker), "\(name): \(marker) in \(picture)", file: file, line: line) }
+        let height = Int(bitmap.size.height - hint.frame.minY + 6) * 2
+        let top = try XCTUnwrap(bitmap.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: bitmap.pixelsWide, height: height)))
+        let header = try words(in: NSBitmapImageRep(cgImage: top))
+        XCTAssertTrue(header.contains("Titles hidden") && header.contains("H to show"), "\(name): \(header)", file: file, line: line)
     }
 
     /// A part that is not drawn yet would hide a title from the check, so it is waited for and never accepted.
@@ -249,6 +314,8 @@ final class SchedulePresentationTests: XCTestCase {
             let folder = URL(fileURLWithPath: path, isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent(name + ".png"))
+            let lines = try nodes().filter { !$0.texts.isEmpty }.map { "\($0.role): \($0.label)" }
+            try (lines.joined(separator: "\n") + "\n").write(to: folder.appendingPathComponent(name + ".txt"), atomically: true, encoding: .utf8)
         }
         return bitmap
     }
@@ -288,46 +355,145 @@ final class SchedulePresentationTests: XCTestCase {
 
     // MARK: Hidden titles
 
-    /// The secret title is in the panel before H, nowhere after it, and back after a second one.
+    /// The calendar's words are in the panel before H, nowhere after it, and back after a second one.
     func testHiddenTitlesDisappearFromEveryOutputOfEveryView() async throws {
         for mode in ScheduleViewMode.allCases {
+            let name = mode.title.lowercased()
             try await show(mode, ordinary)
-            controller.perform(mode == .month || mode == .year ? .enterPane : .showDetails)
-            await model.loadBrowse()
-            await settle()
+            await openSecretDetails(mode)
             XCTAssertFalse(model.browser.eventsHidden, "titles start visible")
-            XCTAssertTrue(try nodes().flatMap(\.texts).contains { $0.contains(Self.secret) }, "\(mode)")
-            let details = try save("\(mode.title.lowercased())-details")
+            let visible = try nodes().flatMap(\.texts)
+            // The check of the hidden panel finds these when they are there, tooltips of people too.
+            for marker in ["ORCHID", "VELVETKEY", "QUUXBY", "Demo Work", "Google Meet", "Accepted", "organiser"] {
+                XCTAssertTrue(visible.contains { $0.contains(marker) }, "\(mode): no \(marker)")
+            }
+            XCTAssertTrue(visible.contains { $0 == "Guest QUUXBY, no answer" }, "\(mode)")
+            XCTAssertFalse(visible.contains(Self.hint), "\(mode)")
+            let details = try save("\(name)-visible-details")
             // The place is on the block in the grid too, not only in the pane.
             if mode == .day {
                 let place = try nodes().filter { $0.label.contains(Self.secret) && $0.label.contains("4th floor") }
                 XCTAssertFalse(place.isEmpty, "the place on the block")
-                XCTAssertGreaterThan(try words(in: details).components(separatedBy: "floor").count, 2, "drawn on the block and in the pane")
+                XCTAssertGreaterThan(try words(in: details).components(separatedBy: "4th").count, 2, "drawn on the block and in the pane")
             }
 
             try await pressH()
-            let texts = try nodes().flatMap(\.texts)
-            XCTAssertEqual(texts.filter { $0.contains(Self.secret) || $0.contains("Demo Work") }, [], "\(mode)")
-            let hidden = try words(in: save("\(mode.title.lowercased())-hidden"), quickly: mode == .year)
-            for name in [Self.secret, "standup", "Budget", "conference", "Design review"] {
-                XCTAssertFalse(hidden.contains(name), "\(mode): \(name) in \(hidden)")
-            }
+            try assertHidden("\(name)-hidden-details", words: ["Busy"])
+            try await press(VirtualKey.space, " ")
+            XCTAssertFalse(model.browser.paneShown)
+            try assertHidden("\(name)-hidden")
             try await pressH()
+            XCTAssertFalse(try nodes().flatMap(\.texts).contains(Self.hint), "\(mode)")
+            await openSecretDetails(mode)
+            XCTAssertTrue(try nodes().flatMap(\.texts).contains { $0.contains(Self.secretTitle) }, "\(mode): the second H brings them back")
+            controller.perform(.toggleDetails)
             controller.perform(.today)
             await settle()
         }
     }
 
+    /// Without events, and with details open on none: H still says that titles are hidden.
+    func testEmptyViewsSayThatTitlesAreHidden() async throws {
+        for mode in ScheduleViewMode.allCases {
+            let name = mode.title.lowercased()
+            try await show(mode, [])
+            try await pressH()
+            try assertHidden("\(name)-hidden-empty")
+            controller.perform(.showDetails)
+            await model.loadBrowse()
+            await settle()
+            try assertHidden("\(name)-hidden-empty-details")
+            controller.perform(.toggleDetails)
+            try await pressH()
+        }
+    }
+
     func testErrorsHideTheTitleToo() async throws {
-        try await show(.schedule, ordinary)
-        await service.fail("Could not read \(Self.secretTitle)")
-        await model.refresh(at: now, calendar: calendar)
-        await settle()
-        XCTAssertTrue(try nodes().contains { $0.label.contains("Could not read \(Self.secretTitle)") })
-        try await pressH()
-        XCTAssertFalse(try nodes().contains { $0.label.contains(Self.secret) })
-        XCTAssertTrue(try button("Try Again").frame.width > 0)
-        try await pressH()
+        for mode in ScheduleViewMode.allCases {
+            try await show(mode, ordinary)
+            await service.fail("Could not read \(Self.secretTitle)")
+            await model.refresh(at: now, calendar: calendar)
+            await settle()
+            XCTAssertTrue(try nodes().contains { $0.label.contains("Could not read \(Self.secretTitle)") })
+            try await pressH()
+            try assertHidden("\(mode.title.lowercased())-hidden-error",
+                             words: ["Calendar could not be loaded", "Details are hidden together with event titles."])
+            XCTAssertTrue(try button("Try Again").frame.width > 0)
+            try await pressH()
+            await service.fail(nil)
+        }
+    }
+
+    /// An arrow that looks past the loaded days and cannot read them: the same error, as neutral with H.
+    func testAFailedLongerReadShowsTheCalendarError() async throws {
+        for mode in [ScheduleViewMode.day, .week] {
+            for (sign, code, characters) in [(-1, VirtualKey.left, "\u{F702}"), (1, VirtualKey.right, "\u{F703}")] {
+                try await show(mode, [ordinary[0]])
+                model.browser.focus("secret")
+                await service.failSummaries("Could not read \(Self.secretTitle)")
+                try await press(code, characters)
+                await waitUntil("the error") { model.error != nil }
+                XCTAssertTrue(try nodes().contains { $0.label.contains("Could not read \(Self.secretTitle)") })
+                XCTAssertEqual(model.browser.focusedEventID, "secret")
+                try await pressH()
+                try assertHidden("\(mode.title.lowercased())-hidden-search-error-\(sign < 0 ? "back" : "ahead")",
+                                 words: ["Calendar could not be loaded", "Details are hidden together with event titles."])
+                try await pressH()
+                await service.failSummaries(nil)
+            }
+        }
+    }
+
+    /// ↩ under H that opens nothing: a message in the panel that names neither the event nor the service.
+    func testMessagesOfReturnAreNeutralInThePanel() async throws {
+        for mode in ScheduleViewMode.allCases {
+            for (id, kind, message) in [("secret", "failed-join", "Could not open the meeting."),
+                                        ("lunch", "no-link", "No meeting link found in this event.")] {
+                try await show(mode, ordinary)
+                try await pressH()
+                if mode == .month || mode == .year {
+                    controller.perform(.enterPane)
+                    await model.loadBrowse()
+                }
+                if mode == .schedule { model.select(try XCTUnwrap(model.navigableRows.first { $0.event.id == id }).id) } else { model.browser.focus(id) }
+                try await press(VirtualKey.returnKey, "\r")
+                XCTAssertTrue(model.isOpen)
+                try assertHidden("\(mode.title.lowercased())-hidden-\(kind)", words: [message])
+                try await pressH()
+                if model.browser.paneShown { controller.perform(.toggleDetails) }
+            }
+        }
+    }
+
+    /// The panel itself reads people and notes for the event whose details show, once, and lets them go with the details.
+    func testDetailsReadPeopleAndNotesOnlyWhileTheyShow() async throws {
+        for mode in ScheduleViewMode.allCases {
+            try await show(mode, ordinary)
+            await service.clearReads()
+            await settle()
+            var reads = await service.extrasReads
+            XCTAssertEqual(reads, [], "\(mode): closed details")
+            await openSecretDetails(mode)
+            reads = await service.extrasReads
+            XCTAssertEqual(reads.last, "secret")
+            XCTAssertLessThanOrEqual(reads.count, 2, "\(mode): the event the pane opened on, and the one selected: \(reads)")
+            XCTAssertTrue(try nodes().contains { $0.label.contains("VELVETKEY") })
+            controller.perform(.toggleDetails)
+            XCTAssertNil(model.openExtras)
+            await settle()
+            XCTAssertFalse(try nodes().contains { $0.label.contains("VELVETKEY") || $0.label.contains("QUUXBY") })
+            // Opened again they are read again, and closing the panel drops them.
+            await openSecretDetails(mode)
+            controller.close()
+            XCTAssertNil(model.openExtras)
+            await settle()
+            let before = await service.extrasReads.count
+            try await Task.sleep(for: .milliseconds(30))
+            let after = await service.extrasReads.count
+            XCTAssertEqual(before, after, "\(mode): a closed panel reads nothing")
+            model.setOpen(true)
+            controller.perform(.toggleDetails)
+        }
     }
 
     // MARK: Layout
@@ -363,6 +529,15 @@ final class SchedulePresentationTests: XCTestCase {
                 // The card is really drawn, in the theme's own lightness.
                 let corner = try XCTUnwrap(bitmap.colorAt(x: 14, y: bitmap.pixelsHigh / 2)?.usingColorSpace(.sRGB))
                 XCTAssertEqual(corner.brightnessComponent < 0.5, dark, "\(mode) \(name)")
+                // The line about hidden titles leaves room for the footer in the smallest panel too.
+                guard minimum else { continue }
+                try await pressH()
+                try assertHidden("\(mode.title.lowercased())-hidden-\(name)")
+                let hidden = try nodes()
+                try assertTabs(in: hidden)
+                XCTAssertEqual(try button("show titles", in: hidden).frame.minY, try button("hide titles", in: shown).frame.minY, accuracy: 0.6,
+                               "\(mode) \(name): the footer moved")
+                try await pressH()
             }
         }
     }

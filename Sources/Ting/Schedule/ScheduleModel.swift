@@ -13,7 +13,9 @@ final class ScheduleModel {
     private(set) var calendars: [ScheduleCalendarInfo] = []
     private(set) var events: [ScheduleEvent] = []
     private(set) var isLoading = false
-    private(set) var error: String?
+    private var loadError: String?
+    /// Why the calendar could not be read: at the last refresh, or for an arrow that looked past the loaded days.
+    var error: String? { loadError ?? browser.searchError }
     private(set) var now = Date()
     private(set) var isOpen = false
     /// A row ID (`ScheduleDay.rowID(for:)`), so each day's copy of a multi-day event is its own stop.
@@ -129,9 +131,16 @@ final class ScheduleModel {
         }
     }
 
+    /// As the list shows it: with H its masked copy.
     var selectedEvent: ScheduleEvent? {
         guard let selectedRowID else { return nil }
         return navigableRows.first { $0.id == selectedRowID }?.event
+    }
+
+    /// The selected event as the calendar has it, also with H: to join or open, never to show.
+    var selectedOriginal: ScheduleEvent? {
+        guard let id = selectedEvent?.id else { return nil }
+        return (browser.shownListRange == nil ? events : browser.detailEvents).first { $0.id == id }
     }
 
     /// The day the list is on: a picked event's, else the cursor's.
@@ -179,6 +188,7 @@ final class ScheduleModel {
         storeRevision += 1
         isSnapshotStale = true
         rowsToGo = 0
+        browser.endSearch()
         browser.invalidate()
     }
 
@@ -228,6 +238,7 @@ final class ScheduleModel {
     func setOpen(_ open: Bool, keepsPlace: Bool = false, at time: ContinuousClock.Instant = .now) {
         isOpen = open
         guard open else {
+            browser.endSearch()
             if keepsPlace && isOnAnotherPlace { keptPlace.keep((), closedAt: time) } else { keptPlace.discard() }
             return dropExtras()
         }
@@ -408,12 +419,13 @@ final class ScheduleModel {
             isSnapshotStale = false
             reconcileSelection()
             if message != nil { message = nil }
-            if error != nil { error = nil }
+            if loadError != nil { loadError = nil }
+            if browser.searchError != nil { browser.endSearch() }
         } catch {
             guard serial == refreshSerial, revision == storeRevision,
                   !Task.isCancelled, !(error is CancellationError) else { return }
             let description = error.localizedDescription
-            if self.error != description { self.error = description }
+            if loadError != description { loadError = description }
         }
     }
 
@@ -421,11 +433,11 @@ final class ScheduleModel {
         isLoading = true
         do {
             access = try await service.requestAccess()
-            error = nil
+            loadError = nil
             await refresh()
             if isOpen { await loadBrowse() }
         } catch {
-            self.error = error.localizedDescription
+            loadError = error.localizedDescription
             isLoading = false
         }
     }
@@ -455,17 +467,19 @@ final class ScheduleModel {
         selectedRowID = ofDay.first { !isToday || $0.event.isNext(at: now) }?.id
     }
 
-    /// People and notes for the details on screen.
+    /// People and notes for the details on screen, and only for them.
     func readExtras(for event: ScheduleEvent) async {
-        if browser.eventsHidden || openExtras?.eventID != event.id { dropExtras() }
-        guard isOpen, !browser.eventsHidden else { return }
+        if !mayShowExtras || openExtras?.eventID != event.id { dropExtras() }
+        guard mayShowExtras else { return }
         let openings = openings
         let extras = await service.extras(for: event)
-        guard isOpen, openings == self.openings, !browser.eventsHidden, !Task.isCancelled else { return }
+        guard mayShowExtras, openings == self.openings, !Task.isCancelled else { return }
         openExtras = extras.map {
             OpenExtras(eventID: event.id, people: $0.people, notes: $0.notes.map(ScheduleText.linked))
         }
     }
+
+    var mayShowExtras: Bool { isOpen && browser.paneShown && !browser.eventsHidden }
 
     func dropExtras() { if openExtras != nil { openExtras = nil } }
 

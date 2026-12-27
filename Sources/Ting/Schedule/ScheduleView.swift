@@ -28,11 +28,13 @@ struct ScheduleView: View {
                         perform: @escaping (ScheduleKeyAction) -> Void = { _ in }) -> [PanelMenuAction] {
         let browser = model.browser
         let mode = model.mode
-        let event = browser.eventsHidden ? nil : model.joinTarget
+        let hidden = browser.eventsHidden
+        let event = model.joinTarget
         let state = PanelActions.ScheduleState(
             mode: mode, dayCount: browser.dayCount, canOpen: event?.calendarURL != nil,
-            canJoin: event?.meeting != nil, entersDay: (mode == .month || mode == .year) && !browser.paneFocused,
-            canEnterDay: browser.canEnterPane(now: model.now), detailsShown: browser.paneShown, titlesHidden: browser.eventsHidden,
+            // With H ↩ joins, but a dimmed key would tell which events have a meeting: it is there for every one.
+            canJoin: hidden ? event != nil : event?.meeting != nil, entersDay: (mode == .month || mode == .year) && !browser.paneFocused,
+            canEnterDay: browser.canEnterPane(now: model.now), detailsShown: browser.paneShown, titlesHidden: hidden,
             dayPlace: browser.dayPlace(now: model.now))
         return PanelMenuAction.list(PanelActions.schedule(state)) { id in
             switch id {
@@ -75,7 +77,9 @@ private struct ScheduleCard: View {
                 header(title: ScheduleFormat.title(model, short: true), compact: false)
                 header(title: ScheduleFormat.title(model, short: true), compact: true)
             }
-            .padding(.bottom, 14)
+            .padding(.bottom, model.browser.eventsHidden ? 4 / scale : 14)
+            // Closer with larger text: in the smallest panel every point counts.
+            if model.browser.eventsHidden { ScheduleHiddenHint().padding(.bottom, 6 / scale) }
             if let message = model.message {
                 Label(message, systemImage: "exclamationmark.circle")
                     .scaledFont(size: 11.5).foregroundStyle(Color.tingAmber)
@@ -179,6 +183,18 @@ private extension ScheduleCard {
                 onAction(.show(day))
             }
         }
+    }
+}
+
+/// With H, in every view and state: why the events have no titles, and the key that brings them back.
+private struct ScheduleHiddenHint: View {
+    var body: some View {
+        Label("Titles hidden · H to show", systemImage: "eye.slash")
+            .scaledFont(size: 10.5, weight: .medium).foregroundStyle(Color.tingMuted).lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Titles hidden. Press H to show them.")
+            .accessibilityAddTraits(.isStaticText)
     }
 }
 
