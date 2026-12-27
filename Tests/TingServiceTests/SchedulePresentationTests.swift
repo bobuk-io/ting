@@ -603,8 +603,8 @@ final class SchedulePresentationTests: XCTestCase {
             (0..<3).map { event("e\(day)-\($0)", "Event \($0 + 1)", june(10 + day, 11 + Double($0) * 2), hours: 1) }
         }
         try await show(.schedule, events)
-        /// The middle of the solid mark in the small month, in window points.
-        func mark() throws -> CGPoint? {
+        /// Amber points of the small month, in window points, without its title.
+        func amber() throws -> [CGPoint] {
             let bitmap = try picture()
             let shown = try nodes()
             let month = try XCTUnwrap(shown.first { $0.label.contains(" 2026") && $0.frame.height > 100 && $0.frame.width < 260 },
@@ -617,6 +617,11 @@ final class SchedulePresentationTests: XCTestCase {
                     if color.redComponent > 0.8, color.greenComponent > 0.6, color.blueComponent < 0.55 { points.append(CGPoint(x: x, y: y)) }
                 }
             }
+            return points
+        }
+        /// The middle of the solid mark.
+        func mark() throws -> CGPoint? {
+            let points = try amber()
             guard points.count > 100 else { return nil }
             return CGPoint(x: points.map(\.x).reduce(0, +) / CGFloat(points.count), y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
         }
@@ -651,6 +656,24 @@ final class SchedulePresentationTests: XCTestCase {
         _ = row.element.perform(NSSelectorFromString("accessibilityPerformPress"))
         await settle()
         XCTAssertEqual(list.contentView.bounds.minY, place, accuracy: 0.5)
+
+        // Today keeps its colour as a faded day of the month beside: 30 June in July.
+        await model.refresh(at: june(29, 12), calendar: calendar)
+        controller.perform(.today)
+        model.listScrolled(to: june(32))
+        await settle()
+        let monday = try amber().map(\.x).min() ?? 0
+        await model.refresh(at: june(30, 12), calendar: calendar)
+        controller.perform(.today)
+        await model.loadBrowse()
+        await settle()
+        try save("today")
+        model.listScrolled(to: june(32))
+        await settle()
+        try save("today-faded")
+        let tuesday = try amber().map(\.x).min() ?? 0
+        XCTAssertGreaterThan(tuesday, monday + 15)
+        XCTAssertGreaterThan(try XCTUnwrap(try mark()).x, tuesday + 15, "2 July is further right")
 
         // Other views open on the marked day.
         model.listScrolled(to: june(20))

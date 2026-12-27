@@ -17,7 +17,7 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 - **My Schedule: free time looks like an event**, all in green, with its start and length.
 - **My Schedule: with no more events today**, the box at the top names the next one.
 - **My Schedule: `⌘↑` and `⌘↓` in the day's list of Month and Year** go to its first and last event, as in Day and Week.
-- **My Schedule: the small month marks the day the list is scrolled to**, and the other views open on it.
+- **My Schedule: the small month marks the day the list is scrolled to**, and the other views open on it. Today is amber in the list, and tinted in the small month also as a day of the month beside.
 
 ## Fixed
 

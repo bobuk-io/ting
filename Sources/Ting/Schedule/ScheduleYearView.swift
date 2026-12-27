@@ -56,9 +56,11 @@ struct ScheduleMonthAside: View {
     var body: some View {
         let width = model.paneWidth(standard: ScheduleSidePane.contentWidth, scale: scale) * scale
         VStack(alignment: .leading, spacing: 12) {
-            ScheduleMiniMonth(month: ScheduleDates.monthStart(of: day, calendar: calendar), showsYear: false,
+            let month = ScheduleDates.monthStart(of: day, calendar: calendar)
+            ScheduleMiniMonth(month: month, showsYear: false,
                               cursorDay: calendar.component(.day, from: day),
-                              todayDay: dayNumber(now, in: day, calendar: calendar), calendar: calendar,
+                              // Also among the neighbours' days: Year has today once, in its own month.
+                              todayDay: ScheduleDates.dayCount(from: month, to: now, calendar: calendar) + 1, calendar: calendar,
                               metrics: ScheduleMiniMonthMetrics(daySize: 11 * scale, rowHeight: 20 * scale, cellWidth: width / 7),
                               gridFocused: true, onSelect: onSelect)
             if asksForEvent { ScheduleSidePane.hint }
@@ -170,8 +172,8 @@ private struct ScheduleMiniMonth: View, Equatable {
                                 dayLabel("\(day)", isToday: day == todayDay, isCursor: day == cursorDay)
                             } else {
                                 // The neighbouring months' days that fill the six weeks, faded.
-                                dayLabel("\(day < 1 ? previous + day : day - length)", isToday: false, isCursor: day == cursorDay)
-                                    .opacity(day == cursorDay ? 1 : 0.3)
+                                dayLabel("\(day < 1 ? previous + day : day - length)", isToday: day == todayDay, isCursor: day == cursorDay)
+                                    .opacity(day == cursorDay || day == todayDay ? 1 : 0.3)
                             }
                         }
                     }

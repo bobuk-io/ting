@@ -502,6 +502,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
         VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ScheduleFormat.day(day.date, now: now)).scaledFont(size: ScheduleType.dayHeader, weight: .bold)
+                    .foregroundStyle(calendar.isDate(day.date, inSameDayAs: now) ? Color.tingAmber : Color.tingInk)
                     .accessibilityAddTraits(.isHeader)
                 if !allDay.isEmpty { chips(allDay) }
                 if day.events.isEmpty {
