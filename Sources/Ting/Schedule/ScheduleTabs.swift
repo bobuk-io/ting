@@ -15,7 +15,7 @@ struct ScheduleTabs: View {
                 let active = item == mode
                 Button { onSelect(item) } label: {
                     HStack(spacing: 4) {
-                        Text(item.keyLabel).scaledFont(size: 9, weight: .semibold, design: .monospaced)
+                        Text(item.keyLabel).scaledFont(size: 11, weight: .semibold)
                         if !compact { Text(item.title).scaledFont(size: 11, weight: active ? .semibold : .regular) }
                     }
                     .foregroundStyle(active ? Color.tingAmber : Color.tingMuted)

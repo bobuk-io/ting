@@ -774,8 +774,10 @@ private actor FakeService: ScheduleServing {
         #expect(dimmed() == ["calendar", "join"], "neither a Calendar link nor a meeting")
         await go(model, .show(date(23)))
         #expect(dimmed() == ["calendar", "join"], "no event")
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
         controller.perform(.openEvent)
-        #expect(opened.isEmpty && model.isOpen && model.message == nil)
+        #expect(opened.isEmpty && model.isOpen && toasts == [])
         await go(model, .today)
         await go(model, .toggleHidden)
         #expect(dimmed() == ["calendar"], "↩ joins with hidden titles too")
@@ -971,7 +973,6 @@ private actor FakeService: ScheduleServing {
 
     // MARK: ↩ with titles shown and hidden
 
-    private static let secrets = ["ORCHID", "Google Meet", "meet.google.com", "VELVETROOM"]
 
     private func meeting(_ id: String, _ start: Date, linked: Bool = true) -> ScheduleEvent {
         ScheduleEvent(id: id, calendarID: "c", calendarTitle: "VELVETROOM calendar", title: "ORCHID \(id)", location: "VELVETROOM",
@@ -1021,6 +1022,21 @@ private actor FakeService: ScheduleServing {
         return (panel, controller)
     }
 
+    /// The box's second line on a day without more events: the next timed event, never its title with H.
+    @Test func theNextDaysEventIsTheFirstTimedOne() async throws {
+        var allDay = event("trip", date(22, 0))
+        allDay.isAllDay = true
+        let model = await open(FakeService([event("today", date(21, 10)), allDay, event("later", date(23, 9)), event("next", date(22, 11))]))
+        let next = try #require(model.nextDayEvent)
+        #expect(next.id == "next")
+        let line = ScheduleFormat.next(next, hidden: false, now: model.now)
+        #expect(line.hasPrefix("Next: tomorrow ") && line.hasSuffix(", \(next.title)"))
+        await go(model, .toggleHidden)
+        let hidden = ScheduleFormat.next(model.nextDayEvent, hidden: true, now: model.now)
+        #expect(hidden.hasPrefix("Next: tomorrow ") && !hidden.contains(next.title) && !hidden.contains("Busy"))
+        #expect(ScheduleFormat.next(nil, hidden: false, now: model.now) == "No timed events in the next 6 days")
+    }
+
     /// README names this test.
     @Test(arguments: ScheduleViewMode.allCases, [false, true])
     func returnJoinsTheSelectedEventWithTitlesHidden(mode: ScheduleViewMode, hidden: Bool) async throws {
@@ -1034,18 +1050,17 @@ private actor FakeService: ScheduleServing {
     }
 
     @Test(arguments: ScheduleViewMode.allCases, [false, true])
-    func aFailedReturnSaysWhyWithoutNamingAHiddenEvent(mode: ScheduleViewMode, hidden: Bool) async throws {
-        for (linked, shown, neutral) in [(true, "Could not open the Google Meet meeting.", "Could not open the meeting."),
-                                         (false, "No meeting link found in ORCHID second.", "No meeting link found in this event.")] {
+    func aFailedReturnSaysWhyWithoutNamingTheEvent(mode: ScheduleViewMode, hidden: Bool) async throws {
+        for (linked, expected) in [(true, "error: Could not open the meeting."), (false, "warning: No meeting link found in this event.")] {
             var opened: [URL] = []
             let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10), linked: linked)])
             let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return false }
+            var toasts: [String] = []
+            controller.onToast = { message, kind in toasts.append("\(kind): \(message)") }
             try pressReturn(panel)
             #expect(opened == (linked ? [url("second")] : []))
             #expect(controller.isOpen && controller.model.joinTarget?.id == "second", "the panel and the selection stay")
-            let message = try #require(controller.model.message)
-            #expect(message == (hidden ? neutral : shown))
-            if hidden { for secret in Self.secrets { #expect(!message.contains(secret)) } }
+            #expect(toasts == [expected])
         }
     }
 
@@ -1060,9 +1075,11 @@ private actor FakeService: ScheduleServing {
         moved.meeting = ScheduleMeetingLink(url: url("moved"), platform: .googleMeet)
         await service.change(to: [meeting("first", date(21, 10)), moved])
         model.calendarStoreDidChange()
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
         try pressReturn(panel)
         #expect(opened.isEmpty && model.isOpen)
-        #expect(model.message == "Calendar changed. Try again after it refreshes.")
+        #expect(toasts == ["Calendar changed. Try again after it refreshes."])
         // Selecta's days are new, the view's are not yet.
         await model.refresh(at: date(21, 9))
         try pressReturn(panel)

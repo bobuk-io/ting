@@ -26,7 +26,6 @@ extension ScheduleModel {
     }
 
     func apply(_ action: ScheduleKeyAction) -> ScheduleActionResult {
-        clearMessage()
         // People and notes go at once with the details they were read for.
         defer { if !mayShowExtras { dropExtras() } }
         switch action {

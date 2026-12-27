@@ -392,15 +392,17 @@ final class ScheduleServiceTests: XCTestCase {
         XCTAssertFalse(controller.isOpen)
     }
 
-    func testJoinWithoutLinkKeepsPanelOpenAndShowsMessage() async {
+    func testJoinWithoutLinkKeepsPanelOpenAndShowsToast() async {
         let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar], events: [event()]))
         let model = ScheduleModel(service: service)
         await model.refresh()
         let controller = ScheduleController(model: model, presentsWindow: false, openURL: { _ in XCTFail("should not open"); return false })
         model.setOpen(true)
+        var toasts: [String] = []
+        controller.onToast = { message, kind in toasts.append("\(kind): \(message)") }
         controller.join()
         XCTAssertTrue(controller.isOpen)
-        XCTAssertEqual(model.message, "No meeting link found in Planning.")
+        XCTAssertEqual(toasts, ["warning: No meeting link found in this event."])
     }
 
     func testJoinTrueConfPrefersAppAndFallsBackToBrowser() async throws {

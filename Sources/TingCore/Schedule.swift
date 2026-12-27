@@ -209,7 +209,7 @@ public struct SchedulePlan: Equatable, Sendable {
     }
 }
 
-private extension ScheduleEvent {
+public extension ScheduleEvent {
     /// Not free then: all-day events (birthdays, trips, holidays) say nothing about an hour, and a declined one is not attended.
     var takesTime: Bool { isBusy && !isAllDay && !isDeclined }
 }

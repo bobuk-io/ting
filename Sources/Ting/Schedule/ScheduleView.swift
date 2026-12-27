@@ -77,16 +77,7 @@ private struct ScheduleCard: View {
                 header(title: ScheduleFormat.title(model, short: true), compact: false)
                 header(title: ScheduleFormat.title(model, short: true), compact: true)
             }
-            .padding(.bottom, model.browser.eventsHidden ? 4 / scale : 14)
-            // Closer with larger text: in the smallest panel every point counts.
-            if model.browser.eventsHidden { ScheduleHiddenHint().padding(.bottom, 6 / scale) }
-            if let message = model.message {
-                Label(message, systemImage: "exclamationmark.circle")
-                    .scaledFont(size: 11.5).foregroundStyle(Color.tingAmber)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 10)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
+            .padding(.bottom, 14)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             PanelFooter(commands: footer, settings: .actions(onShowActions))
@@ -111,6 +102,12 @@ private struct ScheduleCard: View {
         HStack(spacing: 8) {
             Text(title).scaledFont(size: ScheduleType.title, weight: .bold).lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
+            // With H, in every view and state. Its place is kept, so that H moves nothing.
+            Image(systemName: "eye.slash").scaledFont(size: 11).foregroundStyle(Color.tingMuted)
+                .opacity(model.browser.eventsHidden ? 1 : 0)
+                .help(model.browser.eventsHidden ? "Titles hidden · H to show" : "")
+                .accessibilityLabel("Titles hidden. Press H to show them.")
+                .accessibilityHidden(!model.browser.eventsHidden)
             if model.isLoading { ProgressView().controlSize(.small) }
             Spacer(minLength: 4)
             ScheduleTabs(mode: model.mode, compact: compact) { onAction(.switchMode($0)) }
@@ -152,7 +149,7 @@ private extension ScheduleCard {
     @ViewBuilder var view: some View {
         switch model.mode {
         case .schedule:
-            ScheduleContent(plan: model.dayPlan, availability: model.availability, now: model.now, cursorDay: model.browser.cursor.date,
+            ScheduleContent(plan: model.dayPlan, availability: model.availability, next: model.nextDayEvent, hidden: model.browser.eventsHidden, now: model.now, cursorDay: model.browser.cursor.date,
                             showsAvailability: model.showsFreeTime,
                             showsFreeTime: model.showsFreeTime,
                             hasCalendars: !model.calendars.isEmpty,
@@ -186,18 +183,6 @@ private extension ScheduleCard {
     }
 }
 
-/// With H, in every view and state: why the events have no titles, and the key that brings them back.
-private struct ScheduleHiddenHint: View {
-    var body: some View {
-        Label("Titles hidden · H to show", systemImage: "eye.slash")
-            .scaledFont(size: 10.5, weight: .medium).foregroundStyle(Color.tingMuted).lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Titles hidden. Press H to show them.")
-            .accessibilityAddTraits(.isStaticText)
-    }
-}
-
 private struct ScheduleMessage: View {
     let symbol: String
     let title: String
@@ -223,6 +208,8 @@ private struct ScheduleMessage: View {
 private struct ScheduleContent: View {
     let plan: SchedulePlan
     let availability: ScheduleAvailability
+    let next: ScheduleEvent?
+    let hidden: Bool
     let now: Date
     /// The list opens scrolled to this day, with the days before it above, out of view.
     let cursorDay: Date
@@ -276,7 +263,7 @@ private struct ScheduleContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if showsAvailability { AvailabilityCard(availability: availability, now: now) }
+            if showsAvailability { AvailabilityCard(availability: availability, next: next, hidden: hidden, now: now) }
             if !hasCalendars {
                 Text("No calendars are available in macOS Calendar.")
                     .scaledFont(size: 12).foregroundStyle(Color.tingMuted)
@@ -363,6 +350,9 @@ private final class RowFrames {
 /// when, or the event's times.
 private struct AvailabilityCard: View {
     let availability: ScheduleAvailability
+    /// The first timed event after today, for a day without more of them.
+    let next: ScheduleEvent?
+    let hidden: Bool
     let now: Date
     @Environment(\.panelTextScale) private var scale
 
@@ -380,8 +370,9 @@ private struct AvailabilityCard: View {
                 .scaledFont(size: 13, weight: .semibold)
                 if let event {
                     ScheduleClockTime(text: ScheduleFormat.dayRange(event, on: ScheduleFormat.calendar.startOfDay(for: now)))
-                } else if case .free(let until?) = availability {
-                    Text("until \(ScheduleFormat.time(until))").scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1)
+                } else {
+                    // Always a second line: the box keeps its height, and the list below its place.
+                    Text(freeDetail).scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
@@ -390,6 +381,11 @@ private struct AvailabilityCard: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.tingInk.opacity(0.055)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.tingStroke.opacity(0.55), lineWidth: 0.75))
         .accessibilityElement(children: .combine)
+    }
+
+    private var freeDetail: String {
+        if case .free(let until?) = availability { return "until \(ScheduleFormat.time(until))" }
+        return ScheduleFormat.next(next, hidden: hidden, now: now)
     }
 
     private var isFree: Bool {
@@ -857,6 +853,14 @@ enum ScheduleFormat {
     }
 
     static func range(_ start: Date, _ end: Date) -> String { "\(time(start))–\(time(end))" }
+
+    /// "Next: tomorrow 09:30, Standup"; the time first, so that a long title gives way.
+    static func next(_ event: ScheduleEvent?, hidden: Bool, now: Date) -> String {
+        guard let event else { return "No timed events in the next \(SchedulePlanner.defaultDayCount - 1) days" }
+        let isTomorrow = calendar.isDate(event.start, inSameDayAs: ScheduleDates.day(1, after: now, calendar: calendar))
+        let when = "Next: \(isTomorrow ? "tomorrow" : weekdayShort(event.start)) \(time(event.start))"
+        return hidden ? when : "\(when), \(event.title)"
+    }
 
     static func day(_ date: Date, now: Date) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return "Today, \(text("EEEEdMMM", date))" }

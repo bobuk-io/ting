@@ -273,13 +273,9 @@ final class SchedulePresentationTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(panel.contentView).bounds.contains(hint.frame), "\(name): the hint is cut off", file: file, line: line)
         for word in expected { XCTAssertTrue(texts.contains { $0.contains(word) }, "\(name): no \(word)", file: file, line: line) }
         let bitmap = try save(name)
-        // Year's small numbers are read quickly; what is above them, with the hint, always accurately.
+        // Year's small numbers are read quickly.
         let picture = try words(in: bitmap, quickly: model.mode == .year)
         for marker in Self.markers { XCTAssertFalse(picture.localizedCaseInsensitiveContains(marker), "\(name): \(marker) in \(picture)", file: file, line: line) }
-        let height = Int(bitmap.size.height - hint.frame.minY + 6) * 2
-        let top = try XCTUnwrap(bitmap.cgImage?.cropping(to: CGRect(x: 0, y: 0, width: bitmap.pixelsWide, height: height)))
-        let header = try words(in: NSBitmapImageRep(cgImage: top))
-        XCTAssertTrue(header.contains("Titles hidden") && header.contains("H to show"), "\(name): \(header)", file: file, line: line)
     }
 
     /// A part that is not drawn yet would hide a title from the check, so it is waited for and never accepted.
@@ -444,8 +440,15 @@ final class SchedulePresentationTests: XCTestCase {
         }
     }
 
-    /// ↩ under H that opens nothing: a message in the panel that names neither the event nor the service.
-    func testMessagesOfReturnAreNeutralInThePanel() async throws {
+    /// Where the texts that are in the panel once stand. A title that H hides is in only one of two such maps.
+    private func places() throws -> [String: CGRect] {
+        Dictionary(grouping: try nodes().filter { !$0.label.isEmpty }, by: \.label).compactMapValues { $0.count == 1 ? $0[0].frame : nil }
+    }
+
+    /// ↩ that opens nothing: a toast that names neither the event nor the service, and nothing in the panel moves.
+    func testMessagesOfReturnAreToastsAndMoveNothing() async throws {
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
         for mode in ScheduleViewMode.allCases {
             for (id, kind, message) in [("secret", "failed-join", "Could not open the meeting."),
                                         ("lunch", "no-link", "No meeting link found in this event.")] {
@@ -456,12 +459,31 @@ final class SchedulePresentationTests: XCTestCase {
                     await model.loadBrowse()
                 }
                 if mode == .schedule { model.select(try XCTUnwrap(model.navigableRows.first { $0.event.id == id }).id) } else { model.browser.focus(id) }
+                await settle()
+                let before = try places()
+                toasts = []
                 try await press(VirtualKey.returnKey, "\r")
                 XCTAssertTrue(model.isOpen)
-                try assertHidden("\(mode.title.lowercased())-hidden-\(kind)", words: [message])
+                XCTAssertEqual(toasts, [message], "\(mode)")
+                XCTAssertEqual(try places(), before, "\(mode)")
+                try assertHidden("\(mode.title.lowercased())-hidden-\(kind)")
                 try await pressH()
                 if model.browser.paneShown { controller.perform(.toggleDetails) }
             }
+        }
+    }
+
+    /// H leaves the header, the days and the footer where they are.
+    func testHidingTitlesMovesNothing() async throws {
+        for mode in ScheduleViewMode.allCases {
+            try await show(mode, ordinary)
+            let shown = try places()
+            try await pressH()
+            let hidden = try places()
+            let both = Set(shown.keys).intersection(hidden.keys)
+            XCTAssertGreaterThan(both.count, 8, "\(mode): \(both)")
+            for text in both { XCTAssertEqual(shown[text], hidden[text], "\(mode): \(text)") }
+            try await pressH()
         }
     }
 

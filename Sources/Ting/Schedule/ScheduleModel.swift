@@ -33,7 +33,6 @@ final class ScheduleModel {
     /// People and notes of the event whose details show, until they or the panel close.
     private(set) var openExtras: OpenExtras?
     private(set) var openings = 0
-    private(set) var message: String?
     /// The availability card and the free rows of the list (a setting).
     var showsFreeTime = true
     /// Minutes a gap needs to count as free (a setting).
@@ -115,6 +114,12 @@ final class ScheduleModel {
     var availability: ScheduleAvailability {
         SchedulePlanner.plan(events: browser.display(events) { _ in "Busy" }, now: now, calendar: browser.calendar, dayCount: 1,
                              minimumFreeTime: minimumFreeTime).availability
+    }
+
+    /// The first event after today that takes time, among the days read for `availability`.
+    var nextDayEvent: ScheduleEvent? {
+        let tomorrow = ScheduleDates.day(1, after: now, calendar: browser.calendar)
+        return browser.display(events) { _ in "Busy" }.filter { $0.takesTime && $0.start >= tomorrow }.min { $0.start < $1.start }
     }
 
     /// Event rows in the order the panel shows them.
@@ -243,7 +248,6 @@ final class ScheduleModel {
             return dropExtras()
         }
         openings += 1
-        message = nil
         if keptPlace.take(at: time) == nil {
             browser.reopen(now)
             dropListSelection()
@@ -265,7 +269,6 @@ final class ScheduleModel {
         wantedEventID = nil
         rowsToGo = 0
         scrolledDay = nil
-        message = nil
     }
 
     /// Selecta's event, in the view the panel is in. Month and Year have no place to select it, so there the list shows
@@ -321,7 +324,6 @@ final class ScheduleModel {
         if target != place { selectedRowID = ids[target] }
         pickedRow = true
         scrolledDay = nil
-        message = nil
     }
 
     /// A step past the loaded rows: the list grows until it has the row, up to a year of empty days.
@@ -372,9 +374,6 @@ final class ScheduleModel {
         pickedRow = true
     }
 
-    func showMessage(_ text: String) { message = text }
-    func clearMessage() { if message != nil { message = nil } }
-
     func needsNewScheduleWindow(at date: Date, calendar: Calendar) -> Bool {
         let range = Self.scheduleWindow(at: date, calendar: calendar)
         return loadingRange != range && loadedRange != range
@@ -418,7 +417,6 @@ final class ScheduleModel {
             snapshotRange = data.access.canRead ? range : nil
             isSnapshotStale = false
             reconcileSelection()
-            if message != nil { message = nil }
             if loadError != nil { loadError = nil }
             if browser.searchError != nil { browser.endSearch() }
         } catch {

@@ -29,7 +29,7 @@ import Testing
         // Titles
         "press `H` in the panel, on any keyboard layout", "a grey \"Busy\" with its time", "Titles stay hidden, also after a restart",
         "It works only inside My Schedule", "Calendar and meeting apps still show names", "does not detect screen sharing",
-        "\"Titles hidden · H to show\"", "`Return` still joins the selected event's meeting", "names neither the event nor the service",
+        "a crossed-out eye beside its title", "`Return` still joins the selected event's meeting", "names neither the event nor the service",
         "without marks on days with events", "`⌘R` refreshes",
         // Statuses
         "**Accepted**, **Tentative**, **Not answered** or **Declined**", "so does an all-day event",
@@ -65,8 +65,8 @@ import Testing
                      "Return still joins the selected event's meeting while titles are hidden", "name neither the event nor the service"] {
             #expect(guide.contains(fact), "CONFIGURING: \(fact)")
         }
+        for text in [readme, guide] { #expect(text.contains("a crossed-out eye beside its title")) }
         for text in [readme, guide, notes] {
-            #expect(text.contains("\"Titles hidden · H to show\""))
             #expect(!text.contains("until Ting quits"))
         }
     }
