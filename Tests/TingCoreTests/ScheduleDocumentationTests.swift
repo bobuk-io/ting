@@ -22,16 +22,15 @@ import Testing
 
     @Test(arguments: [
         // Views and navigation
-        "**Day** lists the events", "**Week**, the first view, has seven day columns", "separate all-day area",
-        "**Month** has a calendar grid", "**Year** shows all 12 months", "**Back**, **Forward** and **Today**",
-        "Changing the view keeps the date", "Up/down selects an event",
+        "**Schedule** (`S`), the first view, is a list of days without an end", "**Day** (`D`) has an hour grid of one to five days",
+        "**Week** (`W`) seven day columns", "**Month** (`M`) shows events in the days", "**Year** (`Y`) all 12 months",
+        "`T` goes to today", "Changing the view keeps the date", "in the view you used last, also after a restart",
+        "`Space` or a double-click shows the place", "`⌘O` opens the selected event in Calendar",
         // Titles
-        "press `H` in the panel, on any keyboard layout, or click **Titles**", "until Ting quits",
-        "a new Ting starts with titles visible", "Times, calendar colors, participant statuses and the meeting service stay visible",
+        "press `H` in the panel, on any keyboard layout", "a grey \"Busy\" with its time", "Titles stay hidden, also after a restart",
         "It works only inside My Schedule", "Calendar and meeting apps still show names", "does not detect screen sharing",
-        // Statuses and travel
-        "**Accepted**, **Tentative**, **Pending** or **Declined**", "A missing or unknown status shows nothing",
-        "**Travel time is not available:** macOS has no public way",
+        // Statuses
+        "**Accepted**, **Tentative**, **Not answered** or **Declined**", "so does an all-day event",
         // Guarantees that were there before
         "read-only EventKit panel", "it never creates, edits or deletes events", "retains only the detected link in memory",
     ])

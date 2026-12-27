@@ -726,6 +726,16 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
     public var joinShortcut: Hotkey
     /// Global hotkey that opens My Schedule. nil (default) means none.
     public var hotkey: Hotkey?
+    /// The availability box and the free time between events in Schedule.
+    public var showsFreeTime: Bool
+    /// Minutes: a shorter gap is not free time.
+    public var minFreeTime: Int {
+        didSet { minFreeTime = Self.clampedFreeTime(minFreeTime) }
+    }
+    public static let defaultMinFreeTime = 5
+    public static let minFreeTimeRange = 1...240
+    /// The names of invited people in the details. Off leaves the totals, with the names a click away.
+    public var showsPeople: Bool
 
     public init(calendars: [String]? = nil, meetingHosts: [ScheduleMeetingHost] = [],
                 showInSelecta: Bool = false, hideEventTitles: Bool = false,
@@ -733,8 +743,12 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
                 openTarget: ScheduleOpenTarget = .mySchedule,
                 openShortcut: Hotkey = ScheduleShortcutRules.defaultShortcut(for: .openEvent),
                 joinShortcut: Hotkey = ScheduleShortcutRules.defaultShortcut(for: .joinMeeting),
-                hotkey: Hotkey? = nil) {
+                hotkey: Hotkey? = nil,
+                showsFreeTime: Bool = true, minFreeTime: Int = defaultMinFreeTime, showsPeople: Bool = true) {
         self.hotkey = hotkey
+        self.showsFreeTime = showsFreeTime
+        self.minFreeTime = Self.clampedFreeTime(minFreeTime)
+        self.showsPeople = showsPeople
         calendarIDs = calendars.map(Self.normalized)
         normalizedMeetingHosts = Self.normalizedHosts(meetingHosts)
         self.showInSelecta = showInSelecta
@@ -753,6 +767,7 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case calendars, meetingHosts, showInSelecta, hideEventTitles, selectaPosition, selectaCurrentPercent, openTarget, openShortcut, joinShortcut, hotkey
+        case showsFreeTime, minFreeTime, showsPeople
     }
 
     private struct LossyMeetingHost: Decodable {
@@ -786,7 +801,10 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
         self.init(calendars: decodedCalendarIDs, meetingHosts: decodedHosts.compactMap(\.value),
                   showInSelecta: showInSelecta, hideEventTitles: hideEventTitles,
                   selectaPosition: selectaPosition, selectaCurrentPercent: selectaCurrentPercent,
-                  openTarget: openTarget, openShortcut: openShortcut, joinShortcut: joinShortcut, hotkey: hotkey)
+                  openTarget: openTarget, openShortcut: openShortcut, joinShortcut: joinShortcut, hotkey: hotkey,
+                  showsFreeTime: (try? container.decode(Bool.self, forKey: .showsFreeTime)) ?? true,
+                  minFreeTime: (try? container.decode(Int.self, forKey: .minFreeTime)) ?? Self.defaultMinFreeTime,
+                  showsPeople: (try? container.decode(Bool.self, forKey: .showsPeople)) ?? true)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -811,6 +829,13 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
             try container.encode(joinShortcut, forKey: .joinShortcut)
         }
         if let hotkey { try container.encode(hotkey, forKey: .hotkey) }
+        if !showsFreeTime { try container.encode(false, forKey: .showsFreeTime) }
+        if minFreeTime != Self.defaultMinFreeTime { try container.encode(minFreeTime, forKey: .minFreeTime) }
+        if !showsPeople { try container.encode(false, forKey: .showsPeople) }
+    }
+
+    private static func clampedFreeTime(_ minutes: Int) -> Int {
+        min(max(minutes, minFreeTimeRange.lowerBound), minFreeTimeRange.upperBound)
     }
 
     /// Normalizes a hostname, `*.domain` wildcard, or HTTP(S) URL to a lowercased host (preserving

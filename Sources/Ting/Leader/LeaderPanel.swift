@@ -199,6 +199,7 @@ extension LeaderSession {
         return PanelActions.SelectaState(
             selected: selected, hasReturnBinding: items.contains { $0.key == "return" },
             joinKeys: joinScheduleShortcut.display, openEventKeys: openScheduleShortcut.display,
+            openEventTarget: scheduleOpenTarget,
             section: hasSection ? (scheduleRows.isEmpty ? "widgets" : "calendar") : nil,
             sectionAtTop: schedulePosition == .top, hasBindings: !items.isEmpty, inGroup: !path.isEmpty)
     }

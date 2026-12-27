@@ -27,7 +27,7 @@ struct ScheduleSettingsView: View {
                 case .fullAccess:
                     Button("Refresh Calendars") { model.schedule.refresh() }
                 }
-                Text("Ting reads event times, titles, locations and availability. Notes are inspected only to detect known meeting links. Ting never changes events or stores their contents.")
+                Text("Ting reads event times, titles, locations and availability. Notes are inspected to detect known meeting links. The people invited and the notes are read only for the event whose details are open, and are not kept. Ting never changes events or stores their contents.")
                     .font(.caption).foregroundStyle(.secondary)
                 if let error = model.schedule.model.error {
                     Text(error).font(.caption).foregroundStyle(Color.tingAmber)
@@ -39,6 +39,26 @@ struct ScheduleSettingsView: View {
                 LabeledContent("Hotkey") { MyScheduleHotkeyField() }
             } header: { SettingsSectionTitle("My Schedule") }
             .id("schedule-hotkey")
+
+            Section {
+                Toggle("Show free time", isOn: model.binding(\.schedule.showsFreeTime))
+                LabeledContent("Shortest free time") {
+                    Stepper(value: model.binding(\.schedule.minFreeTime), in: 5...60, step: 5) {
+                        Text("\(model.config.schedule.minFreeTime) min").monospacedDigit()
+                    }
+                }
+                .disabled(!model.config.schedule.showsFreeTime)
+                Text("The line that says what you are in or how long you are free, and the free time between events in Schedule. All-day events do not count as busy.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { SettingsSectionTitle("Schedule view") }
+            .id("schedule-view")
+
+            Section {
+                Toggle("Show invited people", isOn: model.binding(\.schedule.showsPeople))
+                Text("Off, the details show only how many people accepted, declined or did not answer; a click shows the names.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { SettingsSectionTitle("Event details") }
+            .id("schedule-details")
 
             Section {
                 Toggle("Show Now and Next in Selecta", isOn: model.binding(\.schedule.showInSelecta))
@@ -61,6 +81,8 @@ struct ScheduleSettingsView: View {
                     ForEach(ScheduleOpenTarget.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .disabled(!model.config.schedule.showInSelecta)
+                Text("Where \(model.config.schedule.openShortcut.display) opens the event selected in Selecta. In My Schedule itself ⌘O always opens Calendar.")
+                    .font(.caption).foregroundStyle(.secondary)
                 LabeledContent("Open selected event") {
                     ScheduleHotkeyField(action: .openEvent)
                 }

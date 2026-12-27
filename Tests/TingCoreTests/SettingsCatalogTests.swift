@@ -9,6 +9,8 @@ import Testing
         #expect(SettingsCatalog.search("widga layout").map(\.id) == ["widga"])
         #expect(SettingsCatalog.search("clipboard limit").map(\.id) == ["storage"])
         #expect(SettingsCatalog.search("event duration percentage").map(\.id) == ["schedule-selecta"])
+        #expect(SettingsCatalog.search("free time").map(\.id) == ["schedule-view"])
+        #expect(SettingsCatalog.search("attendees").map(\.id) == ["schedule-details"])
         #expect(SettingsCatalog.search("trueconf").map(\.id) == ["schedule-servers"])
         #expect(SettingsCatalog.search("meeting servers").map(\.id) == ["schedule-servers"])
         #expect(SettingsCatalog.search("respect stage manager").map(\.page) == [.windows])

@@ -401,6 +401,23 @@ import Testing
         #expect((encoded?["microApps"] as? [String: Any])?["keepPanelsFor"] as? Int == 90)
         #expect(try ConfigCodec.decode(ConfigCodec.encode(config)) == config)
     }
+    @Test func scheduleFreeTimeAndPeople() throws {
+        let defaults = ScheduleSettings()
+        #expect(defaults.showsFreeTime && defaults.showsPeople && defaults.minFreeTime == 5)
+        let changed = try decode(#"{"schedule":{"showsFreeTime":false,"minFreeTime":30,"showsPeople":false}}"#)
+        #expect(!changed.schedule.showsFreeTime && !changed.schedule.showsPeople && changed.schedule.minFreeTime == 30)
+        #expect(try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(changed)).schedule == changed.schedule)
+        // The defaults stay out of the file; a wrong value falls back and an extreme one is clamped.
+        let saved = String(decoding: try JSONEncoder().encode(defaults), as: UTF8.self)
+        for key in ["showsFreeTime", "minFreeTime", "showsPeople"] { #expect(!saved.contains(key)) }
+        #expect(try decode(#"{"schedule":{"showsFreeTime":"no","minFreeTime":"5","showsPeople":1}}"#).schedule == defaults)
+        #expect(try decode(#"{"schedule":{"minFreeTime":0}}"#).schedule.minFreeTime == 1)
+        #expect(try decode(#"{"schedule":{"minFreeTime":999}}"#).schedule.minFreeTime == 240)
+        var settings = defaults
+        settings.minFreeTime = -3
+        #expect(settings.minFreeTime == 1)
+    }
+
     @Test func scheduleCompatibilityAndSelection() throws {
         #expect(try decode(#"{"schedule":{}}"#).schedule == ScheduleSettings())
         #expect(try decode(#"{"schedule":{"calendars":null}}"#).schedule.calendars == nil)

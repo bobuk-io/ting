@@ -23,7 +23,7 @@ public struct ScheduleCalendarInfo: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Explicit status of the current participant. A missing, unknown or other status leaves no badge.
+/// The current user's answer to an invitation. A missing, unknown or other status shows nothing.
 public enum ScheduleRSVP: CaseIterable, Equatable, Sendable {
     case accepted, tentative, pending, declined
 
@@ -31,13 +31,13 @@ public enum ScheduleRSVP: CaseIterable, Equatable, Sendable {
         switch self {
         case .accepted: "Accepted"
         case .tentative: "Tentative"
-        case .pending: "Pending"
+        case .pending: "Not answered"
         case .declined: "Declined"
         }
     }
 }
 
-/// A privacy-minimized value copy of an EventKit event. Notes never cross the service boundary;
+/// A privacy-minimized value copy of an EventKit event, without people and notes (`ScheduleEventExtras`);
 /// only recognized meeting links and an explicit web URL may be retained in memory.
 public struct ScheduleEvent: Identifiable, Equatable, Sendable {
     public var id: String
@@ -59,19 +59,11 @@ public struct ScheduleEvent: Identifiable, Equatable, Sendable {
     public var isBusy: Bool
     /// EventKit `calendarItemIdentifier`, shared by every occurrence of a recurring event.
     public var calendarItemID: String?
-    /// Travel time before the event, in seconds, when a source reports it. EventKit has no public
-    /// property for it, so events from macOS Calendar never carry one.
-    public var travelDuration: TimeInterval?
-    /// `travelDuration` when it can be shown: a positive, finite number.
-    public var validTravelDuration: TimeInterval? {
-        travelDuration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
-    }
 
     public init(id: String, calendarID: String, calendarTitle: String, calendarColorHex: String = "888888",
                 title: String, location: String? = nil, meeting: ScheduleMeetingLink? = nil,
                 start: Date, end: Date, isAllDay: Bool = false, isBusy: Bool = true, rsvp: ScheduleRSVP? = nil,
-                calendarItemID: String? = nil, eventURL: URL? = nil, isDeclined: Bool = false,
-                travelDuration: TimeInterval? = nil) {
+                calendarItemID: String? = nil, eventURL: URL? = nil, isDeclined: Bool = false) {
         self.id = id
         self.calendarID = calendarID
         self.calendarTitle = calendarTitle
@@ -89,13 +81,42 @@ public struct ScheduleEvent: Identifiable, Equatable, Sendable {
         self.isAllDay = isAllDay
         self.isBusy = isBusy
         self.calendarItemID = calendarItemID
-        self.travelDuration = travelDuration
     }
 
     /// Calendar.app's `ical://ekevent/` link to this event; nil without an EventKit identifier.
     /// A recurring event opens its series, because every occurrence shares the identifier.
     public var calendarURL: URL? {
         calendarItemID.flatMap { URL(string: "ical://ekevent/\($0)") }
+    }
+}
+
+/// An event's people and notes: read for one event while its details show, never stored.
+public struct ScheduleEventExtras: Equatable, Sendable {
+    public struct Person: Equatable, Sendable {
+        /// In the order the totals show them.
+        public enum Reply: String, CaseIterable, Sendable {
+            case accepted, tentative, declined, delegated
+            case noAnswer = "no answer"
+        }
+
+        public var name: String
+        public var reply: Reply
+        public var isOrganiser: Bool
+
+        /// An organiser without a reply, as some servers leave it, counts as accepted: it is their event.
+        public init(name: String, reply: Reply, isOrganiser: Bool = false) {
+            self.name = name
+            self.reply = isOrganiser && reply == .noAnswer ? .accepted : reply
+            self.isOrganiser = isOrganiser
+        }
+    }
+
+    public var people: [Person]
+    public var notes: String?
+
+    public init(people: [Person] = [], notes: String? = nil) {
+        self.people = people
+        self.notes = notes
     }
 }
 
@@ -174,6 +195,8 @@ public enum ScheduleAvailability: Equatable, Sendable {
     case busy(ScheduleEvent)
     /// `until == nil` means free for the rest of today.
     case free(until: Date?)
+    /// Free, but for less than the shortest time that counts: this event is about to start.
+    case next(ScheduleEvent)
 }
 
 public struct SchedulePlan: Equatable, Sendable {
@@ -186,25 +209,32 @@ public struct SchedulePlan: Equatable, Sendable {
     }
 }
 
+private extension ScheduleEvent {
+    /// Not free then: all-day events (birthdays, trips, holidays) say nothing about an hour, and a declined one is not attended.
+    var takesTime: Bool { isBusy && !isAllDay && !isDeclined }
+}
+
 /// Pure schedule grouping and free/busy calculation.
 public enum SchedulePlanner {
     public static let defaultDayCount = 7
-    public static let minimumFreeSlot: TimeInterval = 15 * 60
+    public static let defaultMinimumFreeTime = TimeInterval(ScheduleSettings.defaultMinFreeTime * 60)
 
+    /// `start` is the first listed day (today when nil). Availability is always about `now`, and free time is
+    /// only what is still to come.
     public static func plan(events: [ScheduleEvent], now: Date = Date(), calendar: Calendar = .autoupdatingCurrent,
-                            dayCount: Int = defaultDayCount) -> SchedulePlan {
-        let count = max(1, dayCount)
-        let today = calendar.startOfDay(for: now)
-        let rangeEnd = ScheduleDates.day(count, after: today, calendar: calendar)
-        let relevant = events.filter { $0.end > $0.start && $0.end > today && $0.start < rangeEnd }
-        return SchedulePlan(availability: availability(events: relevant, now: now, calendar: calendar),
-                            days: days(events: relevant, dates: (0..<count).map { ScheduleDates.day($0, after: today, calendar: calendar) },
-                                       now: now, calendar: calendar))
+                            dayCount: Int = defaultDayCount, start: Date? = nil,
+                            minimumFreeTime: TimeInterval = defaultMinimumFreeTime) -> SchedulePlan {
+        let first = start ?? now
+        return SchedulePlan(availability: availability(events: events, now: now, calendar: calendar, minimumFreeTime: minimumFreeTime),
+                            days: days(events: events,
+                                       dates: (0..<max(1, dayCount)).map { ScheduleDates.day($0, after: first, calendar: calendar) },
+                                       now: now, calendar: calendar, minimumFreeTime: minimumFreeTime))
     }
 
     /// The given local days with their events and free gaps, whatever the clock says. `now` only
     /// decides the gaps: today shows what is left of them, and a past day shows none.
-    public static func days(events: [ScheduleEvent], dates: [Date], now: Date, calendar: Calendar) -> [ScheduleDay] {
+    public static func days(events: [ScheduleEvent], dates: [Date], now: Date, calendar: Calendar,
+                            minimumFreeTime: TimeInterval = defaultMinimumFreeTime) -> [ScheduleDay] {
         guard let first = dates.first, let last = dates.last else { return [] }
         let end = ScheduleDates.day(1, after: last, calendar: calendar)
         let relevant = events.filter { $0.end > $0.start && $0.end > first && $0.start < end }.sorted(by: eventOrder)
@@ -213,25 +243,22 @@ public enum SchedulePlanner {
             let next = ScheduleDates.day(1, after: day, calendar: calendar)
             let dayEvents = relevant.filter { $0.end > day && $0.start < next }
             let slots = day < today ? [] : freeSlots(events: dayEvents, day: day, nextDay: next,
-                                                     cursor: day == today ? max(now, day) : nil)
+                                                     cursor: day == today ? max(now, day) : nil, minimum: minimumFreeTime)
             return ScheduleDay(date: day, events: dayEvents, freeSlots: slots)
         }
     }
 
     /// Whether the person is free at `now`, from the events of that day.
-    public static func availability(events: [ScheduleEvent], now: Date, calendar: Calendar) -> ScheduleAvailability {
-        let today = calendar.startOfDay(for: now)
-        let tomorrow = ScheduleDates.day(1, after: today, calendar: calendar)
-        let busy = events.filter { $0.isBusy && $0.end > $0.start && $0.end > now && $0.start < tomorrow }
-        if let current = busy.filter({ $0.isAllDay || $0.start <= now })
-            .sorted(by: { lhs, rhs in
-                if lhs.isAllDay != rhs.isAllDay { return !lhs.isAllDay }
-                if lhs.end != rhs.end { return lhs.end < rhs.end }
-                return eventOrder(lhs, rhs)
-            }).first {
+    public static func availability(events: [ScheduleEvent], now: Date, calendar: Calendar,
+                                    minimumFreeTime: TimeInterval = defaultMinimumFreeTime) -> ScheduleAvailability {
+        let tomorrow = ScheduleDates.day(1, after: now, calendar: calendar)
+        let busy = events.filter { $0.takesTime && $0.end > $0.start && $0.end > now && $0.start < tomorrow }
+        if let current = busy.filter({ $0.start <= now })
+            .min(by: { $0.end != $1.end ? $0.end < $1.end : eventOrder($0, $1) }) {
             return .busy(current)
         }
-        let next = busy.filter { !$0.isAllDay && $0.start > now }.min(by: eventOrder)
+        let next = busy.min(by: eventOrder)
+        if let next, next.start.timeIntervalSince(now) < minimumFreeTime { return .next(next) }
         return .free(until: next?.start)
     }
 
@@ -240,24 +267,23 @@ public enum SchedulePlanner {
         var end: Date
     }
 
-    private static func freeSlots(events: [ScheduleEvent], day: Date, nextDay: Date, cursor: Date?) -> [ScheduleFreeSlot] {
-        // A busy all-day event makes the day unavailable. Free all-day events remain visible but do not block it.
-        if events.contains(where: { $0.isBusy && $0.isAllDay }) { return [] }
-        let intervals = merge(events.filter { $0.isBusy && !$0.isAllDay }.map {
+    private static func freeSlots(events: [ScheduleEvent], day: Date, nextDay: Date, cursor: Date?,
+                                  minimum: TimeInterval) -> [ScheduleFreeSlot] {
+        let intervals = merge(events.filter(\.takesTime).map {
             Interval(start: max($0.start, day), end: min($0.end, nextDay))
         }.filter { $0.end > $0.start })
         guard !intervals.isEmpty else { return [] }
         var result: [ScheduleFreeSlot] = []
         if var point = cursor {
             for interval in intervals where interval.end > point {
-                if interval.start.timeIntervalSince(point) >= minimumFreeSlot {
+                if interval.start.timeIntervalSince(point) >= minimum {
                     result.append(ScheduleFreeSlot(start: point, end: interval.start))
                 }
                 point = max(point, interval.end)
             }
             return result
         }
-        for pair in zip(intervals, intervals.dropFirst()) where pair.1.start.timeIntervalSince(pair.0.end) >= minimumFreeSlot {
+        for pair in zip(intervals, intervals.dropFirst()) where pair.1.start.timeIntervalSince(pair.0.end) >= minimum {
             result.append(ScheduleFreeSlot(start: pair.0.end, end: pair.1.start))
         }
         return result
@@ -281,7 +307,7 @@ public enum SchedulePlanner {
         return result
     }
 
-    private static func eventOrder(_ lhs: ScheduleEvent, _ rhs: ScheduleEvent) -> Bool {
+    static func eventOrder(_ lhs: ScheduleEvent, _ rhs: ScheduleEvent) -> Bool {
         if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
         if lhs.start != rhs.start { return lhs.start < rhs.start }
         if lhs.end != rhs.end { return lhs.end < rhs.end }
