@@ -57,7 +57,10 @@ struct ScheduleMonthView: View {
                                               isOutside: month.map { !calendar.isDate(summary.date, equalTo: $0, toGranularity: .month) } ?? false,
                                               isWeekend: calendar.isDateInWeekend(summary.date), compact: compact,
                                               barRows: rows(of: bars.bars, on: index), capacity: capacity,
-                                              bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0)
+                                              bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0) {
+                                onAction(.show(summary.date))
+                                onAction(.showDetails)
+                            }
                                 .onTapGesture { onAction(.show(summary.date)) }
                                 .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.showDetails) })
                         }
@@ -182,6 +185,8 @@ private struct ScheduleMonthCell: View {
     let bars: Int
     /// Multi-day events of this day left out of the bars: counted in "+N more".
     let hiddenBars: Int
+    /// A click on "+N more": the day in the right pane.
+    let onMore: () -> Void
     @Environment(\.panelTextScale) private var scale
 
     static let numberHeight: CGFloat = 18
@@ -211,6 +216,9 @@ private struct ScheduleMonthCell: View {
                 if !compact, fit <= 0, summary.events.count + hiddenBars > 0 {
                     Spacer(minLength: 2)
                     ScheduleMoreLabel(count: summary.events.count + hiddenBars).padding(.trailing, 2)
+                        .frame(height: numberHeight)
+                        .contentShape(Rectangle())
+                        .onTapGesture(perform: onMore)
                 }
             }
             if compact {
@@ -228,7 +236,10 @@ private struct ScheduleMonthCell: View {
                     }
                     if events.count + hiddenBars > shown, fit > 0 {
                         ScheduleMoreLabel(count: events.count + hiddenBars - shown)
-                            .frame(height: chipHeight).padding(.leading, 4)
+                            .padding(.leading, 4)
+                            .frame(maxWidth: .infinity, minHeight: chipHeight, maxHeight: chipHeight, alignment: .leading)
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: onMore)
                     }
                 }
                 .padding(.top, CGFloat(barRows) * (chipHeight + 2))
