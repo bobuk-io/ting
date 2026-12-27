@@ -154,7 +154,6 @@ private extension ScheduleCard {
         case .schedule:
             ScheduleContent(plan: model.dayPlan, shapes: model.hiddenShapes, availability: model.availability, next: model.nextDayEvent,
                             hidden: model.browser.eventsHidden, now: model.now, cursorDay: model.browser.cursor.date,
-                            showsAvailability: model.showsFreeTime,
                             showsFreeTime: model.showsFreeTime,
                             hasCalendars: !model.calendars.isEmpty,
                             hasSelection: model.selectedCalendarIDs?.isEmpty != true,
@@ -220,7 +219,6 @@ private struct ScheduleContent: View {
     let now: Date
     /// The list opens scrolled to this day, with the days before it above, out of view.
     let cursorDay: Date
-    let showsAvailability: Bool
     let showsFreeTime: Bool
     let hasCalendars: Bool
     let hasSelection: Bool
@@ -270,7 +268,7 @@ private struct ScheduleContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if showsAvailability { AvailabilityCard(availability: availability, next: next, hidden: hidden, now: now) }
+            AvailabilityCard(availability: availability, next: next, hidden: hidden, now: now)
             if !hasCalendars {
                 Text("No calendars are available in macOS Calendar.")
                     .scaledFont(size: 12).foregroundStyle(Color.tingMuted)

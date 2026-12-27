@@ -910,6 +910,23 @@ final class SchedulePresentationTests: XCTestCase {
 
     // MARK: Layout
 
+    /// Turned off, free time leaves the list and not the box above it.
+    func testTheBoxStaysWithoutFreeTime() async throws {
+        try await show(.schedule, ordinary)
+        func has(_ text: String) throws -> Bool { try nodes().contains { $0.label.contains(text) } }
+        XCTAssertTrue(try has("Free for"))
+        model.showsFreeTime = false
+        await settle()
+        try save("no-free-time")
+        XCTAssertFalse(try has("Free for"))
+        XCTAssertTrue(try has("· 1 hr left"))
+        // Also when free: after the meeting.
+        await model.refresh(at: june(10, 12), calendar: calendar)
+        await settle()
+        try save("no-free-time-free")
+        XCTAssertTrue(try has("· for 3 hr"))
+    }
+
     func testFiveDaysAndDenseOverlapsRender() async throws {
         try await show(.week, dense)
         try save("week-dense")

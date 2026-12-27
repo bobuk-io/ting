@@ -14,7 +14,7 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 - **My Schedule: nothing moves when you hide titles.** A crossed-out eye beside the title replaces the line "Titles hidden · H to show", and each "Busy" takes the lines of its event.
 - **My Schedule: messages are toasts**, as in the other tools, and name neither the event nor the meeting service.
 - **My Schedule: at most two rows of all-day events** in Day and Week, with "+2 more" under them. A click on it, there or in Month, lists the day in the right pane.
-- **My Schedule: free time looks like an event**, all in green, with its start and length.
+- **My Schedule: free time looks like an event**, all in green, with its start and length. With it turned off, the box at the top still says whether you are free.
 - **My Schedule: with no more events today**, the box at the top names the next one.
 - **My Schedule: `⌘↑` and `⌘↓` in the day's list of Month and Year** go to its first and last event, as in Day and Week.
 - **My Schedule: the small month marks the day the list is scrolled to**, and the other views open on it. Today is amber in the list, and tinted in the small month also as a day of the month beside.
