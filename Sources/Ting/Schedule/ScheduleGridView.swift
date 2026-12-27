@@ -2,8 +2,8 @@ import BobukUI
 import SwiftUI
 import TingCore
 
-/// Day and Week: one column per day on a grid of 24 hours that scrolls; all-day events in a band above it. An hour is as
-/// high as the settings say, whatever the days hold: the band only pushes the last hours out.
+/// Day and Week: one column per day on a grid of 24 hours that scrolls; all-day events lie over its top, as in
+/// Calendar.app. An hour has the height that the settings say and keeps its place, whatever the days hold.
 struct ScheduleGridView: View {
     let browser: ScheduleBrowser
     let now: Date
@@ -39,9 +39,9 @@ struct ScheduleGridView: View {
             }
             GeometryReader { geometry in
                 let hourHeight = geometry.size.height / CGFloat(start.shown)
-                VStack(alignment: .leading, spacing: 8) {
-                    ScheduleAllDayStrip(days: days, cursor: cursor, events: allDay, calendar: calendar,
-                                        focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
+                let band = ScheduleAllDayBand.layout(allDay, days: days, calendar: calendar, maxRows: .max)
+                let strip = ScheduleAllDayStrip.height(rows: band.rowCount, scale: scale, available: geometry.size.height)
+                ZStack(alignment: .top) {
                     ScrollView(.vertical) {
                         HStack(spacing: 3) {
                             ScheduleHourLabels().frame(width: 26 * scale)
@@ -58,8 +58,13 @@ struct ScheduleGridView: View {
                             }
                         }
                         .frame(height: 24 * hourHeight)
-                        .background(ScheduleGridWatcher(scroller: scroller, start: start, hourHeight: hourHeight,
+                        .background(ScheduleGridWatcher(scroller: scroller, start: start, hourHeight: hourHeight, covered: strip, isLoaded: loaded,
                                                         focusedID: browser.focusedEventID, focusedHours: focusedHours(events)))
+                    }
+                    if strip > 0 {
+                        ScheduleAllDayStrip(layout: band, days: days, cursor: cursor, events: allDay,
+                                            focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
+                            .frame(height: strip)
                     }
                 }
             }
@@ -121,22 +126,33 @@ private struct ScheduleGridHead: View {
     }
 }
 
-/// All-day events as bars across their days. More than two rows scroll, with half of the third in view to
-/// say so; the focused one is brought in. Nothing without any.
+/// All-day events as bars across their days, all of them unless they take half of the grid: then they scroll, with half
+/// of the next row in view to say so, and the focused one is brought in.
 private struct ScheduleAllDayStrip: View {
+    let layout: ScheduleAllDayBand.Layout
     let days: [Date]
     let cursor: Date
     let events: [ScheduleEvent]
-    let calendar: Calendar
     let focusedID: String?
     let onAction: (ScheduleKeyAction) -> Void
     let onFocus: (String) -> Void
     @Environment(\.panelTextScale) private var scale
 
+    private static let rowHeight: CGFloat = 19
+    /// Under the last row, with the line that parts it from the hours.
+    private static let bottom: CGFloat = 5
+
+    static func height(rows: Int, scale: CGFloat, available: CGFloat) -> CGFloat {
+        guard rows > 0 else { return 0 }
+        let row = rowHeight * scale
+        let fitting = max(1, floor(available / 2 / row - 0.5)) + 0.5
+        return min(CGFloat(rows), fitting) * row + bottom
+    }
+
     var body: some View {
-        let layout = ScheduleAllDayBand.layout(events, days: days, calendar: calendar, maxRows: .max)
-        let rowHeight = 19 * scale
-        if layout.rowCount > 0 {
+        let rowHeight = Self.rowHeight * scale
+        GeometryReader { geometry in
+            let scrolls = CGFloat(layout.rowCount) * rowHeight > geometry.size.height + 0.5
             ScrollViewReader { proxy in
                 ScrollView(.vertical) {
                     // The rows only give the scroll targets; the bars lie over them.
@@ -145,14 +161,19 @@ private struct ScheduleAllDayStrip: View {
                     }
                     .overlay(alignment: .topLeading) { bars(layout, rowHeight: rowHeight) }
                 }
-                .scrollIndicators(layout.rowCount > 2 ? .automatic : .never)
-                .scrollDisabled(layout.rowCount <= 2)
+                .scrollIndicators(scrolls ? .automatic : .never)
+                .scrollDisabled(!scrolls)
                 .onChange(of: focusedID) {
                     if let row = layout.bars.first(where: { $0.id == focusedID })?.row { proxy.scrollTo(row) }
                 }
             }
-            .frame(height: min(CGFloat(layout.rowCount), 2.5) * rowHeight)
         }
+        .padding(.bottom, Self.bottom)
+        .background(Color.tingPanel)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.tingStroke).frame(height: 1) }
+        // The events under it get no clicks.
+        .contentShape(Rectangle())
+        .onTapGesture {}
     }
 
     /// Columns line up with the hour grid's: the hour labels' width, then 3-point gaps.

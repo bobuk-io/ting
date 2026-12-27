@@ -447,7 +447,7 @@ final class SchedulePresentationTests: XCTestCase {
                           end: allDay ? start.addingTimeInterval(86_400) : start.addingTimeInterval(hours * 3_600), isAllDay: allDay)
         }
         let events = [event("Planning", june(10, 12)), event("Breakfast", june(17, 6)), event("Lunch", june(17, 12)),
-                      event("Trip", june(24), allDay: true), event("Dinner", june(24, 20)), event("Snack", june(24, 12))]
+                      event("Trip", june(24), allDay: true), event("Fair", june(24), allDay: true), event("Rest", june(24), allDay: true), event("Dinner", june(24, 20)), event("Snack", june(24, 12))]
         func frame(_ title: String) throws -> CGRect { try XCTUnwrap(nodes().first { $0.label.hasPrefix(title) }, title).frame }
         for mode in [ScheduleViewMode.day, .week] {
             try await show(mode, events)
@@ -461,7 +461,7 @@ final class SchedulePresentationTests: XCTestCase {
             await settle()
             let planning = try frame("Planning")
 
-            // A week with an early event, then one with an all-day event.
+            // A week with an early event, then one with all-day events.
             controller.perform(.show(june(17)))
             await model.loadBrowse()
             await settle()
@@ -477,6 +477,11 @@ final class SchedulePresentationTests: XCTestCase {
             await settle()
             XCTAssertEqual(top(), 6, accuracy: 0.05, "\(mode): the place stays")
             XCTAssertEqual(try frame("Snack").height, planning.height, accuracy: 0.5, "\(mode)")
+            XCTAssertEqual(try frame("Snack").minY, planning.minY - 3 * planning.height, accuracy: 3, "\(mode): the hours keep their place")
+            let rows = try ["Trip", "Fair", "Rest"].map { try frame($0) }
+            XCTAssertEqual(Set(rows.map(\.minY)).count, 3, "\(mode): each all-day event has its row")
+            let grid = scroll.convert(scroll.bounds, to: nil)
+            let strip = grid.maxY - (rows.map(\.minY).min() ?? 0)
             try save("hours-\(mode.title.lowercased())-allday")
 
             model.setOpen(false)
@@ -484,6 +489,22 @@ final class SchedulePresentationTests: XCTestCase {
             await model.loadBrowse()
             await settle()
             XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode): opened again")
+
+            // Opened on a day with all-day events: the first hour is just under them.
+            controller.perform(.show(june(24)))
+            await model.loadBrowse()
+            await settle()
+            XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode)")
+            let hour = (scroll.documentView?.frame.height ?? 0) / 24
+            model.dayStartsAt = 8
+            await settle()
+            XCTAssertEqual(top(), 8 - strip / hour, accuracy: 0.3, "\(mode)")
+            XCTAssertGreaterThan(try frame("Rest").minY, grid.maxY - (8 - top()) * hour - 0.5, "\(mode)")
+            try save("hours-\(mode.title.lowercased())-start")
+            // The first hour of the day comes out from under them.
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: -1_000))
+            XCTAssertLessThan(top(), 0, "\(mode)")
+            model.dayStartsAt = 9
         }
     }
 

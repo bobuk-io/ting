@@ -477,6 +477,9 @@ private actor FakeService: ScheduleServing {
         #expect(top(20...21.5) == 11.5)
         // Longer than the view: from its start.
         #expect(top(10...23) == 10)
+        // An hour of the view is under the all-day events.
+        func below(_ event: ClosedRange<Double>) -> Double { ScheduleGridScroller.top(showing: event, from: 9, visible: 10, covered: 1) }
+        #expect(below(10...11) == 9 && below(9.5...10) == 8.5 && below(0...1) == -1 && below(18.5...19.5) == 9.5)
     }
 
     /// ⌘↓ from any all-day event goes to the first timed one, not past it to the last.
