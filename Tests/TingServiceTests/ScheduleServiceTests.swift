@@ -170,6 +170,31 @@ final class ScheduleServiceTests: XCTestCase {
         XCTAssertEqual(panel.frame.size, CGSize(width: 600, height: 800))
     }
 
+    /// The resize loop of macOS 27.3 needs the running app: tests have no SwiftUI `App`, so this checks only the
+    /// structure that keeps SwiftUI from resizing the panel's window.
+    func testHostingContainerTracksResize() throws {
+        _ = NSApplication.shared
+        let suiteName = "ting.schedule.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar]))
+        let controller = ScheduleController(model: ScheduleModel(service: service), presentsWindow: false, defaults: defaults)
+        let panel = controller.makePanel()
+
+        let container = try XCTUnwrap(panel.contentView)
+        XCTAssertTrue(type(of: container) == NSView.self, "the content view is \(type(of: container))")
+        XCTAssertEqual(container.subviews.count, 1)
+        let hosting = try XCTUnwrap(container.subviews.first as? NSHostingView<ScheduleView>)
+        XCTAssertEqual(hosting.frame, container.bounds)
+
+        // Wider, taller, then both smaller.
+        for size in [NSSize(width: 760, height: 620), NSSize(width: 760, height: 840), NSSize(width: 600, height: 520)] {
+            panel.setFrame(NSRect(origin: .zero, size: size), display: false)
+            XCTAssertEqual(container.bounds, NSRect(origin: .zero, size: size))
+            XCTAssertEqual(hosting.frame, container.bounds)
+        }
+    }
+
     func testOffscreenControllerOwnsNoWindowAndClosesCleanly() async {
         let service = FakeScheduleService(data: ScheduleData(access: .fullAccess, calendars: [calendar]))
         let controller = ScheduleController(model: ScheduleModel(service: service), presentsWindow: false)

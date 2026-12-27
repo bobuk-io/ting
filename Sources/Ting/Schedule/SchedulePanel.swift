@@ -424,7 +424,13 @@ final class ScheduleController: NSObject {
         hosting.sizingOptions = []
         // The hidden title bar would push the card down by its height, away from the panel's top edge.
         hosting.safeAreaRegions = []
-        panel.contentView = hosting
+        // Not the content view itself: in an app with a SwiftUI `App`, SwiftUI resizes the window of such a view
+        // to the card's fixed width, also with no `sizingOptions`. That looped in layout until AppKit threw.
+        let container = NSView(frame: panel.contentLayoutRect)
+        hosting.frame = container.bounds
+        hosting.autoresizingMask = [.width, .height]
+        container.addSubview(hosting)
+        panel.contentView = container
         self.panel = panel
         return panel
     }
