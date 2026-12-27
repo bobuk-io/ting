@@ -180,7 +180,7 @@ private extension ScheduleCard {
             ScheduleEventDetails(model: model, event: event) { onAction(.join) }
                 .modifier(ScheduleSidePaneFrame(model: model))
         } else {
-            ScheduleMonthAside(model: model, day: model.listDay, shown: model.scrolledDay ?? model.listDay, now: model.now, calendar: model.browser.calendar,
+            ScheduleMonthAside(model: model, day: model.scrolledDay ?? model.listDay, now: model.now, calendar: model.browser.calendar,
                                asksForEvent: model.browser.paneShown) { day in
                 onAction(.show(day))
             }

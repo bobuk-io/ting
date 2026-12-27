@@ -566,6 +566,52 @@ final class SchedulePresentationTests: XCTestCase {
         }
     }
 
+    /// The small month marks the day at the top of the list while it is scrolled, also in another month.
+    func testTheSmallMonthFollowsTheScrolledList() async throws {
+        let events = (0..<40).flatMap { day in
+            (0..<3).map { event("e\(day)-\($0)", "Event \($0 + 1)", june(10 + day, 11 + Double($0) * 2), hours: 1) }
+        }
+        try await show(.schedule, events)
+        /// The middle of the solid mark in the small month, in window points.
+        func mark() throws -> CGPoint? {
+            let bitmap = try picture()
+            let shown = try nodes()
+            let month = try XCTUnwrap(shown.first { $0.label.contains(" 2026") && $0.frame.height > 100 && $0.frame.width < 260 },
+                                      "\(shown.map { ($0.label, $0.frame) })").frame
+            let height = bitmap.size.height
+            var points: [CGPoint] = []
+            for y in stride(from: month.minY, to: month.maxY - 20, by: 1) {
+                for x in stride(from: month.minX, to: month.maxX, by: 1) {
+                    guard let color = bitmap.colorAt(x: Int(x * 2), y: Int((height - y) * 2))?.usingColorSpace(.sRGB) else { continue }
+                    if color.redComponent > 0.8, color.greenComponent > 0.6, color.blueComponent < 0.55 { points.append(CGPoint(x: x, y: y)) }
+                }
+            }
+            guard points.count > 100 else { return nil }
+            return CGPoint(x: points.map(\.x).reduce(0, +) / CGFloat(points.count), y: points.map(\.y).reduce(0, +) / CGFloat(points.count))
+        }
+        let list = try XCTUnwrap(scrollViews().first { ($0.documentView?.frame.height ?? 0) > $0.frame.height * 1.3 })
+        var last = try XCTUnwrap(try mark())
+        try save("scrolled-0")
+        for step in 1...8 {
+            let bottom = (list.documentView?.frame.height ?? 0) - list.frame.height
+            list.contentView.scroll(to: NSPoint(x: 0, y: min(list.contentView.bounds.minY + 900, bottom)))
+            NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: list)
+            await model.loadBrowse()
+            await settle()
+            let day = try XCTUnwrap(model.scrolledDay)
+            let place = try XCTUnwrap(try mark(), "no mark for \(day)")
+            XCTAssertNotEqual(place, last, "\(day)")
+            last = place
+            try save("scrolled-\(step)")
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(model.scrolledDay), june(30), "another month")
+        // A key goes on from the selection, and so does the mark.
+        controller.perform(.moveEvent(1))
+        await settle()
+        XCTAssertNil(model.scrolledDay)
+        XCTAssertNotNil(try mark())
+    }
+
     private func scrollViews() -> [NSScrollView] {
         func all(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(all) }
         return panel.contentView.map(all) ?? []
