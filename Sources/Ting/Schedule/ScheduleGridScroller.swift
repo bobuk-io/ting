@@ -8,9 +8,8 @@ final class ScheduleGridScroller {
     fileprivate(set) weak var scrollView: NSScrollView?
     /// The hour at the top edge, under the all-day events; below 0 when they stand above midnight.
     private var top: CGFloat = 0
+    /// Set once the events are read, as the all-day ones move the start, or the person scrolls.
     private var startedWith: ScheduleGridWatcher.Start?
-    /// The start waits for the events: the all-day ones move it down.
-    private var isStarting = false
     private var revealed: String?
     private var clicked: String?
 
@@ -28,15 +27,11 @@ final class ScheduleGridScroller {
         guard let scrollView, watcher.hourHeight > 0 else { return }
         let covered = watcher.covered / watcher.hourHeight
         if startedWith != watcher.start {
-            startedWith = watcher.start
-            isStarting = true
-        }
-        if isStarting {
             top = CGFloat(min(watcher.start.hour, 24 - watcher.start.shown)) - covered
             revealed = nil
-            isStarting = !watcher.isLoaded
+            if watcher.isLoaded { startedWith = watcher.start }
         }
-        if watcher.focusedID == nil { revealed = nil }
+        if watcher.focusedHours == nil, watcher.isLoaded { revealed = nil }
         if let id = watcher.focusedID, id != revealed, let event = watcher.focusedHours {
             revealed = id
             if id != clicked {
@@ -55,10 +50,10 @@ final class ScheduleGridScroller {
         scrollView.reflectScrolledClipView(clip)
     }
 
-    fileprivate func scrolled(hourHeight: CGFloat) {
-        guard let scrollView, hourHeight > 0 else { return }
-        top = scrollView.contentView.bounds.minY / hourHeight
-        isStarting = false
+    fileprivate func scrolled(_ watcher: ScheduleGridWatcher) {
+        guard let scrollView, watcher.hourHeight > 0 else { return }
+        top = scrollView.contentView.bounds.minY / watcher.hourHeight
+        startedWith = watcher.start
     }
 }
 
@@ -109,7 +104,7 @@ struct ScheduleGridWatcher: NSViewRepresentable {
                     forName: NSScrollView.didLiveScrollNotification, object: scrollView, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated {
                         guard let watcher = self?.watcher else { return }
-                        watcher.scroller.scrolled(hourHeight: watcher.hourHeight)
+                        watcher.scroller.scrolled(watcher)
                     }
                 }
             }

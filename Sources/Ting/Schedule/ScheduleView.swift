@@ -31,12 +31,13 @@ struct ScheduleView: View {
         let mode = model.mode
         let hidden = browser.eventsHidden
         let event = model.joinTarget
+        let day = browser.dayPlace(now: model.now)
         let state = PanelActions.ScheduleState(
             mode: mode, dayCount: browser.dayCount, canOpen: event?.calendarURL != nil,
             // With H ↩ joins, but a dimmed key would tell which events have a meeting: it is there for every one.
             canJoin: hidden ? event != nil : event?.meeting != nil, entersDay: (mode == .month || mode == .year) && !browser.paneFocused,
             canEnterDay: browser.canEnterPane(now: model.now), detailsShown: browser.paneShown, titlesHidden: hidden,
-            dayPlace: browser.dayPlace(now: model.now), atListTop: browser.isAtListTop(now: model.now))
+            dayPlace: day.place, atListTop: day.atListTop)
         return PanelMenuAction.list(PanelActions.schedule(state)) { id in
             switch id {
             case .openEvent: perform(.openEvent)
@@ -893,7 +894,7 @@ enum ScheduleFormat {
 
     /// "Next: tomorrow 09:30, Standup"; the time first, so that a long title gives way.
     static func next(_ event: ScheduleEvent?, hidden: Bool, now: Date) -> String {
-        guard let event else { return "No timed events in the next \(SchedulePlanner.defaultDayCount - 1) days" }
+        guard let event else { return "No busy events in the next \(SchedulePlanner.defaultDayCount - 1) days" }
         let isTomorrow = calendar.isDate(event.start, inSameDayAs: ScheduleDates.day(1, after: now, calendar: calendar))
         let when = "Next: \(isTomorrow ? "tomorrow" : weekdayShort(event.start)) \(time(event.start))"
         return hidden ? when : "\(when), \(event.title)"

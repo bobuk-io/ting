@@ -204,7 +204,7 @@ and approval to the user.
   `showsFreeTime` shows your availability and the free time between events in the Schedule view; `minFreeTime` (minutes, 1–240) is the shortest gap that counts.
   With `showsPeople` off, event details show only how many invited people accepted, declined or did not answer, and a click shows the names.
   `doubleClick` is what a double-click on an event in My Schedule does: `calendar` opens it in Calendar, `join` joins its meeting.
-  `dayStartsAt` (0–23) is the hour at the top of Day and Week when My Schedule opens, and `hoursShown` (6–24) is how many hours they show at a time; the rest scrolls),
+  `dayStartsAt` (0–23) is the hour at the top of Day and Week when My Schedule opens, and `hoursShown` (6–24) is how many hours they show at a time; the rest scrolls. When they do not fit before midnight, the view starts earlier: 20 with 15 hours starts at 9),
   `chatta` (`{"hotkey": null, "agent": null, "model": null, "effort": null, "idleTimeoutMinutes": 15, "allowTools": false, "textScale": 1, "sendKey": "commandReturn"}`;
   `hotkey` opens the Chatta window, and the optional `withoutHistoryHotkey` opens
   [Chatta Without History](#chatta-without-history); `agent` picks a built-in ACP preset id

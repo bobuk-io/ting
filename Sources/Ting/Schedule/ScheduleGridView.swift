@@ -13,6 +13,9 @@ struct ScheduleGridView: View {
     @Environment(\.panelTextScale) private var scale
     @State private var width: CGFloat = 0
     @State private var scroller = ScheduleGridScroller()
+    /// The first of the two rows of all-day events in view. It moves only for a selected event out of view: a click on one
+    /// in view leaves it under the mouse for the second click.
+    @State private var allDayTop = 0
 
     var body: some View {
         let calendar = browser.calendar
@@ -39,8 +42,9 @@ struct ScheduleGridView: View {
             }
             GeometryReader { geometry in
                 let hourHeight = geometry.size.height / CGFloat(start.shown)
-                let band = ScheduleAllDayBand.layout(allDay, days: days, calendar: calendar, maxRows: .max)
-                    .rows(2, showing: browser.focusedEventID)
+                let allRows = ScheduleAllDayBand.layout(allDay, days: days, calendar: calendar, maxRows: .max)
+                let band = allRows.rows(2, from: allDayTop)
+                let focusedRow = allRows.bars.first { $0.id == browser.focusedEventID }?.row
                 let strip = ScheduleAllDayStrip.height(band, scale: scale)
                 ZStack(alignment: .top) {
                     ScrollView(.vertical) {
@@ -67,6 +71,9 @@ struct ScheduleGridView: View {
                                             focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
                             .frame(height: strip)
                     }
+                }
+                .onChange(of: focusedRow, initial: true) {
+                    allDayTop = focusedRow.map { min(max(allDayTop, $0 - 1), $0) } ?? 0
                 }
             }
         }

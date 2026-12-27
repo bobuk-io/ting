@@ -132,12 +132,12 @@ import Testing
         let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
         let events = [allDay("a", 14, 16, in: cal), allDay("b", 15, 15, in: cal), allDay("c", 15, 16, in: cal), allDay("d", 15, 15, in: cal)]
         let all = ScheduleAllDayBand.layout(events, days: days, calendar: cal, maxRows: .max)
-        #expect(all.rowCount == 4 && all.rows(4, showing: nil) == all)
-        let two = all.rows(2, showing: nil)
+        #expect(all.rowCount == 4 && all.rows(4, from: 1) == all)
+        let two = all.rows(2, from: 0)
         #expect(two.bars.map(\.id) == ["a", "c"] && two.bars.map(\.row) == [0, 1])
         #expect(two.more == [1: 2] && two.rowCount == 2)
-        // The selected one is always in.
-        let last = all.rows(2, showing: "d")
+        // Down to a selected one.
+        let last = all.rows(2, from: 2)
         #expect(last.bars.map(\.id) == ["b", "d"] && last.bars.map(\.row) == [0, 1])
         #expect(last.more == [0: 1, 1: 2, 2: 2])
     }

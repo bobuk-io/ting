@@ -12,6 +12,11 @@ struct ScheduleSidePane: View {
     @Environment(\.panelTextScale) private var scale
     @State private var paneHeight: CGFloat = 0
     @State private var listHeight: CGFloat = 0
+    /// An event just clicked in a list too long to stand beside details: until a second click can no longer come, the
+    /// list keeps its height, or that click would land in the details.
+    @State private var held: String?
+    /// The list does not scroll to an event that was clicked there.
+    @State private var clicked: String?
 
     /// Width inside the pane, before the text scale.
     static let contentWidth: CGFloat = 186
@@ -26,7 +31,7 @@ struct ScheduleSidePane: View {
         let browser = model.browser
         let day = browser.cursor.date
         let events = browser.display(browser.cursorDayEvents(now: model.now)) { _ in "Busy" }
-        let focused = browser.focusedEvent(now: model.now)
+        let focused = held == nil ? browser.focusedEvent(now: model.now) : nil
         let listsDay = browser.paneListsDay
         VStack(alignment: .leading, spacing: 6) {
             if listsDay {
@@ -39,6 +44,11 @@ struct ScheduleSidePane: View {
         }
         .modifier(ScheduleSidePaneFrame(model: model, standard: browser.mode == .day && browser.dayCount > 3 ? Self.narrowWidth : Self.contentWidth))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
+        .task(id: held) {
+            guard held != nil else { return }
+            try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+            if !Task.isCancelled { held = nil }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(listsDay ? "Events on \(ScheduleFormat.shortDay(day))" : "Event details")
     }
@@ -54,8 +64,16 @@ struct ScheduleSidePane: View {
         } else {
             list(events, day: day, focusedID: browser.focusedEventID, pages: browser.detailPages, scrolls: !hasDetails)
                 // Beside details it takes what it needs, up to two fifths of the pane.
-                .frame(maxHeight: hasDetails ? min(listHeight, paneHeight * 0.4) : .infinity, alignment: .top)
+                .frame(maxHeight: hasDetails ? min(listHeight, longestList) : .infinity, alignment: .top)
         }
+    }
+
+    private var longestList: CGFloat { paneHeight * 0.4 }
+
+    private func pick(_ id: String, hasDetails: Bool) {
+        if id != model.browser.focusedEventID { clicked = id }
+        if !hasDetails, listHeight > longestList { held = id }
+        onFocus(id)
     }
 
     private func list(_ events: [ScheduleEvent], day: Date, focusedID: String?, pages: Int, scrolls: Bool) -> some View {
@@ -67,7 +85,7 @@ struct ScheduleSidePane: View {
                     if !allDay.isEmpty {
                         ScheduleChipFlow(shapes: shapes.isEmpty ? [] : allDay.compactMap { shapes[$0.id] }, spacing: 4) {
                             ForEach(allDay) { event in
-                                ScheduleAllDayChip(event: event, selected: event.id == focusedID) { onFocus(event.id) }
+                                ScheduleAllDayChip(event: event, selected: event.id == focusedID) { pick(event.id, hasDetails: !scrolls) }
                                     .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                                     .id(event.id)
                             }
@@ -75,7 +93,7 @@ struct ScheduleSidePane: View {
                         .padding(.vertical, 2)
                     }
                     ForEach(events.filter { !$0.isAllDay }) { event in
-                        ScheduleSidePaneRow(event: event, shape: shapes[event.id], day: day, focused: event.id == focusedID) { onFocus(event.id) }
+                        ScheduleSidePaneRow(event: event, shape: shapes[event.id], day: day, focused: event.id == focusedID) { pick(event.id, hasDetails: !scrolls) }
                             .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                             .id(event.id)
                     }
@@ -86,7 +104,12 @@ struct ScheduleSidePane: View {
             }
             .scrollIndicators(.automatic)
             .onChange(of: focusedID) {
-                if let focusedID { proxy.scrollTo(focusedID) }
+                if let focusedID, focusedID != clicked { proxy.scrollTo(focusedID) }
+                clicked = nil
+            }
+            .onChange(of: held) {
+                // After the list got its new height.
+                if held == nil, let focusedID { DispatchQueue.main.async { proxy.scrollTo(focusedID) } }
             }
         }
     }
@@ -136,8 +159,7 @@ private struct SchedulePaneHandle: View {
 
     /// Stores what fits, never more; nil is the view's own width.
     private func resize(to width: CGFloat?) {
-        model.setPaneWidth(width)
-        if width != nil { model.setPaneWidth(model.paneWidth(standard: standard, scale: scale)) }
+        model.setPaneWidth(width.map { model.paneWidth(standard: standard, scale: scale, dragged: $0) })
     }
 }
 
@@ -229,19 +251,26 @@ private struct ScheduleChipLayout: Layout {
     let spacing: CGFloat
 
     private func frames(width: CGFloat?, subviews: Subviews) -> (shapes: [CGRect], chips: [CGRect]) {
-        func flow(_ subviews: Subviews.SubSequence) -> [CGRect] {
-            PanelFooterFlow.frames(sizes: subviews.map { $0.sizeThatFits(.unspecified) }, width: width ?? .infinity, spacing: spacing, lineSpacing: 4)
+        let width = width ?? .infinity
+        // A longer title is cut, not the chip.
+        let sizes = subviews.map { view in
+            let size = view.sizeThatFits(.unspecified)
+            return CGSize(width: min(size.width, width), height: size.height)
         }
-        let shapes = flow(subviews.prefix(shapeCount))
-        let chips = subviews.dropFirst(shapeCount)
+        func flow(_ sizes: ArraySlice<CGSize>) -> [CGRect] {
+            PanelFooterFlow.frames(sizes: Array(sizes), width: width, spacing: spacing, lineSpacing: 4)
+        }
+        let shapes = flow(sizes.prefix(shapeCount))
+        let chips = sizes.dropFirst(shapeCount)
         guard shapes.count == chips.count else { return (shapes, flow(chips)) }
         var x: CGFloat = 0
-        return (shapes, zip(shapes, chips).map { shape, chip in
+        let placed = zip(shapes, chips).map { shape, size in
             if shape.minX == 0 { x = 0 }
-            let size = chip.sizeThatFits(.unspecified)
             defer { x += size.width + spacing }
             return CGRect(origin: CGPoint(x: x, y: shape.minY), size: size)
-        })
+        }
+        // Titles shorter than "Busy": all in view comes before the same lines.
+        return (shapes, placed.allSatisfy { $0.maxX <= width } ? placed : flow(chips))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

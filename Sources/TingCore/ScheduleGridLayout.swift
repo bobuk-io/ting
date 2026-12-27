@@ -137,10 +137,10 @@ public enum ScheduleAllDayBand {
             self.rowCount = rowCount
         }
 
-        /// At most `count` rows, the first ones or those down to the one of `id`; `more` counts the rest of each day.
-        public func rows(_ count: Int, showing id: String?) -> Layout {
+        /// At most `count` rows from row `top` on; `more` counts the rest of each day.
+        public func rows(_ count: Int, from top: Int) -> Layout {
             guard rowCount > count else { return self }
-            let top = max(0, (bars.first { $0.id == id }?.row ?? 0) - count + 1)
+            let top = min(top, rowCount - count)
             var shown = Layout(bars: [], more: more, rowCount: count)
             for var bar in bars {
                 if (top..<top + count).contains(bar.row) {

@@ -22,6 +22,7 @@ struct ScheduleMonthView: View {
         // With H: one-colour chips showing only their start times, for sharing the screen.
         let events = browser.display(browser.gridEvents) { $0.isAllDay ? "All day" : ScheduleFormat.time($0.start) }
         let compact = size.width > 0 && (size.width - 18) / 7 < 52 * scale
+        let roomy = (size.width - 18) / 7 >= 96 * scale
         let cellHeight = (size.height - 15) / 6
         // Under the dots only where a cell is tall enough for both.
         let fitsBar = cellHeight >= ScheduleMonthBars.top(compact: true, scale: scale) + ScheduleMonthCell.chipHeight * scale
@@ -55,12 +56,13 @@ struct ScheduleMonthView: View {
                                               isToday: calendar.isDate(summary.date, inSameDayAs: now),
                                               isCursor: summary.date == cursor, gridFocused: !browser.paneFocused,
                                               isOutside: month.map { !calendar.isDate(summary.date, equalTo: $0, toGranularity: .month) } ?? false,
-                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact,
+                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, roomy: roomy,
                                               barRows: rows(of: bars.bars, on: index), capacity: capacity,
-                                              bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0) {
-                                onAction(.show(summary.date))
-                                onAction(.showDetails)
-                            }
+                                              bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0,
+                                              onMore: {
+                                                  onAction(.show(summary.date))
+                                                  onAction(.showDetails)
+                                              })
                                 .onTapGesture { onAction(.show(summary.date)) }
                                 .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.showDetails) })
                         }
@@ -177,6 +179,8 @@ private struct ScheduleMonthCell: View {
     let isWeekend: Bool
     /// Dots instead of titles.
     let compact: Bool
+    /// Wide enough for "+N more" beside the number. Not a second `ViewThatFits` in that row: it doubled Month's time.
+    let roomy: Bool
     /// Rows the multi-day bars over this day take above the chips.
     let barRows: Int
     /// Rows the cell holds under its number.
@@ -215,7 +219,8 @@ private struct ScheduleMonthCell: View {
                 // Bars fill the cell: the rest is counted beside the number.
                 if !compact, fit <= 0, summary.events.count + hiddenBars > 0 {
                     Spacer(minLength: 2)
-                    ScheduleMoreLabel(count: summary.events.count + hiddenBars).padding(.trailing, 2)
+                    Text("+\(summary.events.count + hiddenBars)\(roomy ? " more" : "")")
+                        .scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1).fixedSize().padding(.trailing, 2)
                         .frame(height: numberHeight)
                         .contentShape(Rectangle())
                         .onTapGesture(perform: onMore)

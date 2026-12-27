@@ -84,11 +84,11 @@ final class ScheduleModel {
         browser = ScheduleBrowser(service: service, calendar: calendar, modeDefaults: modeDefaults)
     }
 
-    /// The right pane's width at 100 % text. `standard` is the view's own.
-    func paneWidth(standard: CGFloat, scale: CGFloat) -> CGFloat {
+    /// The right pane's width at 100 % text. `standard` is the view's own; `dragged` is what the mouse asks for.
+    func paneWidth(standard: CGFloat, scale: CGFloat, dragged: CGFloat? = nil) -> CGFloat {
         let card = maxCardWidth.isFinite ? maxCardWidth : SchedulePanelSize.minimumWidth(textScale: scale)
         // Less the card's margins, the gap before the pane and the pane's own margin.
-        return SchedulePanelSize.paneWidth(stored: storedPaneWidth, standard: standard, contentWidth: card - 40 - 12 - 12, textScale: scale)
+        return SchedulePanelSize.paneWidth(stored: dragged ?? storedPaneWidth, standard: standard, contentWidth: card - 40 - 12 - 12, textScale: scale)
     }
 
     /// While the pane's edge is dragged. nil is each view's own width again.
@@ -153,7 +153,8 @@ final class ScheduleModel {
     /// The first event after today that takes time, among the days read for `availability`.
     var nextDayEvent: ScheduleEvent? {
         let tomorrow = ScheduleDates.day(1, after: now, calendar: browser.calendar)
-        return browser.display(events) { _ in "Busy" }.filter { $0.takesTime && $0.start >= tomorrow }.min { $0.start < $1.start }
+        let next = events.filter { $0.takesTime && $0.start >= tomorrow }.min { $0.start < $1.start }
+        return next.flatMap { browser.display([$0]) { _ in "Busy" }.first }
     }
 
     /// Event rows in the order the panel shows them.

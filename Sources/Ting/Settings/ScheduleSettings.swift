@@ -65,7 +65,7 @@ struct ScheduleSettingsView: View {
                         Text("\(model.config.schedule.hoursShown) hours").monospacedDigit()
                     }
                 }
-                Text("The hours Day and Week open with. The rest of the day scrolls.")
+                Text("The hours Day and Week open with. The rest of the day scrolls. A late start with many hours begins earlier, so that they fit before midnight.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { SettingsSectionTitle("Day and Week") }
             .id("schedule-hours")

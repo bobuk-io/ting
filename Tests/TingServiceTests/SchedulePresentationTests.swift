@@ -503,6 +503,10 @@ final class SchedulePresentationTests: XCTestCase {
             model.browser.focus("Trip")
             await settle()
             XCTAssertNoThrow(try frame("Trip"), "\(mode): the selected one shows")
+            let rest = try frame("Rest")
+            model.browser.focus("Rest")
+            await settle()
+            XCTAssertEqual(try frame("Rest").midY, rest.midY, accuracy: 1.5, "\(mode): it stays under the mouse")
             controller.perform(.jumpInDay(-1))
             await settle()
             try save("hours-\(mode.title.lowercased())-allday")
@@ -528,6 +532,37 @@ final class SchedulePresentationTests: XCTestCase {
             scroll.contentView.scroll(to: NSPoint(x: 0, y: -1_000))
             XCTAssertLessThan(top(), 0, "\(mode)")
             model.dayStartsAt = 9
+        }
+    }
+
+    /// The second click of a double-click must meet the event of the first: a long list makes room for the details later.
+    func testAClickedRowOfALongListStaysUnderTheMouse() async throws {
+        let events = (0..<14).map { index in
+            ScheduleEvent(id: "row-\(index)", calendarID: "work", calendarTitle: "Demo Work", title: "Row \(index).", start: june(17, 8 + Double(index)),
+                          end: june(17, 8.5 + Double(index)))
+        }
+        for mode in [ScheduleViewMode.week, .month] {
+            try await show(mode, events)
+            controller.perform(.show(june(17)))
+            controller.perform(.showDetails)
+            await model.loadBrowse()
+            await settle()
+            func row() throws -> Node { try button("Row 9.") }
+            let before = try row()
+            XCTAssertTrue(before.element.responds(to: NSSelectorFromString("accessibilityPerformPress")))
+            _ = before.element.perform(NSSelectorFromString("accessibilityPerformPress"))
+            await settle()
+            XCTAssertEqual(model.browser.focusedEventID, "row-9", "\(mode)")
+            XCTAssertEqual(try row().frame, before.frame, "\(mode)")
+            XCTAssertFalse(try nodes().contains { $0.label.contains("Calendar") && $0.label.contains("Demo Work") }, "\(mode): no details yet")
+            try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval + 0.15))
+            await settle()
+            try save("long-list-\(mode.title.lowercased())")
+            let list = try XCTUnwrap(scrollViews().first { $0.frame.width < 260 && ($0.documentView?.frame.height ?? 0) > $0.frame.height * 1.3 })
+            let shown = list.convert(list.bounds, to: nil)
+            XCTAssertLessThan(shown.height, 300, "\(mode)")
+            XCTAssertTrue(shown.insetBy(dx: -2, dy: -2).contains(try row().frame), "\(mode): the picked row is in view")
+            controller.perform(.toggleDetails)
         }
     }
 

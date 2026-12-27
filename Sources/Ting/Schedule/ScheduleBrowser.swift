@@ -371,13 +371,18 @@ final class ScheduleBrowser {
 
     /// A click in the pane's list.
     func focusInPane(_ eventID: String) {
-        focus(eventID)
+        select(eventID)
         keepsDayList = true
     }
 
-    /// A click on an event of the cursor day; in Month and Year the keys go to the pane with it.
+    /// A click on an event in the view, or the event of selecta.
     func focus(_ eventID: String) {
+        select(eventID)
         keepsDayList = false
+    }
+
+    /// In Month and Year the keys go to the pane with the event.
+    private func select(_ eventID: String) {
         if mode == .month || mode == .year { paneFocused = true }
         endSearch()
         isOnNextEvent = false
@@ -406,29 +411,21 @@ final class ScheduleBrowser {
     /// its first event, as leaving the pane would give the next ⌘↑ to the grid.
     func jumpInDay(_ sign: Int, now: Date) {
         let events = cursorDayEvents(now: now)
+        guard let top = events.first else { return }
         let first = events.firstIndex { !$0.isAllDay } ?? 0
         let focused = events.firstIndex { $0.id == focusedEventID }
-        if sign < 0, focused ?? 0 <= first {
-            guard paneFocused, let top = events.first else { return focusDay() }
-            return focus(top.id)
-        }
-        guard !events.isEmpty else { return }
-        focus(events[sign > 0 && focused ?? -1 >= first ? events.count - 1 : first].id)
+        if sign < 0, focused ?? 0 <= first { return paneFocused ? select(top.id) : focusDay() }
+        select(events[sign > 0 && focused ?? -1 >= first ? events.count - 1 : first].id)
     }
 
-    /// Where `jumpInDay` starts from.
-    func dayPlace(now: Date) -> PanelActions.ScheduleDayPlace {
-        guard mode == .day || mode == .week || paneFocused else { return .noEvents }
+    /// Where `jumpInDay` starts from; `atListTop`: on the first event of the day pane, where ⌘↑ has nowhere to go.
+    func dayPlace(now: Date) -> (place: PanelActions.ScheduleDayPlace, atListTop: Bool) {
+        guard mode == .day || mode == .week || paneFocused else { return (.noEvents, false) }
         let events = cursorDayEvents(now: now)
-        guard !events.isEmpty else { return .noEvents }
-        guard let focused = events.firstIndex(where: { $0.id == focusedEventID }) else { return .day }
+        guard !events.isEmpty else { return (.noEvents, false) }
+        guard let focused = events.firstIndex(where: { $0.id == focusedEventID }) else { return (.day, false) }
         let first = events.firstIndex { !$0.isAllDay } ?? 0
-        return focused < first ? .allDay : focused == first ? .first : .later
-    }
-
-    /// The day pane of Month and Year is on its first event: ⌘↑ has nowhere to go.
-    func isAtListTop(now: Date) -> Bool {
-        paneFocused && cursorDayEvents(now: now).first?.id == focusedEventID
+        return (focused < first ? .allDay : focused == first ? .first : .later, paneFocused && focused == 0)
     }
 
     private func focusDay() {

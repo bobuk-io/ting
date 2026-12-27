@@ -491,6 +491,13 @@ private actor FakeService: ScheduleServing {
                 #expect(model.browser.paneFocused && model.browser.cursor.date == date(21), "\(mode)")
             }
             await go(model, .stepBack)
+            // The pane of a day without events keeps the keys.
+            await go(model, .show(date(24)))
+            await go(model, .togglePane)
+            for sign in [-1, 1] { await go(model, .jumpInDay(sign)) }
+            #expect(model.browser.paneFocused && jumps() == [], "\(mode)")
+            await go(model, .togglePane)
+            await go(model, .show(date(21)))
         }
     }
 
@@ -509,6 +516,8 @@ private actor FakeService: ScheduleServing {
             #expect(browser.focusedEventID == "late" && browser.paneListsDay && !browser.paneFocused, "\(mode)")
             await go(model, .moveEvent(-1))
             #expect(browser.focusedEventID != "late" && browser.paneListsDay, "\(mode): the keys keep it")
+            await go(model, .jumpInDay(1))
+            #expect(browser.focusedEventID == "late" && browser.paneListsDay, "\(mode): ⌘↓ too")
             browser.focus("late")
             #expect(!browser.paneListsDay, "\(mode)")
             await go(model, .showDetails)
@@ -1154,7 +1163,7 @@ private actor FakeService: ScheduleServing {
         await go(model, .toggleHidden)
         let hidden = ScheduleFormat.next(model.nextDayEvent, hidden: true, now: model.now)
         #expect(hidden.hasPrefix("Next: tomorrow ") && !hidden.contains(next.title) && !hidden.contains("Busy"))
-        #expect(ScheduleFormat.next(nil, hidden: false, now: model.now) == "No timed events in the next 6 days")
+        #expect(ScheduleFormat.next(nil, hidden: false, now: model.now) == "No busy events in the next 6 days")
     }
 
     /// One width for every view, kept over a restart; without a drag each view has its own.
