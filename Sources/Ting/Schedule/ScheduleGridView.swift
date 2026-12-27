@@ -2,15 +2,17 @@ import BobukUI
 import SwiftUI
 import TingCore
 
-/// Day and Week: one column per day on an hour grid, 9–18 widened to the days' events; all-day events in a
-/// band above it.
+/// Day and Week: one column per day on a grid of 24 hours that scrolls; all-day events in a band above it. An hour is as
+/// high as the settings say, whatever the days hold: the band only pushes the last hours out.
 struct ScheduleGridView: View {
     let browser: ScheduleBrowser
     let now: Date
+    let start: ScheduleGridWatcher.Start
     let onAction: (ScheduleKeyAction) -> Void
     let onFocus: (String) -> Void
     @Environment(\.panelTextScale) private var scale
     @State private var width: CGFloat = 0
+    @State private var scroller = ScheduleGridScroller()
 
     var body: some View {
         let calendar = browser.calendar
@@ -23,7 +25,6 @@ struct ScheduleGridView: View {
         } : []
         let events = shown.filter { !$0.isAllDay }
         let allDay = shown.filter(\.isAllDay)
-        let hours = ScheduleDates.weekHours(events: events, days: days, calendar: calendar)
         // Too narrow for "Mon 21": the letter goes above the number.
         let column = (width - 26 * scale) / CGFloat(max(days.count, 1)) - 3
         let stacked = width > 0 && column < 62 * scale
@@ -36,41 +37,55 @@ struct ScheduleGridView: View {
                         .onTapGesture { onAction(.show(day)) }
                 }
             }
-            ScheduleAllDayStrip(days: days, cursor: cursor, events: allDay, calendar: calendar,
-                                focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
-            HStack(spacing: 3) {
-                ScheduleHourLabels(hours: hours).frame(width: 26 * scale)
-                ForEach(days, id: \.self) { day in
-                    ScheduleGridColumn(day: day, hours: hours, calendar: calendar,
-                                       events: events, now: now,
-                                       focusedID: day == cursor ? browser.focusedEventID : nil,
-                                       tinted: days.count > 1 && day == cursor,
-                                       onFocus: { id in
-                                           if day != cursor { onAction(.show(day)) }
-                                           onFocus(id)
-                                       }, onDoubleClick: { onAction(.doubleClickEvent) })
+            GeometryReader { geometry in
+                let hourHeight = geometry.size.height / CGFloat(start.shown)
+                VStack(alignment: .leading, spacing: 8) {
+                    ScheduleAllDayStrip(days: days, cursor: cursor, events: allDay, calendar: calendar,
+                                        focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
+                    ScrollView(.vertical) {
+                        HStack(spacing: 3) {
+                            ScheduleHourLabels().frame(width: 26 * scale)
+                            ForEach(days, id: \.self) { day in
+                                ScheduleGridColumn(day: day, calendar: calendar,
+                                                   events: events, now: now,
+                                                   focusedID: day == cursor ? browser.focusedEventID : nil,
+                                                   tinted: days.count > 1 && day == cursor,
+                                                   onFocus: { id in
+                                                       scroller.click(id)
+                                                       if day != cursor { onAction(.show(day)) }
+                                                       onFocus(id)
+                                                   }, onDoubleClick: { onAction(.doubleClickEvent) })
+                            }
+                        }
+                        .frame(height: 24 * hourHeight)
+                        .background(ScheduleGridWatcher(scroller: scroller, start: start, hourHeight: hourHeight,
+                                                        focusedID: browser.focusedEventID, focusedHours: focusedHours(events)))
+                    }
                 }
             }
-            .frame(maxHeight: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private func focusedHours(_ events: [ScheduleEvent]) -> ClosedRange<Double>? {
+        events.first { $0.id == browser.focusedEventID }
+            .flatMap { ScheduleDates.clockHours(from: $0.start, to: $0.end, on: browser.cursor.date, calendar: browser.calendar) }
     }
 }
 
 /// The hours beside the grid. Large text in a low panel names only every second or third one, so that the grid never
 /// pushes the footer out.
 private struct ScheduleHourLabels: View {
-    let hours: Range<Int>
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
         GeometryReader { geometry in
-            let row = geometry.size.height / CGFloat(max(hours.count, 1))
+            let row = geometry.size.height / 24
             let step = max(1, Int((ScheduleType.time * 1.3 * scale / max(row, 1)).rounded(.up)))
-            ForEach(Array(stride(from: hours.lowerBound, to: hours.upperBound, by: step)), id: \.self) { hour in
+            ForEach(Array(stride(from: 0, to: 24, by: step)), id: \.self) { hour in
                 Text("\(hour)").scaledFont(size: ScheduleType.time, design: .monospaced).foregroundStyle(Color.tingMuted)
                     .fixedSize()
-                    .offset(y: CGFloat(hour - hours.lowerBound) * row)
+                    .offset(y: CGFloat(hour) * row)
             }
         }
     }
@@ -186,7 +201,6 @@ private struct ScheduleAllDayBar: View {
 
 private struct ScheduleGridColumn: View {
     let day: Date
-    let hours: Range<Int>
     let calendar: Calendar
     let events: [ScheduleEvent]
     let now: Date
@@ -203,9 +217,9 @@ private struct ScheduleGridColumn: View {
             let shown = events.filter { span(of: $0) != nil }
             let lanes = ScheduleLanes.assign(shown)
             ZStack(alignment: .topLeading) {
-                ForEach(1..<max(hours.count, 1), id: \.self) { index in
+                ForEach(1..<24, id: \.self) { index in
                     Rectangle().fill(Color.tingMuted.opacity(0.18)).frame(height: 0.5)
-                        .offset(y: CGFloat(index) / CGFloat(hours.count) * height)
+                        .offset(y: CGFloat(index) / 24 * height)
                 }
                 ForEach(shown) { event in
                     if let span = span(of: event) {
@@ -247,25 +261,16 @@ private struct ScheduleGridColumn: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Where `date` falls in the column, from 0 at the top to 1 at the bottom; nil off this day's shown hours.
+    /// Where `date` falls in the column, from 0 at the top to 1 at the bottom; nil on another day.
     private func fraction(of date: Date) -> CGFloat? {
         guard calendar.isDate(date, inSameDayAs: day) else { return nil }
-        let hour = ScheduleDates.clockHour(of: date, on: day, calendar: calendar)
-        guard hour >= Double(hours.lowerBound), hour <= Double(hours.upperBound) else { return nil }
-        return CGFloat((hour - Double(hours.lowerBound)) / Double(hours.count))
+        return CGFloat(ScheduleDates.clockHour(of: date, on: day, calendar: calendar) / 24)
     }
 
-    /// The event's top and bottom as fractions of the column, clipped to this day and the shown hours.
+    /// The event's top and bottom as fractions of the column, clipped to this day.
     private func span(of event: ScheduleEvent) -> ClosedRange<CGFloat>? {
-        span(from: event.start, to: event.end)
-    }
-
-    private func span(from startDate: Date, to endDate: Date) -> ClosedRange<CGFloat>? {
-        guard let clock = ScheduleDates.clockHours(from: startDate, to: endDate, on: day, calendar: calendar) else { return nil }
-        let start = max(clock.lowerBound - Double(hours.lowerBound), 0)
-        let end = min(clock.upperBound - Double(hours.lowerBound), Double(hours.count))
-        guard end > start else { return nil }
-        return CGFloat(start / Double(hours.count))...CGFloat(end / Double(hours.count))
+        ScheduleDates.clockHours(from: event.start, to: event.end, on: day, calendar: calendar)
+            .map { CGFloat($0.lowerBound / 24)...CGFloat($0.upperBound / 24) }
     }
 }
 

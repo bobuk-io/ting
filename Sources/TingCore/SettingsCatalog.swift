@@ -73,6 +73,7 @@ public enum SettingsCatalog {
         .init(id: "schedule", page: .schedule, title: "My Schedule calendars", keywords: "calendar events agenda availability free busy daily plan today upcoming permission access select"),
         .init(id: "schedule-hotkey", page: .schedule, title: "My Schedule hotkey and double-click", keywords: "schedule calendar agenda open global hotkey shortcut key mouse event join meeting"),
         .init(id: "schedule-view", page: .schedule, title: "Free time in Schedule", keywords: "schedule calendar availability gap shortest minutes between events"),
+        .init(id: "schedule-hours", page: .schedule, title: "Hours in Day and Week", keywords: "schedule calendar grid start work working hour scroll"),
         .init(id: "schedule-details", page: .schedule, title: "Invited people in event details", keywords: "schedule calendar attendees participants guests names privacy"),
         .init(id: "schedule-selecta", page: .schedule, title: "Now and Next in Selecta",
               keywords: "schedule calendar leader meeting join open shortcut hotkey record show hide event titles privacy " +

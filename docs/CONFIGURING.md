@@ -189,7 +189,7 @@ and approval to the user.
   When the time runs out, or another micro-app starts, the kept flow is dropped: its run stops and an open question
   is cancelled. Esc, ⌘W and the close button close the panel without keeping it, an approval panel always closes on
   focus loss and is not approved, and kept panels are never saved to disk),
-  `schedule` (`{"calendars": null, "meetingHosts": [], "showInSelecta": false, "hideEventTitles": false, "selectaPosition": "bottom", "selectaCurrentPercent": 50, "openTarget": "ting", "openShortcut": "cmd+return", "joinShortcut": "return", "hotkey": null, "showsFreeTime": true, "minFreeTime": 5, "showsPeople": true, "doubleClick": "calendar"}`;
+  `schedule` (`{"calendars": null, "meetingHosts": [], "showInSelecta": false, "hideEventTitles": false, "selectaPosition": "bottom", "selectaCurrentPercent": 50, "openTarget": "ting", "openShortcut": "cmd+return", "joinShortcut": "return", "hotkey": null, "showsFreeTime": true, "minFreeTime": 5, "showsPeople": true, "doubleClick": "calendar", "dayStartsAt": 9, "hoursShown": 15}`;
   `null` includes every current and future EventKit calendar, while an array is an explicit selection managed in
   **Settings › My Schedule**. `meetingHosts` lists optional custom or self-hosted server objects such as
   `{"host": "vc.company.com", "platform": "trueConf"}` or `{"host": "*.vc.company.com", "platform": "trueConf"}`
@@ -203,7 +203,8 @@ and approval to the user.
   Calendar; a repeating event opens its series). `openShortcut` and `joinShortcut` are distinct local Selecta shortcuts: Return or Enter, or a key with ⌘ or ⌃, since Selecta reads other keys as binding keys; anything else falls back to the default. `hotkey` is a global hotkey that opens My Schedule, and a second press closes it.
   `showsFreeTime` shows your availability and the free time between events in the Schedule view; `minFreeTime` (minutes, 1–240) is the shortest gap that counts.
   With `showsPeople` off, event details show only how many invited people accepted, declined or did not answer, and a click shows the names.
-  `doubleClick` is what a double-click on an event in My Schedule does: `calendar` opens it in Calendar, `join` joins its meeting),
+  `doubleClick` is what a double-click on an event in My Schedule does: `calendar` opens it in Calendar, `join` joins its meeting.
+  `dayStartsAt` (0–23) is the hour at the top of Day and Week when My Schedule opens, and `hoursShown` (6–24) is how many hours they show at a time; the rest scrolls),
   `chatta` (`{"hotkey": null, "agent": null, "model": null, "effort": null, "idleTimeoutMinutes": 15, "allowTools": false, "textScale": 1, "sendKey": "commandReturn"}`;
   `hotkey` opens the Chatta window, and the optional `withoutHistoryHotkey` opens
   [Chatta Without History](#chatta-without-history); `agent` picks a built-in ACP preset id

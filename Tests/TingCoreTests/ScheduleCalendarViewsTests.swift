@@ -127,32 +127,6 @@ import Testing
                       start: start, end: end, isAllDay: allDay, isBusy: true)
     }
 
-    @Test func weekHoursDefaultToWorkHours() {
-        let cal = calendar()
-        let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
-        let inside = event(day(2026, 12, 15, 10, in: cal), day(2026, 12, 15, 11, in: cal))
-        #expect(ScheduleDates.weekHours(events: [], days: days, calendar: cal) == 9..<18)
-        #expect(ScheduleDates.weekHours(events: [inside], days: days, calendar: cal) == 9..<18)
-    }
-
-    @Test func weekHoursWidenToTimedEventsOnly() {
-        let cal = calendar()
-        let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
-        let early = event(day(2026, 12, 14, 7, 30, in: cal), day(2026, 12, 14, 8, in: cal))
-        let late = event(day(2026, 12, 16, 19, in: cal), day(2026, 12, 16, 20, 15, in: cal))
-        let allDay = event(day(2026, 12, 17, in: cal), day(2026, 12, 18, in: cal), allDay: true)
-        let otherWeek = event(day(2026, 12, 22, 5, in: cal), day(2026, 12, 22, 6, in: cal))
-        let hours = ScheduleDates.weekHours(events: [early, late, allDay, otherWeek], days: days, calendar: cal)
-        #expect(hours == 7..<21)
-    }
-
-    @Test func weekHoursClipEventsAcrossMidnight() {
-        let cal = calendar()
-        let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
-        let overnight = event(day(2026, 12, 15, 22, in: cal), day(2026, 12, 16, 1, in: cal))
-        #expect(ScheduleDates.weekHours(events: [overnight], days: days, calendar: cal) == 0..<24)
-    }
-
     private func allDay(_ id: String, _ from: Int, _ to: Int, in cal: Calendar) -> ScheduleEvent {
         // Dec 14 2026 is a Monday; EventKit ends an all-day event at midnight after its last day.
         ScheduleEvent(id: id, calendarID: "c", calendarTitle: "C", title: id,

@@ -45,6 +45,10 @@ final class ScheduleModel {
     /// The names of invited people in the details (a setting).
     var showsPeople = true
     var doubleClick = ScheduleDoubleClick.calendar
+    var dayStartsAt = ScheduleSettings.defaultDayStart
+    var hoursShown = ScheduleSettings.defaultHoursShown
+    /// Openings that did not keep the place: Day and Week start at their first hour again.
+    private(set) var freshOpenings = 0
     var selectedCalendarIDs: [String]?
     var meetingHosts: [ScheduleMeetingHost] = []
 
@@ -200,6 +204,8 @@ final class ScheduleModel {
         minFreeTime = settings.minFreeTime
         showsPeople = settings.showsPeople
         doubleClick = settings.doubleClick
+        dayStartsAt = settings.dayStartsAt
+        hoursShown = settings.hoursShown
         guard selectedCalendarIDs != settings.calendars || meetingHosts != settings.meetingHosts else { return }
         invalidateGlance()
         selectedCalendarIDs = settings.calendars
@@ -280,6 +286,7 @@ final class ScheduleModel {
         }
         openings += 1
         if keptPlace.take(at: time) == nil {
+            freshOpenings += 1
             browser.reopen(now)
             dropListSelection()
         }

@@ -470,6 +470,15 @@ private actor FakeService: ScheduleServing {
         }
     }
 
+    @Test func theGridScrollsOnlyAsFarAsAnEventNeeds() {
+        func top(_ event: ClosedRange<Double>) -> Double { ScheduleGridScroller.top(showing: event, from: 9, visible: 10) }
+        #expect(top(10...11) == 9 && top(18...19) == 9)
+        #expect(top(7.5...8) == 7.5 && top(8...12) == 8)
+        #expect(top(20...21.5) == 11.5)
+        // Longer than the view: from its start.
+        #expect(top(10...23) == 10)
+    }
+
     /// ⌘↓ from any all-day event goes to the first timed one, not past it to the last.
     @Test func commandDownFromAnAllDayEventGoesToTheFirstTimedOne() async {
         func allDay(_ id: String) -> ScheduleEvent {

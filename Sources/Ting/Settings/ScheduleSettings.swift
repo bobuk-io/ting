@@ -57,6 +57,20 @@ struct ScheduleSettingsView: View {
             .id("schedule-view")
 
             Section {
+                Picker("Day starts at", selection: model.binding(\.schedule.dayStartsAt)) {
+                    ForEach(ScheduleSettings.dayStartRange, id: \.self) { Text(verbatim: "\($0):00").tag($0) }
+                }
+                LabeledContent("Show at a time") {
+                    Stepper(value: model.binding(\.schedule.hoursShown), in: ScheduleSettings.hoursShownRange) {
+                        Text("\(model.config.schedule.hoursShown) hours").monospacedDigit()
+                    }
+                }
+                Text("The hours Day and Week open with. The rest of the day scrolls.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { SettingsSectionTitle("Day and Week") }
+            .id("schedule-hours")
+
+            Section {
                 Toggle("Show invited people", isOn: model.binding(\.schedule.showsPeople))
                 Text("Off, the details show only how many people accepted, declined or did not answer; a click shows the names.")
                     .font(.caption).foregroundStyle(.secondary)

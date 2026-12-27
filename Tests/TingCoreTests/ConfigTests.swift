@@ -409,10 +409,16 @@ import Testing
         #expect(try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(changed)).schedule == changed.schedule)
         // The defaults stay out of the file; a wrong value falls back and an extreme one is clamped.
         let saved = String(decoding: try JSONEncoder().encode(defaults), as: UTF8.self)
-        for key in ["showsFreeTime", "minFreeTime", "showsPeople", "doubleClick"] { #expect(!saved.contains(key)) }
+        for key in ["showsFreeTime", "minFreeTime", "showsPeople", "doubleClick", "dayStartsAt", "hoursShown"] { #expect(!saved.contains(key)) }
         #expect(try decode(#"{"schedule":{"showsFreeTime":"no","minFreeTime":"5","showsPeople":1}}"#).schedule == defaults)
         #expect(try decode(#"{"schedule":{"minFreeTime":0}}"#).schedule.minFreeTime == 1)
         #expect(try decode(#"{"schedule":{"minFreeTime":999}}"#).schedule.minFreeTime == 240)
+        #expect(defaults.dayStartsAt == 9 && defaults.hoursShown == 15)
+        let early = try decode(#"{"schedule":{"dayStartsAt":7,"hoursShown":12}}"#)
+        #expect(early.schedule.dayStartsAt == 7 && early.schedule.hoursShown == 12)
+        #expect(try ConfigCodec.decode(ConfigCodec.encode(early)) == early)
+        let odd = try decode(#"{"schedule":{"dayStartsAt":30,"hoursShown":0}}"#).schedule
+        #expect(odd.dayStartsAt == 23 && odd.hoursShown == 6)
         #expect(defaults.doubleClick == .calendar)
         let joins = try decode(#"{"schedule":{"doubleClick":"join"}}"#)
         #expect(joins.schedule.doubleClick == .join)

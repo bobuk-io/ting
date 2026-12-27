@@ -162,7 +162,8 @@ private extension ScheduleCard {
                             onScroll: model.listScrolled,
                             onNearEnd: { sign, day, byHand in Task { await model.extendList(sign, showing: day, byHand: byHand) } })
         case .day, .week:
-            ScheduleGridView(browser: model.browser, now: model.now, onAction: onAction, onFocus: onFocusEvent)
+            ScheduleGridView(browser: model.browser, now: model.now,
+                             start: .init(hour: model.dayStartsAt, shown: model.hoursShown, opening: model.freshOpenings), onAction: onAction, onFocus: onFocusEvent)
         case .month:
             ScheduleMonthView(browser: model.browser, now: model.now, onAction: onAction)
         case .year:

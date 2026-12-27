@@ -440,6 +440,58 @@ final class SchedulePresentationTests: XCTestCase {
         }
     }
 
+    /// The hours stand where they are whatever the week holds; the keys bring an event of other hours in view.
+    func testTheHourGridKeepsItsHours() async throws {
+        func event(_ id: String, _ start: Date, hours: Double = 1, allDay: Bool = false) -> ScheduleEvent {
+            ScheduleEvent(id: id, calendarID: "work", calendarTitle: "Demo Work", title: id, start: start,
+                          end: allDay ? start.addingTimeInterval(86_400) : start.addingTimeInterval(hours * 3_600), isAllDay: allDay)
+        }
+        let events = [event("Planning", june(10, 12)), event("Breakfast", june(17, 6)), event("Lunch", june(17, 12)),
+                      event("Trip", june(24), allDay: true), event("Dinner", june(24, 20)), event("Snack", june(24, 12))]
+        func frame(_ title: String) throws -> CGRect { try XCTUnwrap(nodes().first { $0.label.hasPrefix(title) }, title).frame }
+        for mode in [ScheduleViewMode.day, .week] {
+            try await show(mode, events)
+            let scroll = try XCTUnwrap(scrollViews().first { ($0.documentView?.frame.height ?? 0) > $0.frame.height * 1.3 })
+            func top() -> CGFloat { scroll.contentView.bounds.minY / ((scroll.documentView?.frame.height ?? 0) / 24) }
+            try save("hours-\(mode.title.lowercased())")
+            XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode)")
+            XCTAssertEqual(scroll.frame.height * 24 / (scroll.documentView?.frame.height ?? 1), 15, accuracy: 0.05)
+            // Without the frame of the selected event, which stands out by a point.
+            controller.perform(.jumpInDay(-1))
+            await settle()
+            let planning = try frame("Planning")
+
+            // A week with an early event, then one with an all-day event.
+            controller.perform(.show(june(17)))
+            await model.loadBrowse()
+            await settle()
+            XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode)")
+            XCTAssertEqual(try frame("Lunch").minY, planning.minY, accuracy: 1, "\(mode)")
+            XCTAssertEqual(try frame("Lunch").height, planning.height, accuracy: 0.5, "\(mode)")
+            model.browser.focus("Breakfast")
+            await settle()
+            XCTAssertEqual(top(), 6, accuracy: 0.05, "\(mode)")
+            try save("hours-\(mode.title.lowercased())-early")
+            controller.perform(.show(june(24)))
+            await model.loadBrowse()
+            await settle()
+            XCTAssertEqual(top(), 6, accuracy: 0.05, "\(mode): the place stays")
+            XCTAssertEqual(try frame("Snack").height, planning.height, accuracy: 0.5, "\(mode)")
+            try save("hours-\(mode.title.lowercased())-allday")
+
+            model.setOpen(false)
+            model.setOpen(true)
+            await model.loadBrowse()
+            await settle()
+            XCTAssertEqual(top(), 9, accuracy: 0.05, "\(mode): opened again")
+        }
+    }
+
+    private func scrollViews() -> [NSScrollView] {
+        func all(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(all) }
+        return panel.contentView.map(all) ?? []
+    }
+
     /// The line beside the right pane is dragged with the mouse; a double-click brings the pane's own width back.
     func testDraggingTheLineResizesTheRightPane() async throws {
         // A window that is not on the screen drops mouse events, so the view under the pointer gets them, as from AppKit.
