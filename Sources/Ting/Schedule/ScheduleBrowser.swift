@@ -372,7 +372,8 @@ final class ScheduleBrowser {
         isOnNextEvent = false
     }
 
-    /// ⌘↓: from the whole day its first timed event (an all-day one if it has no other), from an event its last.
+    /// ⌘↓: from the whole day or an all-day event the first timed event, from a timed one the last. A day with only
+    /// all-day events goes through those.
     /// ⌘↑: back to the first timed event, and from there or an all-day one the whole day.
     func jumpInDay(_ sign: Int, now: Date) {
         let events = cursorDayEvents(now: now)
@@ -380,7 +381,7 @@ final class ScheduleBrowser {
         let focused = events.firstIndex { $0.id == focusedEventID }
         if sign < 0, focused ?? 0 <= first { return focusDay() }
         guard !events.isEmpty else { return }
-        focus(events[sign > 0 && focused != nil ? events.count - 1 : first].id)
+        focus(events[sign > 0 && focused ?? -1 >= first ? events.count - 1 : first].id)
     }
 
     /// Where `jumpInDay` starts from.
@@ -389,7 +390,8 @@ final class ScheduleBrowser {
         let events = cursorDayEvents(now: now)
         guard !events.isEmpty else { return .noEvents }
         guard let focused = events.firstIndex(where: { $0.id == focusedEventID }) else { return .day }
-        return focused <= events.firstIndex { !$0.isAllDay } ?? 0 ? .first : .later
+        let first = events.firstIndex { !$0.isAllDay } ?? 0
+        return focused < first ? .allDay : focused == first ? .first : .later
     }
 
     private func focusDay() {

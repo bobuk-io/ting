@@ -254,9 +254,9 @@ public enum PanelActions {
 
     // MARK: My Schedule
 
-    /// What is selected in Day and Week, for ⌘↑ and ⌘↓: nothing on a day without events, the whole day, its first timed
-    /// event (or an all-day one above it), or a later one.
-    public enum ScheduleDayPlace: Sendable { case noEvents, day, first, later }
+    /// What is selected in Day and Week, for ⌘↑ and ⌘↓: nothing on a day without events, the whole day, an all-day
+    /// event above the timed ones, the first timed event, or a later one.
+    public enum ScheduleDayPlace: Sendable { case noEvents, day, allDay, first, later }
 
     public struct ScheduleState: Equatable, Sendable {
         public var mode: ScheduleViewMode
@@ -295,7 +295,7 @@ public enum PanelActions {
         let place = state.dayPlace
         let jumps: [PanelAction] = state.mode != .day && state.mode != .week ? [] : [
             .init(.jumpUp, title: place == .later ? "First Event" : "Whole Day", keys: "⌘↑", label: place == .later ? "first event" : "whole day",
-                  scope: .panel, isEnabled: place == .first || place == .later),
+                  scope: .panel, isEnabled: place != .noEvents && place != .day),
             .init(.jumpDown, title: place == .first || place == .later ? "Last Event" : "First Event", keys: "⌘↓",
                   label: place == .first || place == .later ? "last event" : "first event", scope: .panel, isEnabled: place != .noEvents),
         ]

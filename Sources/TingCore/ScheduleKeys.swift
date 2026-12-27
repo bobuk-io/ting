@@ -11,7 +11,7 @@ public enum ScheduleKeyAction: Equatable, Sendable {
     /// one row: its first one stands for them.
     case moveEvent(Int)
     /// ⌘↓ (1) and ⌘↑ (-1) in Day and Week: between the whole day, with no event selected, its first timed event and its
-    /// last event.
+    /// last event. An all-day event is before the first timed one.
     case jumpInDay(Int)
     /// ← → with an event focused in Day and Week: the event beside it, else the closest one of the next or previous day
     /// with one.

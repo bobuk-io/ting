@@ -470,6 +470,41 @@ private actor FakeService: ScheduleServing {
         }
     }
 
+    /// ⌘↓ from any all-day event goes to the first timed one, not past it to the last.
+    @Test func commandDownFromAnAllDayEventGoesToTheFirstTimedOne() async {
+        func allDay(_ id: String) -> ScheduleEvent {
+            var event = event(id, date(21), until: date(22))
+            event.isAllDay = true
+            return event
+        }
+        for mode in [ScheduleViewMode.day, .week] {
+            let model = await open(FakeService([allDay("trip"), allDay("visit"), event("mon", date(21, 10)), event("noon", date(21, 12)), event("late", date(21, 15))]))
+            await go(model, .switchMode(mode))
+            func jumps() -> [String] {
+                ScheduleView.actions(model: model, onRefresh: {}, onClose: {}).map(\.action)
+                    .filter { [.jumpUp, .jumpDown].contains($0.id) && $0.isEnabled }.map(\.title)
+            }
+            for id in ["trip", "visit"] {
+                model.browser.focus(id)
+                #expect(jumps() == ["Whole Day", "First Event"])
+                await go(model, .jumpInDay(1))
+                #expect(model.browser.focusedEventID == "mon", "\(mode) \(id)")
+                await go(model, .jumpInDay(1))
+                #expect(model.browser.focusedEventID == "late", "\(mode) \(id)")
+            }
+            model.browser.focus("visit")
+            await go(model, .jumpInDay(-1))
+            #expect(model.browser.focusedEventID == nil)
+
+            // Nothing but all-day events: the last of them.
+            let days = await open(FakeService([allDay("trip"), allDay("visit")]))
+            await go(days, .switchMode(mode))
+            days.browser.focus("trip")
+            await go(days, .jumpInDay(1))
+            #expect(days.browser.focusedEventID == "visit", "\(mode)")
+        }
+    }
+
     /// With H an all-day event does not tell whether it is free.
     @Test func hiddenAllDayEventsDoNotSayFree() {
         var trip = event("trip", date(21), until: date(22))
@@ -890,7 +925,7 @@ private actor FakeService: ScheduleServing {
             }
             model.browser.focus("leave")
             await go(model, .jumpInDay(1))
-            #expect(model.browser.focusedEventID == "late")
+            #expect(model.browser.focusedEventID == "early")
             model.browser.focus("leave")
             await go(model, .jumpInDay(-1))
             #expect(model.browser.focusedEventID == nil)
