@@ -180,7 +180,7 @@ final class UninstallAppTests: XCTestCase {
             // Another cask of the other prefix has nothing to do with Demo.
             try fixture.link(prefix == Self.arm ? Self.intel : Self.arm, "other", to: "/nowhere/Demo.app")
 
-            let (result, question) = try await run(fixture, answer: Self.confirm)
+            let (result, question) = try await run(fixture, answer: { Self.confirm($0) })
             XCTAssertEqual(question.prompt, "Demo was installed by Homebrew (cask demo-app@beta). Uninstall it with Homebrew?")
             guard case .choose(_, let choices, true, _, _) = question else { return XCTFail("\(question)") }
             for choice in choices {
@@ -203,7 +203,7 @@ final class UninstallAppTests: XCTestCase {
         try fixture.link(Self.arm, "demo", to: fixture.demo, version: "0.9")
         try fixture.link(Self.arm, "demo", to: fixture.demo, version: "1.0/Folder", name: "Original Name.app")
         try FileManager.default.createSymbolicLink(atPath: fixture.root + Self.arm + "/Caskroom/old-demo", withDestinationPath: "demo")
-        let (result, _) = try await run(fixture, answer: Self.confirm)
+        let (result, _) = try await run(fixture, answer: { Self.confirm($0) })
         guard case .success = result else { return XCTFail("\(result)") }
         XCTAssertEqual(fixture.events, ["brew|\(fixture.root)\(Self.arm)/bin/brew|uninstall|--cask|demo"])
     }
@@ -263,7 +263,7 @@ final class UninstallAppTests: XCTestCase {
                 try fixture.brew(Self.arm, Self.removes)
                 try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fixture.root + Self.arm + "/bin/brew")
             }
-            let (result, _) = try await run(fixture, answer: Self.confirm)
+            let (result, _) = try await run(fixture, answer: { Self.confirm($0) })
             XCTAssertTrue(try failure(result).contains("Homebrew was not found at \(fixture.root)\(Self.arm)/bin/brew"))
             XCTAssertEqual(fixture.events, [])
             try assertNothingMovedByHand(fixture)
@@ -278,7 +278,7 @@ final class UninstallAppTests: XCTestCase {
             let fixture = try await fixture()
             try fixture.brew(Self.arm, action)
             try fixture.link(Self.arm, "demo", to: fixture.demo)
-            let (result, _) = try await run(fixture, answer: Self.confirm)
+            let (result, _) = try await run(fixture, answer: { Self.confirm($0) })
             let message = try failure(result)
             for text in expected + ["Ting itself removed nothing", "in Terminal: brew uninstall --cask demo"] {
                 XCTAssertTrue(message.contains(text), message)
@@ -293,7 +293,7 @@ final class UninstallAppTests: XCTestCase {
         try fixture.brew(Self.arm, #"echo "Waiting for Demo"; sleep 60 & echo "$$ $!" > "$TEST_ROOT/pids"; wait"#)
         try fixture.link(Self.arm, "demo", to: fixture.demo)
         let started = Date()
-        let (result, _) = try await run(fixture, answer: Self.confirm)
+        let (result, _) = try await run(fixture, answer: { Self.confirm($0) })
         let message = try failure(result)
         XCTAssertTrue(message.contains("did not finish in 1 seconds and was stopped"), message)
         XCTAssertTrue(message.contains("Waiting for Demo"), message)
