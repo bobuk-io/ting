@@ -409,10 +409,15 @@ import Testing
         #expect(try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(changed)).schedule == changed.schedule)
         // The defaults stay out of the file; a wrong value falls back and an extreme one is clamped.
         let saved = String(decoding: try JSONEncoder().encode(defaults), as: UTF8.self)
-        for key in ["showsFreeTime", "minFreeTime", "showsPeople"] { #expect(!saved.contains(key)) }
+        for key in ["showsFreeTime", "minFreeTime", "showsPeople", "doubleClick"] { #expect(!saved.contains(key)) }
         #expect(try decode(#"{"schedule":{"showsFreeTime":"no","minFreeTime":"5","showsPeople":1}}"#).schedule == defaults)
         #expect(try decode(#"{"schedule":{"minFreeTime":0}}"#).schedule.minFreeTime == 1)
         #expect(try decode(#"{"schedule":{"minFreeTime":999}}"#).schedule.minFreeTime == 240)
+        #expect(defaults.doubleClick == .calendar)
+        let joins = try decode(#"{"schedule":{"doubleClick":"join"}}"#)
+        #expect(joins.schedule.doubleClick == .join)
+        #expect(try ConfigCodec.decode(ConfigCodec.encode(joins)) == joins)
+        #expect(try decode(#"{"schedule":{"doubleClick":"details"}}"#).schedule == defaults)
         var settings = defaults
         settings.minFreeTime = -3
         #expect(settings.minFreeTime == 1)

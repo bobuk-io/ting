@@ -37,6 +37,9 @@ struct ScheduleSettingsView: View {
 
             Section {
                 LabeledContent("Hotkey") { MyScheduleHotkeyField() }
+                Picker("Double-click on an event", selection: model.binding(\.schedule.doubleClick)) {
+                    ForEach(ScheduleDoubleClick.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             } header: { SettingsSectionTitle("My Schedule") }
             .id("schedule-hotkey")
 

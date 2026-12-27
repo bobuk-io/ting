@@ -34,6 +34,8 @@ extension ScheduleModel {
         // With H every other key works as usual, on "Busy" blocks. Not this one: Calendar would show the event.
         case .openEvent:
             return browser.eventsHidden ? .handled : .open
+        case .doubleClickEvent:
+            return apply(doubleClick == .join ? .join : .openEvent)
         case .toggleHidden:
             browser.toggleHidden()
             return .load

@@ -48,7 +48,7 @@ struct ScheduleGridView: View {
                                        onFocus: { id in
                                            if day != cursor { onAction(.show(day)) }
                                            onFocus(id)
-                                       }, onDetails: { onAction(.showDetails) })
+                                       }, onDoubleClick: { onAction(.doubleClickEvent) })
                 }
             }
             .frame(maxHeight: .infinity)
@@ -152,7 +152,7 @@ private struct ScheduleAllDayStrip: View {
                         .frame(width: max(span * column + (span - 1) * 3, 0), height: rowHeight - 2)
                         .offset(x: label + 3 + CGFloat(bar.first) * (column + 3), y: CGFloat(bar.row) * rowHeight)
                         .onTapGesture { focus(event.id, first: bar.first, last: bar.last) }
-                        .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.showDetails) })
+                        .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.doubleClickEvent) })
                 }
             }
         }
@@ -194,7 +194,7 @@ private struct ScheduleGridColumn: View {
     /// The cursor day among several.
     let tinted: Bool
     let onFocus: (String) -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
@@ -222,7 +222,7 @@ private struct ScheduleGridColumn: View {
                         .modifier(ScheduleEventBlock(event: event, focused: focused, shape: ScheduleEventBlock.rounded))
                         .offset(x: 2 + CGFloat(placement.lane) * laneWidth, y: span.lowerBound * height)
                         .onTapGesture { onFocus(event.id) }
-                        .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+                        .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel([event.title, ScheduleFormat.blockRange(event, on: day), event.location, event.rsvp?.title]
                             .compactMap { $0 }.joined(separator: ", "))

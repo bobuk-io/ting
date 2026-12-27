@@ -71,7 +71,7 @@ public enum SettingsCatalog {
         .init(id: "windows", page: .windows, title: "Window management", keywords: "window resize move half quarter third two thirds maximize height width center restore display monitor screen hotkey shortcut gap tile respect stage manager recent apps strip layout layouts profile save restore arrangement"),
         .init(id: "window-switch", page: .windows, title: "Switch Window", keywords: "switch window windows open list search find raise focus minimized spaces hotkey shortcut accessibility"),
         .init(id: "schedule", page: .schedule, title: "My Schedule calendars", keywords: "calendar events agenda availability free busy daily plan today upcoming permission access select"),
-        .init(id: "schedule-hotkey", page: .schedule, title: "My Schedule hotkey", keywords: "schedule calendar agenda open global hotkey shortcut key"),
+        .init(id: "schedule-hotkey", page: .schedule, title: "My Schedule hotkey and double-click", keywords: "schedule calendar agenda open global hotkey shortcut key mouse event join meeting"),
         .init(id: "schedule-view", page: .schedule, title: "Free time in Schedule", keywords: "schedule calendar availability gap shortest minutes between events"),
         .init(id: "schedule-details", page: .schedule, title: "Invited people in event details", keywords: "schedule calendar attendees participants guests names privacy"),
         .init(id: "schedule-selecta", page: .schedule, title: "Now and Next in Selecta",

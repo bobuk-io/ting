@@ -912,6 +912,36 @@ final class ScheduleServiceTests: XCTestCase {
         XCTAssertFalse(controller.isOpen)
     }
 
+    /// In Calendar unless the settings say to join; with H Calendar would show the title, a meeting does not.
+    func testADoubleClickOpensTheEventOrJoinsItsMeeting() async throws {
+        var event = meeting("one", june(10, 12))
+        event.calendarItemID = "one"
+        let (model, service) = try await browsing([event])
+        await service.release()
+        var opened: [URL] = []
+        let controller = try isolated(model) { opened.append($0); return true }
+        let calendar = try XCTUnwrap(event.calendarURL), link = try XCTUnwrap(event.meeting?.url)
+        for mode in [ScheduleViewMode.schedule, .day, .week] {
+            for (doubleClick, hidden, url) in [(.calendar, false, calendar), (.join, false, link), (.calendar, true, nil),
+                                               (.join, true, link)] as [(ScheduleDoubleClick, Bool, URL?)] {
+                model.doubleClick = doubleClick
+                model.setOpen(true)
+                _ = model.apply(.switchMode(mode))
+                if model.browser.eventsHidden != hidden { _ = model.apply(.toggleHidden) }
+                await model.loadBrowse()
+                controller.perform(.doubleClickEvent)
+                XCTAssertEqual(opened.popLast(), url, "\(mode) \(doubleClick) \(hidden)")
+                XCTAssertEqual(controller.isOpen, url == nil)
+                model.setOpen(false)
+            }
+        }
+        var config = Config()
+        config.schedule.doubleClick = .join
+        model.doubleClick = .calendar
+        model.configure(config)
+        XCTAssertEqual(model.doubleClick, .join)
+    }
+
     #if DEBUG
     func testMockCalendarShowsOverlappingEventsWithoutCalendarAccess() async throws {
         XCTAssertNil(SchedulePreview.service(environment: [:]))

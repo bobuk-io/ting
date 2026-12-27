@@ -137,7 +137,7 @@ private struct ScheduleCard: View {
                     if model.mode == .schedule {
                         listAside
                     } else if model.browser.paneShown {
-                        ScheduleSidePane(model: model, onFocus: onFocusEvent) { onAction(.join) }
+                        ScheduleSidePane(model: model, onFocus: onFocusEvent, onDoubleClick: { onAction(.doubleClickEvent) }) { onAction(.join) }
                     }
                 }
             }
@@ -158,7 +158,7 @@ private extension ScheduleCard {
                             selectedRowID: model.selectedRowID,
                             alignment: [model.browser.listAlignment, model.browser.loadedAlignment],
                             reveal: [model.browser.listReveal, model.browser.loadedReveal],
-                            onSelect: onSelect, onDetails: { onAction(.showDetails) },
+                            onSelect: onSelect, onDoubleClick: { onAction(.doubleClickEvent) },
                             onScroll: model.listScrolled,
                             onNearEnd: { sign, day, byHand in Task { await model.extendList(sign, showing: day, byHand: byHand) } })
         case .day, .week:
@@ -226,7 +226,7 @@ private struct ScheduleContent: View {
     /// Changes when the cursor day has to be in view, with no more scrolling than that takes.
     let reveal: [Int]
     let onSelect: (String) -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     let onScroll: (Date) -> Void
     /// Less than a page is left at the end (1) or the start (-1), with this day at the top.
     let onNearEnd: (_ sign: Int, _ day: Date, _ byHand: Bool) -> Void
@@ -283,7 +283,7 @@ private struct ScheduleContent: View {
                             ForEach(shownDays) { day in
                                 ScheduleDayView(day: day, shapes: shapes.isEmpty ? [] : day.events.compactMap { shapes[$0.id] }, now: now, calendar: ScheduleFormat.calendar, showsFreeTime: showsFreeTime,
                                                 selectedRowID: selectedRowID.flatMap { id in day.events.contains { day.rowID(for: $0) == id } ? id : nil },
-                                                onSelect: onSelect, onDetails: onDetails,
+                                                onSelect: onSelect, onDoubleClick: onDoubleClick,
                                                 onFirstRowFrame: { rowFrames.frames[$0] = $1 })
                                     .equatable()
                                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ScheduleListScroller.space)) } action: {
@@ -428,7 +428,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
     /// Only when it is a row of this day.
     let selectedRowID: String?
     let onSelect: (String) -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     let onFirstRowFrame: (String, CGRect) -> Void
 
     @Environment(\.panelTextScale) private var scale
@@ -514,7 +514,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
             ForEach(events) { event in
                 let rowID = day.rowID(for: event)
                 ScheduleAllDayChip(event: event, selected: rowID == selectedRowID, isPast: event.isPast(on: day.date, at: now, calendar: ScheduleFormat.calendar)) { onSelect(rowID) }
-                    .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+                    .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                     .id(rowID)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.scrollSpace)) } action: {
                         onFirstRowFrame(rowID, $0)
@@ -533,7 +533,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
         case .row(.event(let event)):
             let rowID = day.rowID(for: event)
             let eventRow = ScheduleEventRow(event: event, shape: shapes.first { $0.id == event.id }, day: day.date, now: now, selected: rowID == selectedRowID,
-                                            onSelect: { onSelect(rowID) }, onDetails: onDetails)
+                                            onSelect: { onSelect(rowID) }, onDoubleClick: onDoubleClick)
                 .id(rowID)
             if measured {
                 eventRow.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.scrollSpace)) } action: {
@@ -582,7 +582,7 @@ private struct ScheduleEventRow: View {
     let now: Date
     let selected: Bool
     let onSelect: () -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
@@ -607,11 +607,10 @@ private struct ScheduleEventRow: View {
         // Arrows move the selection; with macOS keyboard navigation on, a focused row would draw a ring
         // that looks like a second selection.
         .focusable(false)
-        .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+        .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(event.meeting == nil ? "Double-click shows the details."
-                           : "Return joins the meeting, double-click shows the details.")
+        .accessibilityHint(event.meeting == nil ? "" : "Return joins the meeting.")
     }
 
     private func titles(_ event: ScheduleEvent) -> some View {

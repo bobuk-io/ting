@@ -44,6 +44,7 @@ final class ScheduleModel {
     private var minimumFreeTime: TimeInterval { TimeInterval(minFreeTime * 60) }
     /// The names of invited people in the details (a setting).
     var showsPeople = true
+    var doubleClick = ScheduleDoubleClick.calendar
     var selectedCalendarIDs: [String]?
     var meetingHosts: [ScheduleMeetingHost] = []
 
@@ -198,6 +199,7 @@ final class ScheduleModel {
         showsFreeTime = settings.showsFreeTime
         minFreeTime = settings.minFreeTime
         showsPeople = settings.showsPeople
+        doubleClick = settings.doubleClick
         guard selectedCalendarIDs != settings.calendars || meetingHosts != settings.meetingHosts else { return }
         invalidateGlance()
         selectedCalendarIDs = settings.calendars

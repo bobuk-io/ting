@@ -25,7 +25,7 @@ import Testing
         "**Schedule** (`S`), the first view, is a list of days without an end", "**Day** (`D`) has an hour grid of one to five days",
         "**Week** (`W`) seven day columns", "**Month** (`M`) shows events in the days", "**Year** (`Y`) all 12 months",
         "`T` goes to today", "Changing the view keeps the date", "in the view you used last, also after a restart",
-        "`Space` or a double-click shows the place", "`⌘O` opens the selected event in Calendar",
+        "`Space` shows the place", "`⌘O` or a double-click opens the selected event in Calendar",
         // Titles
         "press `H` in the panel, on any keyboard layout", "a grey \"Busy\" with its time", "Titles stay hidden, also after a restart",
         "It works only inside My Schedule", "Calendar and meeting apps still show names", "does not detect screen sharing",
@@ -60,7 +60,7 @@ import Testing
         // The four stand together, under one item.
         let start = try #require(notes.range(of: "**My Schedule: four habits to change.**\n"))
         #expect(notes[start.upperBound...].components(separatedBy: "\n").prefix { $0.hasPrefix("  - ") }.count == 4)
-        for fact in ["Schedule (`S`, the list), Day (`D`, the hour grid)", "a double-click opens the details", "⌘← and ⌘→ go back and forward",
+        for fact in ["Schedule (`S`, the list), Day (`D`, the hour grid)", "a double-click opens the event in Calendar", "⌘← and ⌘→ go back and forward",
                      "`T` goes to today", "⌘R refreshes", "Year does not mark days with events", "also after a restart",
                      "Return still joins the selected event's meeting while titles are hidden", "name neither the event nor the service"] {
             #expect(guide.contains(fact), "CONFIGURING: \(fact)")

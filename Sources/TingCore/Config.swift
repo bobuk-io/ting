@@ -700,6 +700,18 @@ public enum ScheduleOpenTarget: String, Equatable, Sendable, Codable, CaseIterab
     }
 }
 
+/// What a double-click on an event does in My Schedule.
+public enum ScheduleDoubleClick: String, Equatable, Sendable, Codable, CaseIterable {
+    case calendar, join
+
+    public var title: String {
+        switch self {
+        case .calendar: "Opens it in Calendar"
+        case .join: "Joins its meeting"
+        }
+    }
+}
+
 /// Schedule settings: nil `calendars` includes all current and future calendars; an array is an explicit selection.
 /// `meetingHosts` lists custom or self-hosted server domains mapped to a meeting platform.
 /// `hotkey` opens My Schedule directly; nil (default) means none.
@@ -736,6 +748,7 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
     public static let minFreeTimeRange = 1...240
     /// The names of invited people in the details. Off leaves the totals, with the names a click away.
     public var showsPeople: Bool
+    public var doubleClick: ScheduleDoubleClick
 
     public init(calendars: [String]? = nil, meetingHosts: [ScheduleMeetingHost] = [],
                 showInSelecta: Bool = false, hideEventTitles: Bool = false,
@@ -744,11 +757,13 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
                 openShortcut: Hotkey = ScheduleShortcutRules.defaultShortcut(for: .openEvent),
                 joinShortcut: Hotkey = ScheduleShortcutRules.defaultShortcut(for: .joinMeeting),
                 hotkey: Hotkey? = nil,
-                showsFreeTime: Bool = true, minFreeTime: Int = defaultMinFreeTime, showsPeople: Bool = true) {
+                showsFreeTime: Bool = true, minFreeTime: Int = defaultMinFreeTime, showsPeople: Bool = true,
+                doubleClick: ScheduleDoubleClick = .calendar) {
         self.hotkey = hotkey
         self.showsFreeTime = showsFreeTime
         self.minFreeTime = Self.clampedFreeTime(minFreeTime)
         self.showsPeople = showsPeople
+        self.doubleClick = doubleClick
         calendarIDs = calendars.map(Self.normalized)
         normalizedMeetingHosts = Self.normalizedHosts(meetingHosts)
         self.showInSelecta = showInSelecta
@@ -767,7 +782,7 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
 
     private enum CodingKeys: String, CodingKey {
         case calendars, meetingHosts, showInSelecta, hideEventTitles, selectaPosition, selectaCurrentPercent, openTarget, openShortcut, joinShortcut, hotkey
-        case showsFreeTime, minFreeTime, showsPeople
+        case showsFreeTime, minFreeTime, showsPeople, doubleClick
     }
 
     private struct LossyMeetingHost: Decodable {
@@ -804,7 +819,8 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
                   openTarget: openTarget, openShortcut: openShortcut, joinShortcut: joinShortcut, hotkey: hotkey,
                   showsFreeTime: (try? container.decode(Bool.self, forKey: .showsFreeTime)) ?? true,
                   minFreeTime: (try? container.decode(Int.self, forKey: .minFreeTime)) ?? Self.defaultMinFreeTime,
-                  showsPeople: (try? container.decode(Bool.self, forKey: .showsPeople)) ?? true)
+                  showsPeople: (try? container.decode(Bool.self, forKey: .showsPeople)) ?? true,
+                  doubleClick: (try? container.decode(ScheduleDoubleClick.self, forKey: .doubleClick)) ?? .calendar)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -832,6 +848,7 @@ public struct ScheduleSettings: Equatable, Sendable, Codable {
         if !showsFreeTime { try container.encode(false, forKey: .showsFreeTime) }
         if minFreeTime != Self.defaultMinFreeTime { try container.encode(minFreeTime, forKey: .minFreeTime) }
         if !showsPeople { try container.encode(false, forKey: .showsPeople) }
+        if doubleClick != .calendar { try container.encode(doubleClick, forKey: .doubleClick) }
     }
 
     private static func clampedFreeTime(_ minutes: Int) -> Int {

@@ -25,7 +25,9 @@ public enum ScheduleKeyAction: Equatable, Sendable {
     case ignore
     /// Space: the right pane, with the focused event or the cursor day.
     case toggleDetails
-    /// A double-click: the pane opens, or stays open.
+    /// A double-click on an event: Calendar or its meeting, as `ScheduleSettings.doubleClick` says.
+    case doubleClickEvent
+    /// A double-click on a day of Month: the pane opens, or stays open.
     case showDetails
     /// ⇟ ⇞ with the pane open: its details a page down or up.
     case scrollDetails(Int)

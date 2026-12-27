@@ -7,6 +7,7 @@ import TingCore
 struct ScheduleSidePane: View {
     let model: ScheduleModel
     let onFocus: (String) -> Void
+    let onDoubleClick: () -> Void
     let onJoin: () -> Void
     @Environment(\.panelTextScale) private var scale
     @State private var paneHeight: CGFloat = 0
@@ -69,6 +70,7 @@ struct ScheduleSidePane: View {
                         ScheduleChipFlow(shapes: shapes.isEmpty ? [] : allDay.compactMap { shapes[$0.id] }, spacing: 4) {
                             ForEach(allDay) { event in
                                 ScheduleAllDayChip(event: event, selected: event.id == focusedID) { onFocus(event.id) }
+                                    .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                                     .id(event.id)
                             }
                         }
@@ -76,6 +78,7 @@ struct ScheduleSidePane: View {
                     }
                     ForEach(events.filter { !$0.isAllDay }) { event in
                         ScheduleSidePaneRow(event: event, shape: shapes[event.id], day: day, focused: event.id == focusedID) { onFocus(event.id) }
+                            .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                             .id(event.id)
                     }
                 }
