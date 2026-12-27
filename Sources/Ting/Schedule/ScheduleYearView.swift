@@ -43,6 +43,7 @@ struct ScheduleYearView: View {
 /// The small month beside the Schedule list: the month scrolled to, with the day of the selected event. A click
 /// moves to a day.
 struct ScheduleMonthAside: View {
+    let model: ScheduleModel
     let day: Date
     let shown: Date
     let now: Date
@@ -53,7 +54,7 @@ struct ScheduleMonthAside: View {
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
-        let width = ScheduleSidePane.contentWidth * scale
+        let width = model.paneWidth(standard: ScheduleSidePane.contentWidth, scale: scale) * scale
         VStack(alignment: .leading, spacing: 12) {
             ScheduleMiniMonth(month: ScheduleDates.monthStart(of: shown, calendar: calendar), showsYear: false,
                               cursorDay: dayNumber(day, in: shown, calendar: calendar),
@@ -62,7 +63,7 @@ struct ScheduleMonthAside: View {
                               gridFocused: true, onSelect: onSelect)
             if asksForEvent { ScheduleSidePane.hint }
         }
-        .modifier(ScheduleSidePaneFrame())
+        .modifier(ScheduleSidePaneFrame(model: model))
     }
 }
 

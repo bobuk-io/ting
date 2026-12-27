@@ -440,6 +440,54 @@ final class SchedulePresentationTests: XCTestCase {
         }
     }
 
+    /// The line beside the right pane is dragged with the mouse; a double-click brings the pane's own width back.
+    func testDraggingTheLineResizesTheRightPane() async throws {
+        // A window that is not on the screen drops mouse events, so the view under the pointer gets them, as from AppKit.
+        var target: NSView?
+        func mouse(_ type: NSEvent.EventType, _ point: CGPoint, clicks: Int = 1) throws {
+            let event = try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                         windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
+            switch type {
+            case .leftMouseDown:
+                target = panel.contentView?.hitTest(point)
+                target?.mouseDown(with: event)
+            case .leftMouseDragged: target?.mouseDragged(with: event)
+            default: target?.mouseUp(with: event)
+            }
+        }
+        func line() throws -> CGRect { try XCTUnwrap(nodes().first { $0.label.contains("Right pane width") }).frame }
+        for mode in [ScheduleViewMode.schedule, .day, .month] {
+            try await show(mode, ordinary)
+            if mode != .schedule { controller.perform(.toggleDetails) }
+            await settle()
+            let start = try line()
+            let from = CGPoint(x: start.midX, y: start.midY)
+            let edge = try XCTUnwrap(panel.contentView?.hitTest(from))
+            let moved = try XCTUnwrap(NSEvent.mouseEvent(with: .mouseMoved, location: from, modifierFlags: [], timestamp: 0,
+                                                         windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+            NSCursor.arrow.set()
+            edge.mouseEntered(with: moved)
+            XCTAssertEqual(NSCursor.current, .resizeLeftRight, "\(mode)")
+            await settle()
+            try save("\(mode.title.lowercased())-hot-line")
+            try mouse(.leftMouseDown, from)
+            for step in 1...8 { try mouse(.leftMouseDragged, CGPoint(x: from.x - CGFloat(step) * 5, y: from.y)) }
+            try mouse(.leftMouseUp, CGPoint(x: from.x - 40, y: from.y))
+            await settle()
+            XCTAssertEqual(try line().midX, from.x - 40, accuracy: 2, "\(mode)")
+            try save("\(mode.title.lowercased())-wide-pane")
+            let wide = CGPoint(x: try line().midX, y: from.y)
+            for clicks in 1...2 {
+                try mouse(.leftMouseDown, wide, clicks: clicks)
+                try mouse(.leftMouseUp, wide, clicks: clicks)
+            }
+            await settle()
+            XCTAssertNil(model.storedPaneWidth, "\(mode)")
+            XCTAssertEqual(try line().midX, from.x, accuracy: 1, "\(mode)")
+            if model.browser.paneShown { controller.perform(.toggleDetails) }
+        }
+    }
+
     /// Where the texts that are in the panel once stand. A title that H hides is in only one of two such maps.
     private func places() throws -> [String: CGRect] {
         Dictionary(grouping: try nodes().filter { !$0.label.isEmpty }, by: \.label).compactMapValues { $0.count == 1 ? $0[0].frame : nil }

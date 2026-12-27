@@ -69,4 +69,20 @@ import Testing
         #expect(SchedulePanelSize.stored(after: CGSize(width: 900.4, height: 700.6), before: CGSize(width: 600, height: 680),
                                          previous: CGSize(width: 650, height: 650)) == CGSize(width: 900, height: 701))
     }
+
+    @Test func thePaneKeepsItsOwnWidthUntilItIsDragged() {
+        #expect(SchedulePanelSize.paneWidth(stored: nil, standard: 186, contentWidth: 536) == 186)
+        #expect(SchedulePanelSize.paneWidth(stored: nil, standard: 150, contentWidth: 536) == 150)
+    }
+
+    @Test func aDraggedPaneLeavesTheViewItsRoom() {
+        #expect(SchedulePanelSize.paneWidth(stored: 220, standard: 186, contentWidth: 536) == 220)
+        #expect(SchedulePanelSize.paneWidth(stored: 500, standard: 186, contentWidth: 536) == 236)
+        #expect(SchedulePanelSize.paneWidth(stored: 500, standard: 186, contentWidth: 936) == 500)
+        #expect(SchedulePanelSize.paneWidth(stored: 20, standard: 186, contentWidth: 536) == 150)
+        // Larger text needs more of the same panel.
+        #expect(SchedulePanelSize.paneWidth(stored: 500, standard: 186, contentWidth: 936, textScale: 1.5) == 324)
+        // Never below the view's own width, however narrow the panel.
+        #expect(SchedulePanelSize.paneWidth(stored: 300, standard: 186, contentWidth: 400) == 186)
+    }
 }

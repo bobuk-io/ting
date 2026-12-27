@@ -38,7 +38,7 @@ struct ScheduleSidePane: View {
             }
             if let focused { ScheduleEventDetails(model: model, event: focused, onJoin: onJoin) }
         }
-        .modifier(ScheduleSidePaneFrame(width: browser.mode == .day && browser.dayCount > 3 ? Self.narrowWidth : Self.contentWidth))
+        .modifier(ScheduleSidePaneFrame(model: model, standard: browser.mode == .day && browser.dayCount > 3 ? Self.narrowWidth : Self.contentWidth))
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(listsDay ? "Events on \(ScheduleFormat.shortDay(day))" : "Event details")
@@ -92,19 +92,118 @@ struct ScheduleSidePane: View {
     }
 }
 
-/// The pane's place beside a view: a fixed width and a line on its left.
+/// The pane's place beside a view: its width and a line on its left, which drags it wider or narrower.
 struct ScheduleSidePaneFrame: ViewModifier {
-    var width: CGFloat = ScheduleSidePane.contentWidth
+    let model: ScheduleModel
+    var standard: CGFloat = ScheduleSidePane.contentWidth
     @Environment(\.panelTextScale) private var scale
+    /// The mouse is on the line or drags it.
+    @State private var isHot = false
 
     func body(content: Content) -> some View {
         content
-            .frame(width: width * scale, alignment: .topLeading)
+            .frame(width: model.paneWidth(standard: standard, scale: scale) * scale, alignment: .topLeading)
             .frame(maxHeight: .infinity, alignment: .top)
             .padding(.leading, 12)
             .overlay(alignment: .leading) {
-                Rectangle().fill(Color.tingStroke.opacity(0.6)).frame(width: 0.75)
+                Rectangle().fill(isHot ? Color.tingAmber : Color.tingStroke.opacity(0.6)).frame(width: isHot ? 2 : 0.75)
+                    // The line gets thicker around its place.
+                    .frame(width: 0.75)
+                    .overlay { SchedulePaneHandle(model: model, standard: standard) { isHot = $0 } }
             }
+    }
+}
+
+/// The strip around the line. A double-click brings the view's own width back.
+private struct SchedulePaneHandle: View {
+    let model: ScheduleModel
+    let standard: CGFloat
+    let onHot: (Bool) -> Void
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        let width = model.paneWidth(standard: standard, scale: scale)
+        SchedulePaneEdge(width: width, scale: scale) { resize(to: $0) } onEnd: { model.savePaneWidth() } onHot: { onHot($0) }
+            .frame(width: 11)
+            .accessibilityElement()
+            .accessibilityLabel("Right pane width")
+            .accessibilityValue("\(Int(width)) points")
+            .accessibilityAdjustableAction { direction in
+                resize(to: width + (direction == .increment ? 20 : -20))
+                model.savePaneWidth()
+            }
+    }
+
+    /// Stores what fits, never more; nil is the view's own width.
+    private func resize(to width: CGFloat?) {
+        model.setPaneWidth(width)
+        if width != nil { model.setPaneWidth(model.paneWidth(standard: standard, scale: scale)) }
+    }
+}
+
+/// The mouse on the strip: AppKit's resize cursor and its events, which follow a drag outside the strip.
+private struct SchedulePaneEdge: NSViewRepresentable {
+    let width: CGFloat
+    let scale: CGFloat
+    let onResize: (CGFloat?) -> Void
+    let onEnd: () -> Void
+    let onHot: (Bool) -> Void
+
+    func makeNSView(context: Context) -> EdgeView { EdgeView() }
+    func updateNSView(_ view: EdgeView, context: Context) { view.edge = self }
+
+    final class EdgeView: NSView {
+        var edge: SchedulePaneEdge?
+        private var start: (x: CGFloat, width: CGFloat)?
+
+        /// Not a cursor rect: the panel opens without making Ting active, and SwiftUI's own view puts the arrow back.
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeAlways, .inVisibleRect],
+                                           owner: self))
+        }
+
+        override func cursorUpdate(with event: NSEvent) { NSCursor.resizeLeftRight.set() }
+        override func mouseMoved(with event: NSEvent) { NSCursor.resizeLeftRight.set() }
+
+        override func mouseEntered(with event: NSEvent) {
+            NSCursor.resizeLeftRight.set()
+            edge?.onHot(true)
+        }
+
+        override func mouseExited(with event: NSEvent) { if start == nil { cool() } }
+
+        private func cool() {
+            NSCursor.arrow.set()
+            edge?.onHot(false)
+        }
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func mouseDown(with event: NSEvent) {
+            guard let edge else { return }
+            if event.clickCount == 2 {
+                start = nil
+                edge.onResize(nil)
+                return edge.onEnd()
+            }
+            start = (event.locationInWindow.x, edge.width)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let edge, let start else { return }
+            NSCursor.resizeLeftRight.set()
+            edge.onResize(start.width - (event.locationInWindow.x - start.x) / edge.scale)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard let start else { return }
+            self.start = nil
+            if event.locationInWindow.x != start.x { edge?.onEnd() }
+            // Past the limit the mouse ends outside the strip.
+            if !bounds.contains(convert(event.locationInWindow, from: nil)) { cool() }
+        }
     }
 }
 

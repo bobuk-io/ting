@@ -1037,6 +1037,27 @@ private actor FakeService: ScheduleServing {
         #expect(ScheduleFormat.next(nil, hidden: false, now: model.now) == "No timed events in the next 6 days")
     }
 
+    /// One width for every view, kept over a restart; without a drag each view has its own.
+    @Test func theDraggedPaneWidthIsRemembered() throws {
+        let suite = "ting-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func model() -> ScheduleModel {
+            let model = ScheduleModel(service: FakeService([]), calendar: calendar, modeDefaults: defaults)
+            model.maxCardWidth = 900
+            return model
+        }
+        let first = model()
+        #expect(first.paneWidth(standard: 186, scale: 1) == 186)
+        first.setPaneWidth(320)
+        #expect(model().storedPaneWidth == nil, "only the end of a drag is stored")
+        first.savePaneWidth()
+        #expect(model().paneWidth(standard: 186, scale: 1) == 320 && model().paneWidth(standard: 150, scale: 1) == 320)
+        first.setPaneWidth(nil)
+        first.savePaneWidth()
+        #expect(model().paneWidth(standard: 150, scale: 1) == 150)
+    }
+
     /// README names this test.
     @Test(arguments: ScheduleViewMode.allCases, [false, true])
     func returnJoinsTheSelectedEventWithTitlesHidden(mode: ScheduleViewMode, hidden: Bool) async throws {

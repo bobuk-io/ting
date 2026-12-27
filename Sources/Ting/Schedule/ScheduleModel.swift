@@ -9,6 +9,10 @@ import TingCore
 final class ScheduleModel {
     /// The panel's width less its margins: a large `textScale` widens the card only this far.
     var maxCardWidth: CGFloat = .infinity
+    /// The right pane's dragged width at 100 % text, one for all views; nil until it is dragged.
+    private(set) var storedPaneWidth: CGFloat?
+    @ObservationIgnored private let defaults: UserDefaults?
+    private static let paneWidthKey = "schedulePaneWidth"
     private(set) var access: ScheduleAccess = .notDetermined
     private(set) var calendars: [ScheduleCalendarInfo] = []
     private(set) var events: [ScheduleEvent] = []
@@ -69,8 +73,26 @@ final class ScheduleModel {
 
     init(service: any ScheduleServing, calendar: Calendar = .current, modeDefaults: UserDefaults? = nil) {
         self.service = service
+        defaults = modeDefaults
+        storedPaneWidth = (modeDefaults?.object(forKey: Self.paneWidthKey) as? Double).map { CGFloat($0) }
         ScheduleFormat.calendar = calendar
         browser = ScheduleBrowser(service: service, calendar: calendar, modeDefaults: modeDefaults)
+    }
+
+    /// The right pane's width at 100 % text. `standard` is the view's own.
+    func paneWidth(standard: CGFloat, scale: CGFloat) -> CGFloat {
+        let card = maxCardWidth.isFinite ? maxCardWidth : SchedulePanelSize.minimumWidth(textScale: scale)
+        // Less the card's margins, the gap before the pane and the pane's own margin.
+        return SchedulePanelSize.paneWidth(stored: storedPaneWidth, standard: standard, contentWidth: card - 40 - 12 - 12, textScale: scale)
+    }
+
+    /// While the pane's edge is dragged. nil is each view's own width again.
+    func setPaneWidth(_ width: CGFloat?) { storedPaneWidth = width }
+
+    /// After the drag.
+    func savePaneWidth() {
+        guard let storedPaneWidth else { defaults?.removeObject(forKey: Self.paneWidthKey); return }
+        defaults?.set(Double(storedPaneWidth.rounded()), forKey: Self.paneWidthKey)
     }
 
     var plan: SchedulePlan { SchedulePlanner.plan(events: events, now: now, calendar: browser.calendar, minimumFreeTime: minimumFreeTime) }

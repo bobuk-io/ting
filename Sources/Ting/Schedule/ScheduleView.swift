@@ -174,9 +174,9 @@ private extension ScheduleCard {
     @ViewBuilder var listAside: some View {
         if model.browser.paneShown, let event = model.selectedEvent {
             ScheduleEventDetails(model: model, event: event) { onAction(.join) }
-                .modifier(ScheduleSidePaneFrame())
+                .modifier(ScheduleSidePaneFrame(model: model))
         } else {
-            ScheduleMonthAside(day: model.listDay, shown: model.scrolledDay ?? model.listDay, now: model.now, calendar: model.browser.calendar,
+            ScheduleMonthAside(model: model, day: model.listDay, shown: model.scrolledDay ?? model.listDay, now: model.now, calendar: model.browser.calendar,
                                asksForEvent: model.browser.paneShown) { day in
                 onAction(.show(day))
             }
