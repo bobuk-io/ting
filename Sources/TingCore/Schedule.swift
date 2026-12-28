@@ -61,11 +61,13 @@ public struct ScheduleEvent: Identifiable, Equatable, Sendable {
     public var isBusy: Bool
     /// EventKit `calendarItemIdentifier`, shared by every occurrence of a recurring event.
     public var calendarItemID: String?
+    /// The date of one occurrence of a recurring event as Calendar.app's links write it, see `occurrenceStamp`.
+    public var calendarOccurrence: String?
 
     public init(id: String, calendarID: String, calendarTitle: String, calendarColorHex: String = "888888",
                 title: String, location: String? = nil, meeting: ScheduleMeetingLink? = nil,
                 start: Date, end: Date, isAllDay: Bool = false, isBusy: Bool = true, rsvp: ScheduleRSVP? = nil,
-                calendarItemID: String? = nil, eventURL: URL? = nil, isDeclined: Bool = false) {
+                calendarItemID: String? = nil, calendarOccurrence: String? = nil, eventURL: URL? = nil, isDeclined: Bool = false) {
         self.id = id
         self.calendarID = calendarID
         self.calendarTitle = calendarTitle
@@ -83,12 +85,24 @@ public struct ScheduleEvent: Identifiable, Equatable, Sendable {
         self.isAllDay = isAllDay
         self.isBusy = isBusy
         self.calendarItemID = calendarItemID
+        self.calendarOccurrence = calendarOccurrence
     }
 
-    /// Calendar.app's `ical://ekevent/` link to this event; nil without an EventKit identifier.
-    /// A recurring event opens its series, because every occurrence shares the identifier.
+    /// Calendar.app's link to this event; nil without an EventKit identifier.
+    /// Every occurrence of a recurring event shares the identifier, so without the date it opens the first one.
     public var calendarURL: URL? {
-        calendarItemID.flatMap { URL(string: "ical://ekevent/\($0)") }
+        // Not `ical://occurrence/`, which macOS writes itself: Calendar finds that one only among the events on screen.
+        calendarItemID.flatMap { id in URL(string: "ical://ekevent/\(calendarOccurrence.map { "\($0)/" } ?? "")\(id)") }
+    }
+
+    /// `20260708T070000Z`, as EventKit writes it: in UTC, but the local date and time, also with a Z, for an event
+    /// without a time zone, as all-day events are.
+    public static func occurrenceStamp(_ date: Date, floating: Bool, local: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = floating ? local : .gmt
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        return String(format: "%04d%02d%02dT%02d%02d%02dZ", parts.year!, parts.month!, parts.day!,
+                      parts.hour!, parts.minute!, parts.second!)
     }
 }
 
