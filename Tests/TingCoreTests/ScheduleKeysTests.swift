@@ -142,6 +142,8 @@ import Testing
             #expect(action(VirtualKey.up, mode: mode, pane: true) == .moveEvent(-1))
             #expect(action(VirtualKey.left, mode: mode, pane: true) == .ignore)
             #expect(action(VirtualKey.right, [.command], mode: mode, pane: true) == .move(ScheduleKeys.period(mode: mode, sign: 1)))
+            #expect(action(VirtualKey.down, [.command], mode: mode, pane: true) == .jumpInDay(1))
+            #expect(action(VirtualKey.up, [.command], mode: mode, pane: true) == .jumpInDay(-1))
             #expect(action(VirtualKey.returnKey, mode: mode, pane: true) == .ignore)
             #expect(action(VirtualKey.returnKey, mode: mode, pane: true, focused: true) == .join)
         }

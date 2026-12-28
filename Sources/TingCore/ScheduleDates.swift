@@ -81,8 +81,6 @@ public struct ScheduleLocalDate: Hashable, Sendable {
 
 /// Date arithmetic and grids of the views. Weeks start and days begin where the given calendar says.
 public enum ScheduleDates {
-    public static let defaultWorkHours = 9..<18
-
     /// The start of the day `count` days after the day of `date`, which is not midnight when the clocks change then.
     public static func day(_ count: Int, after date: Date, calendar: Calendar) -> Date {
         let start = calendar.startOfDay(for: date)
@@ -220,29 +218,6 @@ public enum ScheduleDates {
         let first = clockHour(of: start, on: day, calendar: calendar)
         let last = clockHour(of: end, on: day, calendar: calendar)
         return first...(last > first ? last : min(first + end.timeIntervalSince(start) / 3_600, 24))
-    }
-
-    /// Whole hours shown in the week grid: the work hours, widened to fit every timed event of `days`.
-    public static func weekHours(events: [ScheduleEvent], days: [Date],
-                                 calendar: Calendar = .autoupdatingCurrent) -> Range<Int> {
-        var lower = defaultWorkHours.lowerBound
-        var upper = defaultWorkHours.upperBound
-        for day in days {
-            let next = self.day(1, after: day, calendar: calendar)
-            for event in events where !event.isAllDay && event.end > day && event.start < next && event.end > event.start {
-                let start = max(event.start, day)
-                let end = min(event.end, next)
-                lower = min(lower, calendar.component(.hour, from: start))
-                upper = max(upper, end >= next ? 24 : ceilHour(end, calendar: calendar))
-            }
-        }
-        return lower..<upper
-    }
-
-    private static func ceilHour(_ date: Date, calendar: Calendar) -> Int {
-        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
-        let hour = parts.hour ?? 0
-        return (parts.minute ?? 0) > 0 || (parts.second ?? 0) > 0 ? hour + 1 : hour
     }
 
     private static func days(from start: Date, count: Int, calendar: Calendar) -> [Date] {

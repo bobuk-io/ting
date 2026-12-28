@@ -14,6 +14,9 @@ final class ScheduleListScroller {
     /// A day to bring in view once it is laid out.
     private var awaited: Date?
 
+    /// The row just clicked. The list does not scroll to it: the second click of a double-click would fall on another.
+    var clicked: String?
+
     func place(_ day: Date, at frame: CGRect) {
         let old = frames.updateValue(frame, forKey: day)
         if day == held, let old, abs(frame.minY - old.minY) > 0.5, let scrollView {

@@ -127,6 +127,8 @@ final class ScheduleController: NSObject {
     /// The gear or ⌘K: the actions menu over the panel.
     var onShowActions: (() -> Void)?
     var onGlanceChanged: (() -> Void)?
+    /// Why a key did nothing: over the panel, so that nothing in it moves.
+    var onToast: ((String, ToastKind) -> Void)?
 
     var isOpen: Bool { model.isOpen }
 
@@ -363,33 +365,29 @@ final class ScheduleController: NSObject {
         }
     }
 
-    /// ↩: join the selected event's meeting. With H too, but its messages then name neither the event nor the service.
+    /// ↩: join the selected event's meeting, with H too. A message stays after the next key, which can be H, so none
+    /// names an event or a service.
     func join() {
         guard canActOnEvents(), let event = model.actionTarget else { return }
-        let hidden = model.browser.eventsHidden
-        guard let meeting = event.meeting else {
-            return model.showMessage(hidden ? "No meeting link found in this event." : "No meeting link found in \(event.title).")
-        }
-        guard openMeetingURL(meeting.url, nativeAppURL: meeting.nativeAppURL) else {
-            return model.showMessage(hidden ? "Could not open the meeting." : "Could not open the \(meeting.platform.title) meeting.")
-        }
+        guard let meeting = event.meeting else { return notify("No meeting link found in this event.", .warning) }
+        guard openMeetingURL(meeting.url, nativeAppURL: meeting.nativeAppURL) else { return notify("Could not open the meeting.", .error) }
         close()
     }
 
     /// ⌘O: the selected event in Calendar. Not a day: only a script can show one, and that asks to control Calendar.
     func openEvent() {
         guard canActOnEvents(), !model.browser.eventsHidden, let event = model.actionTarget else { return }
-        guard let url = event.calendarURL, openURL(url) else {
-            return model.showMessage("Could not open \(event.title) in Calendar.")
-        }
+        guard let url = event.calendarURL, openURL(url) else { return notify("Could not open the event in Calendar.", .error) }
         close()
     }
 
     private func canActOnEvents() -> Bool {
         guard model.isStale else { return true }
-        model.showMessage("Calendar changed. Try again after it refreshes.")
+        notify("Calendar changed. Try again after it refreshes.", .warning)
         return false
     }
+
+    private func notify(_ message: String, _ kind: ToastKind) { onToast?(message, kind) }
 
     func openPrivacySettings() {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") else { return }
@@ -465,6 +463,7 @@ final class ScheduleController: NSObject {
                                 onOpenPrivacy: { [weak self] in self?.openPrivacySettings() },
                                 onSelect: { [weak self] id in self?.model.select(id) },
                                 onFocusEvent: { [weak self] id in self?.model.browser.focus(id) },
+                                onFocusInPane: { [weak self] id in self?.model.browser.focusInPane(id) },
                                 onClose: { [weak self] in self?.close() },
                                 onShowActions: { [weak self] in self?.onShowActions?() },
                                 perform: { [weak self] in self?.perform($0) })

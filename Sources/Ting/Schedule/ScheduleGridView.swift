@@ -2,15 +2,20 @@ import BobukUI
 import SwiftUI
 import TingCore
 
-/// Day and Week: one column per day on an hour grid, 9–18 widened to the days' events; all-day events in a
-/// band above it.
+/// Day and Week: one column per day on a grid of 24 hours that scrolls; all-day events lie over its top, as in
+/// Calendar.app. An hour has the height that the settings say and keeps its place, whatever the days hold.
 struct ScheduleGridView: View {
     let browser: ScheduleBrowser
     let now: Date
+    let start: ScheduleGridWatcher.Start
     let onAction: (ScheduleKeyAction) -> Void
     let onFocus: (String) -> Void
     @Environment(\.panelTextScale) private var scale
     @State private var width: CGFloat = 0
+    @State private var scroller = ScheduleGridScroller()
+    /// The first of the two rows of all-day events in view. It moves only for a selected event out of view: a click on one
+    /// in view leaves it under the mouse for the second click.
+    @State private var allDayTop = 0
 
     var body: some View {
         let calendar = browser.calendar
@@ -23,7 +28,6 @@ struct ScheduleGridView: View {
         } : []
         let events = shown.filter { !$0.isAllDay }
         let allDay = shown.filter(\.isAllDay)
-        let hours = ScheduleDates.weekHours(events: events, days: days, calendar: calendar)
         // Too narrow for "Mon 21": the letter goes above the number.
         let column = (width - 26 * scale) / CGFloat(max(days.count, 1)) - 3
         let stacked = width > 0 && column < 62 * scale
@@ -36,41 +40,135 @@ struct ScheduleGridView: View {
                         .onTapGesture { onAction(.show(day)) }
                 }
             }
-            ScheduleAllDayStrip(days: days, cursor: cursor, events: allDay, calendar: calendar,
-                                focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
-            HStack(spacing: 3) {
-                ScheduleHourLabels(hours: hours).frame(width: 26 * scale)
-                ForEach(days, id: \.self) { day in
-                    ScheduleGridColumn(day: day, hours: hours, calendar: calendar,
-                                       events: events, now: now,
-                                       focusedID: day == cursor ? browser.focusedEventID : nil,
-                                       tinted: days.count > 1 && day == cursor,
-                                       onFocus: { id in
-                                           if day != cursor { onAction(.show(day)) }
-                                           onFocus(id)
-                                       }, onDetails: { onAction(.showDetails) })
+            GeometryReader { geometry in
+                let hourHeight = geometry.size.height / CGFloat(start.shown)
+                let allRows = ScheduleAllDayBand.layout(allDay, days: days, calendar: calendar, maxRows: .max)
+                let band = allRows.rows(2, from: allDayTop)
+                let focusedRow = allRows.bars.first { $0.id == browser.focusedEventID }?.row
+                let strip = ScheduleAllDayStrip.height(band, scale: scale)
+                ZStack(alignment: .top) {
+                    ScrollView(.vertical) {
+                        HStack(spacing: 3) {
+                            ScheduleHourLabels().frame(width: 26 * scale)
+                            ForEach(days, id: \.self) { day in
+                                ScheduleGridColumn(day: day, calendar: calendar,
+                                                   events: events, now: now,
+                                                   focusedID: day == cursor ? browser.focusedEventID : nil,
+                                                   tinted: days.count > 1 && day == cursor,
+                                                   onFocus: { id in
+                                                       scroller.click(id)
+                                                       if day != cursor { onAction(.show(day)) }
+                                                       onFocus(id)
+                                                   }, onDoubleClick: { onAction(.doubleClickEvent) })
+                            }
+                        }
+                        .frame(height: 24 * hourHeight)
+                        .background(ScheduleGridWatcher(scroller: scroller, start: start, hourHeight: hourHeight, covered: strip, isLoaded: loaded,
+                                                        focusedID: browser.focusedEventID, focusedHours: focusedHours(events),
+                                                        blocks: blocks(events, days: days, hourHeight: hourHeight)))
+                    }
+                    // Lets the first hours out from under the all-day events. Not set on the scroll view itself: SwiftUI puts
+                    // its own insets back there.
+                    .contentMargins(.top, strip, for: .scrollContent)
+                    if strip > 0 {
+                        ScheduleAllDayStrip(layout: band, days: days, cursor: cursor, events: allDay,
+                                            focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
+                            .frame(height: strip)
+                    }
+                }
+                // Not in the stack: a mark that comes or goes does not lay out the grid again.
+                .overlay {
+                    ScheduleEdgeMarks(marks: scroller.marks, days: days) { edge, day in
+                        scroller.reveal(edge, of: day, margin: ScheduleGridScroller.markHeight * scale)
+                    }
+                    .padding(.top, strip)
+                }
+                .onChange(of: focusedRow, initial: true) {
+                    allDayTop = focusedRow.map { min(max(allDayTop, $0 - 1), $0) } ?? 0
                 }
             }
-            .frame(maxHeight: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    /// The hours of each day that its events take as drawn, for the marks at the edges.
+    private func blocks(_ events: [ScheduleEvent], days: [Date], hourHeight: CGFloat) -> [Date: [ClosedRange<Double>]] {
+        guard hourHeight > 0 else { return [:] }
+        return Dictionary(uniqueKeysWithValues: days.map { day in
+            (day, events.compactMap { event in
+                ScheduleDates.clockHours(from: event.start, to: event.end, on: day, calendar: browser.calendar)
+                    .map { ScheduleHiddenEvents.block($0, minimum: ScheduleGridColumn.minimumBlock / hourHeight) }
+            })
+        })
+    }
+
+    private func focusedHours(_ events: [ScheduleEvent]) -> ClosedRange<Double>? {
+        events.first { $0.id == browser.focusedEventID }
+            .flatMap { ScheduleDates.clockHours(from: $0.start, to: $0.end, on: browser.cursor.date, calendar: browser.calendar) }
+    }
+}
+
+/// "↑ 2" and "↓ 1" at the ends of each day: how many of its events are out of view there. A click brings the nearest one in
+/// view. They lie over the grid and say nothing about the events, so titles hidden with H stay hidden.
+private struct ScheduleEdgeMarks: View {
+    let marks: ScheduleGridMarks
+    let days: [Date]
+    let onReveal: (ScheduleHiddenEvents.Edge, Date) -> Void
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Color.clear.frame(width: 26 * scale).allowsHitTesting(false)
+            ForEach(days, id: \.self) { day in
+                let counts = marks.counts[day] ?? .init()
+                VStack(spacing: 0) {
+                    mark(.above, counts, day)
+                    Spacer(minLength: 0)
+                    mark(.below, counts, day)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    @ViewBuilder private func mark(_ edge: ScheduleHiddenEvents.Edge, _ counts: ScheduleHiddenEvents.Counts, _ day: Date) -> some View {
+        let count = counts[edge]
+        if count > 0 {
+            Button { onReveal(edge, day) } label: {
+                HStack(spacing: 2) {
+                    Image(systemName: edge == .above ? "arrow.up" : "arrow.down").scaledFont(size: 8, weight: .bold)
+                    Text("\(count)").scaledFont(size: 10, weight: .semibold).monospacedDigit()
+                }
+                .foregroundStyle(Color.tingInk)
+                .padding(.horizontal, 5)
+                .frame(height: 14 * scale)
+                .background(Capsule().fill(Color.tingPanel))
+                .overlay(Capsule().strokeBorder(Color.tingStroke, lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .focusable(false)
+            .padding(2)
+            .help(ScheduleHiddenEvents.label(count, edge))
+            .accessibilityLabel(ScheduleHiddenEvents.label(count, edge))
+        }
     }
 }
 
 /// The hours beside the grid. Large text in a low panel names only every second or third one, so that the grid never
 /// pushes the footer out.
 private struct ScheduleHourLabels: View {
-    let hours: Range<Int>
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
         GeometryReader { geometry in
-            let row = geometry.size.height / CGFloat(max(hours.count, 1))
+            let row = geometry.size.height / 24
             let step = max(1, Int((ScheduleType.time * 1.3 * scale / max(row, 1)).rounded(.up)))
-            ForEach(Array(stride(from: hours.lowerBound, to: hours.upperBound, by: step)), id: \.self) { hour in
+            ForEach(Array(stride(from: 0, to: 24, by: step)), id: \.self) { hour in
                 Text("\(hour)").scaledFont(size: ScheduleType.time, design: .monospaced).foregroundStyle(Color.tingMuted)
                     .fixedSize()
-                    .offset(y: CGFloat(hour - hours.lowerBound) * row)
+                    .offset(y: CGFloat(hour) * row)
             }
         }
     }
@@ -106,38 +204,34 @@ private struct ScheduleGridHead: View {
     }
 }
 
-/// All-day events as bars across their days. More than two rows scroll, with half of the third in view to
-/// say so; the focused one is brought in. Nothing without any.
+/// All-day events as bars across their days, in two rows at most; "+2 more" under a day lists them all in the right pane.
 private struct ScheduleAllDayStrip: View {
+    let layout: ScheduleAllDayBand.Layout
     let days: [Date]
     let cursor: Date
     let events: [ScheduleEvent]
-    let calendar: Calendar
     let focusedID: String?
     let onAction: (ScheduleKeyAction) -> Void
     let onFocus: (String) -> Void
     @Environment(\.panelTextScale) private var scale
 
+    private static let rowHeight: CGFloat = 19
+    private static let moreHeight: CGFloat = 13
+    /// Under the last row, with the line that parts it from the hours.
+    private static let bottom: CGFloat = 5
+
+    static func height(_ layout: ScheduleAllDayBand.Layout, scale: CGFloat) -> CGFloat {
+        guard layout.rowCount > 0 else { return 0 }
+        return (CGFloat(layout.rowCount) * rowHeight + (layout.more.isEmpty ? 0 : moreHeight)) * scale + bottom
+    }
+
     var body: some View {
-        let layout = ScheduleAllDayBand.layout(events, days: days, calendar: calendar, maxRows: .max)
-        let rowHeight = 19 * scale
-        if layout.rowCount > 0 {
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    // The rows only give the scroll targets; the bars lie over them.
-                    VStack(spacing: 0) {
-                        ForEach(0..<layout.rowCount, id: \.self) { Color.clear.frame(height: rowHeight).id($0) }
-                    }
-                    .overlay(alignment: .topLeading) { bars(layout, rowHeight: rowHeight) }
-                }
-                .scrollIndicators(layout.rowCount > 2 ? .automatic : .never)
-                .scrollDisabled(layout.rowCount <= 2)
-                .onChange(of: focusedID) {
-                    if let row = layout.bars.first(where: { $0.id == focusedID })?.row { proxy.scrollTo(row) }
-                }
-            }
-            .frame(height: min(CGFloat(layout.rowCount), 2.5) * rowHeight)
-        }
+        bars(layout, rowHeight: Self.rowHeight * scale)
+            .background(Color.tingPanel)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.tingStroke).frame(height: 1) }
+            // The events under it get no clicks.
+            .contentShape(Rectangle())
+            .onTapGesture {}
     }
 
     /// Columns line up with the hour grid's: the hour labels' width, then 3-point gaps.
@@ -152,8 +246,23 @@ private struct ScheduleAllDayStrip: View {
                         .frame(width: max(span * column + (span - 1) * 3, 0), height: rowHeight - 2)
                         .offset(x: label + 3 + CGFloat(bar.first) * (column + 3), y: CGFloat(bar.row) * rowHeight)
                         .onTapGesture { focus(event.id, first: bar.first, last: bar.last) }
-                        .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.showDetails) })
+                        .simultaneousGesture(TapGesture(count: 2).onEnded { onAction(.doubleClickEvent) })
                 }
+            }
+            ForEach(layout.more.keys.sorted(), id: \.self) { index in
+                ScheduleMoreLabel(count: layout.more[index] ?? 0)
+                    .padding(.leading, 6)
+                    .frame(width: max(column, 0), height: Self.moreHeight * scale, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .offset(x: label + 3 + CGFloat(index) * (column + 3), y: CGFloat(layout.rowCount) * rowHeight)
+                    .onTapGesture {
+                        onAction(.show(days[index]))
+                        onAction(.showDetails)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(layout.more[index] ?? 0) more all-day, \(ScheduleFormat.shortDay(days[index]))")
+                    .accessibilityHint("Lists the events of the day.")
+                    .accessibilityAddTraits(.isButton)
             }
         }
     }
@@ -163,6 +272,19 @@ private struct ScheduleAllDayStrip: View {
         let cursorIndex = days.firstIndex(of: cursor)
         if cursorIndex.map({ !(first...last).contains($0) }) ?? true { onAction(.show(days[first])) }
         onFocus(id)
+    }
+}
+
+/// The events of a day that have no room, also in Month.
+struct ScheduleMoreLabel: View {
+    let count: Int
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            Text("+\(count) more")
+            Text("+\(count)")
+        }
+        .scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1)
     }
 }
 
@@ -185,8 +307,10 @@ private struct ScheduleAllDayBar: View {
 }
 
 private struct ScheduleGridColumn: View {
+    /// A short event is drawn this high.
+    static let minimumBlock: CGFloat = 12
+
     let day: Date
-    let hours: Range<Int>
     let calendar: Calendar
     let events: [ScheduleEvent]
     let now: Date
@@ -194,7 +318,7 @@ private struct ScheduleGridColumn: View {
     /// The cursor day among several.
     let tinted: Bool
     let onFocus: (String) -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
@@ -203,16 +327,16 @@ private struct ScheduleGridColumn: View {
             let shown = events.filter { span(of: $0) != nil }
             let lanes = ScheduleLanes.assign(shown)
             ZStack(alignment: .topLeading) {
-                ForEach(1..<max(hours.count, 1), id: \.self) { index in
+                ForEach(1..<24, id: \.self) { index in
                     Rectangle().fill(Color.tingMuted.opacity(0.18)).frame(height: 0.5)
-                        .offset(y: CGFloat(index) / CGFloat(hours.count) * height)
+                        .offset(y: CGFloat(index) / 24 * height)
                 }
                 ForEach(shown) { event in
                     if let span = span(of: event) {
                         let placement = lanes[event.id] ?? .init(lane: 0, laneCount: 1)
                         let laneWidth = (geometry.size.width - 4) / CGFloat(placement.laneCount)
                         let focused = event.id == focusedID
-                        let blockHeight = max(12, (span.upperBound - span.lowerBound) * height)
+                        let blockHeight = max(Self.minimumBlock, (span.upperBound - span.lowerBound) * height)
                         ScheduleGridLabel(event: event, day: day, wide: laneWidth >= 150 * scale, height: blockHeight - 4)
                         .padding(.leading, 7)
                         .padding(.trailing, 4)
@@ -222,7 +346,7 @@ private struct ScheduleGridColumn: View {
                         .modifier(ScheduleEventBlock(event: event, focused: focused, shape: ScheduleEventBlock.rounded))
                         .offset(x: 2 + CGFloat(placement.lane) * laneWidth, y: span.lowerBound * height)
                         .onTapGesture { onFocus(event.id) }
-                        .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+                        .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel([event.title, ScheduleFormat.blockRange(event, on: day), event.location, event.rsvp?.title]
                             .compactMap { $0 }.joined(separator: ", "))
@@ -247,25 +371,16 @@ private struct ScheduleGridColumn: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Where `date` falls in the column, from 0 at the top to 1 at the bottom; nil off this day's shown hours.
+    /// Where `date` falls in the column, from 0 at the top to 1 at the bottom; nil on another day.
     private func fraction(of date: Date) -> CGFloat? {
         guard calendar.isDate(date, inSameDayAs: day) else { return nil }
-        let hour = ScheduleDates.clockHour(of: date, on: day, calendar: calendar)
-        guard hour >= Double(hours.lowerBound), hour <= Double(hours.upperBound) else { return nil }
-        return CGFloat((hour - Double(hours.lowerBound)) / Double(hours.count))
+        return CGFloat(ScheduleDates.clockHour(of: date, on: day, calendar: calendar) / 24)
     }
 
-    /// The event's top and bottom as fractions of the column, clipped to this day and the shown hours.
+    /// The event's top and bottom as fractions of the column, clipped to this day.
     private func span(of event: ScheduleEvent) -> ClosedRange<CGFloat>? {
-        span(from: event.start, to: event.end)
-    }
-
-    private func span(from startDate: Date, to endDate: Date) -> ClosedRange<CGFloat>? {
-        guard let clock = ScheduleDates.clockHours(from: startDate, to: endDate, on: day, calendar: calendar) else { return nil }
-        let start = max(clock.lowerBound - Double(hours.lowerBound), 0)
-        let end = min(clock.upperBound - Double(hours.lowerBound), Double(hours.count))
-        guard end > start else { return nil }
-        return CGFloat(start / Double(hours.count))...CGFloat(end / Double(hours.count))
+        ScheduleDates.clockHours(from: event.start, to: event.end, on: day, calendar: calendar)
+            .map { CGFloat($0.lowerBound / 24)...CGFloat($0.upperBound / 24) }
     }
 }
 

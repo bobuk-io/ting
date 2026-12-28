@@ -9,6 +9,10 @@ import TingCore
 final class ScheduleModel {
     /// The panel's width less its margins: a large `textScale` widens the card only this far.
     var maxCardWidth: CGFloat = .infinity
+    /// The right pane's dragged width at 100 % text, one for all views; nil until it is dragged.
+    private(set) var storedPaneWidth: CGFloat?
+    @ObservationIgnored private let defaults: UserDefaults?
+    private static let paneWidthKey = "schedulePaneWidth"
     private(set) var access: ScheduleAccess = .notDetermined
     private(set) var calendars: [ScheduleCalendarInfo] = []
     private(set) var events: [ScheduleEvent] = []
@@ -33,7 +37,6 @@ final class ScheduleModel {
     /// People and notes of the event whose details show, until they or the panel close.
     private(set) var openExtras: OpenExtras?
     private(set) var openings = 0
-    private(set) var message: String?
     /// The availability card and the free rows of the list (a setting).
     var showsFreeTime = true
     /// Minutes a gap needs to count as free (a setting).
@@ -41,6 +44,11 @@ final class ScheduleModel {
     private var minimumFreeTime: TimeInterval { TimeInterval(minFreeTime * 60) }
     /// The names of invited people in the details (a setting).
     var showsPeople = true
+    var doubleClick = ScheduleDoubleClick.calendar
+    var dayStartsAt = ScheduleSettings.defaultDayStart
+    var hoursShown = ScheduleSettings.defaultHoursShown
+    /// Changes with each T and each opening that did not keep the place: Day and Week go back to their first hour.
+    private(set) var gridStarts = 0
     var selectedCalendarIDs: [String]?
     var meetingHosts: [ScheduleMeetingHost] = []
 
@@ -70,8 +78,26 @@ final class ScheduleModel {
 
     init(service: any ScheduleServing, calendar: Calendar = .current, modeDefaults: UserDefaults? = nil) {
         self.service = service
+        defaults = modeDefaults
+        storedPaneWidth = (modeDefaults?.object(forKey: Self.paneWidthKey) as? Double).map { CGFloat($0) }
         ScheduleFormat.calendar = calendar
         browser = ScheduleBrowser(service: service, calendar: calendar, modeDefaults: modeDefaults)
+    }
+
+    /// The right pane's width at 100 % text. `standard` is the view's own; `dragged` is what the mouse asks for.
+    func paneWidth(standard: CGFloat, scale: CGFloat, dragged: CGFloat? = nil) -> CGFloat {
+        let card = maxCardWidth.isFinite ? maxCardWidth : SchedulePanelSize.minimumWidth(textScale: scale)
+        // Less the card's margins, the gap before the pane and the pane's own margin.
+        return SchedulePanelSize.paneWidth(stored: dragged ?? storedPaneWidth, standard: standard, contentWidth: card - 40 - 12 - 12, textScale: scale)
+    }
+
+    /// While the pane's edge is dragged. nil is each view's own width again.
+    func setPaneWidth(_ width: CGFloat?) { storedPaneWidth = width }
+
+    /// After the drag.
+    func savePaneWidth() {
+        guard let storedPaneWidth else { defaults?.removeObject(forKey: Self.paneWidthKey); return }
+        defaults?.set(Double(storedPaneWidth.rounded()), forKey: Self.paneWidthKey)
     }
 
     var plan: SchedulePlan { SchedulePlanner.plan(events: events, now: now, calendar: browser.calendar, minimumFreeTime: minimumFreeTime) }
@@ -117,6 +143,20 @@ final class ScheduleModel {
                              minimumFreeTime: minimumFreeTime).availability
     }
 
+    /// With H, the events behind the "Busy" ones, by ID. Views only take their size, so that nothing moves on H; it tells
+    /// how many lines a title has and nothing else. Empty while titles show.
+    var hiddenShapes: [String: ScheduleEvent] {
+        guard browser.eventsHidden else { return [:] }
+        return Dictionary((browser.detailEvents + events).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The first event after today that takes time, among the days read for `availability`.
+    var nextDayEvent: ScheduleEvent? {
+        let tomorrow = ScheduleDates.day(1, after: now, calendar: browser.calendar)
+        let next = events.filter { $0.takesTime && $0.start >= tomorrow }.min { $0.start < $1.start }
+        return next.flatMap { browser.display([$0]) { _ in "Busy" }.first }
+    }
+
     /// Event rows in the order the panel shows them.
     var navigableRows: [(id: String, event: ScheduleEvent)] {
         Self.eventRows(of: dayPlan.days)
@@ -149,6 +189,9 @@ final class ScheduleModel {
         return dayPlan.days.first { day in day.events.contains { day.rowID(for: $0) == selectedRowID } }?.date ?? browser.cursor.date
     }
 
+    /// The day in the title and the small month: the top one of a list scrolled by hand, else the selection's.
+    var markedDay: Date { scrolledDay ?? listDay }
+
     /// The events on screen are older than the last calendar change: not to be opened or joined. The Schedule list
     /// keeps its rows until the reload after a change ends.
     var isStale: Bool {
@@ -164,6 +207,9 @@ final class ScheduleModel {
         showsFreeTime = settings.showsFreeTime
         minFreeTime = settings.minFreeTime
         showsPeople = settings.showsPeople
+        doubleClick = settings.doubleClick
+        dayStartsAt = settings.dayStartsAt
+        hoursShown = settings.hoursShown
         guard selectedCalendarIDs != settings.calendars || meetingHosts != settings.meetingHosts else { return }
         invalidateGlance()
         selectedCalendarIDs = settings.calendars
@@ -211,6 +257,8 @@ final class ScheduleModel {
             let day = ScheduleLocalDate(listDay, calendar: browser.calendar)
             ScheduleFormat.calendar = calendar
             browser.setCalendar(calendar)
+            // The list goes back to the cursor's day.
+            scrolledDay = nil
             if let picked { keepPicked(picked, on: day.start(in: calendar)) }
         }
         let follows = wasOnToday && !browser.isToday(date)
@@ -243,13 +291,15 @@ final class ScheduleModel {
             return dropExtras()
         }
         openings += 1
-        message = nil
         if keptPlace.take(at: time) == nil {
+            startGrid()
             browser.reopen(now)
             dropListSelection()
         }
         reconcileSelection()
     }
+
+    func startGrid() { gridStarts += 1 }
 
     func forgetPlace() { keptPlace.discard() }
 
@@ -265,7 +315,6 @@ final class ScheduleModel {
         wantedEventID = nil
         rowsToGo = 0
         scrolledDay = nil
-        message = nil
     }
 
     /// Selecta's event, in the view the panel is in. Month and Year have no place to select it, so there the list shows
@@ -278,6 +327,8 @@ final class ScheduleModel {
         browser.showDetails(isRemembered: false)
         dropListSelection()
         guard mode == .schedule else {
+            // Shows the event also when it was selected before and is scrolled out of view.
+            startGrid()
             return browser.focus(eventID)
         }
         wantedEventID = eventID
@@ -321,7 +372,6 @@ final class ScheduleModel {
         if target != place { selectedRowID = ids[target] }
         pickedRow = true
         scrolledDay = nil
-        message = nil
     }
 
     /// A step past the loaded rows: the list grows until it has the row, up to a year of empty days.
@@ -372,9 +422,6 @@ final class ScheduleModel {
         pickedRow = true
     }
 
-    func showMessage(_ text: String) { message = text }
-    func clearMessage() { if message != nil { message = nil } }
-
     func needsNewScheduleWindow(at date: Date, calendar: Calendar) -> Bool {
         let range = Self.scheduleWindow(at: date, calendar: calendar)
         return loadingRange != range && loadedRange != range
@@ -418,7 +465,6 @@ final class ScheduleModel {
             snapshotRange = data.access.canRead ? range : nil
             isSnapshotStale = false
             reconcileSelection()
-            if message != nil { message = nil }
             if loadError != nil { loadError = nil }
             if browser.searchError != nil { browser.endSearch() }
         } catch {
@@ -465,6 +511,8 @@ final class ScheduleModel {
         // The cursor day's first event; today the one going on or next. None when the day has none (left).
         let ofDay = Self.eventRows(of: dayPlan.days.filter { $0.date == cursorDay })
         selectedRowID = ofDay.first { !isToday || $0.event.isNext(at: now) }?.id
+        // The list goes to it.
+        if selectedRowID != nil { scrolledDay = nil }
     }
 
     /// People and notes for the details on screen, and only for them.
@@ -483,10 +531,12 @@ final class ScheduleModel {
 
     func dropExtras() { if openExtras != nil { openExtras = nil } }
 
-    /// Leaving a day of the list: from the picked event's day, not the day the list was opened on.
-    func adoptPickedDay() {
-        guard mode == .schedule, pickedRow, listDay != browser.cursor.date else { return }
-        browser.step(to: listDay)
+    /// Leaving a day of the list: from the event whose details show, else from the day the small month marks, not from
+    /// the day the list was opened on.
+    func adoptMarkedDay() {
+        let day = browser.paneShown && selectedEvent != nil ? listDay : markedDay
+        guard mode == .schedule, day != browser.cursor.date else { return }
+        browser.step(to: day)
     }
 
     /// The cursor moved in Schedule: the selection goes to the new day once its list loads.

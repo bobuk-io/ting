@@ -2,6 +2,22 @@ import BobukUI
 import SwiftUI
 import TingCore
 
+/// Which parts of the panel SwiftUI builds again, for the test of what a scroll redraws. Nothing in a release build.
+@MainActor
+enum ScheduleUpdates {
+    enum Part: CaseIterable { case panel, card, heading, list, day, month }
+    #if DEBUG
+    static var onUpdate: ((Part) -> Void)?
+    #endif
+
+    /// Called as the body of `part` is built.
+    static func note(_ part: Part) {
+        #if DEBUG
+        onUpdate?(part)
+        #endif
+    }
+}
+
 struct ScheduleView: View {
     let model: ScheduleModel
     let onRefresh: () -> Void
@@ -9,6 +25,7 @@ struct ScheduleView: View {
     let onOpenPrivacy: () -> Void
     let onSelect: (String) -> Void
     var onFocusEvent: (String) -> Void = { _ in }
+    var onFocusInPane: (String) -> Void = { _ in }
     let onClose: () -> Void
     /// The gear: the actions menu.
     let onShowActions: () -> Void
@@ -16,8 +33,9 @@ struct ScheduleView: View {
     var perform: (ScheduleKeyAction) -> Void = { _ in }
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.panel)
         ScheduleCard(model: model, onRefresh: onRefresh, onRequestAccess: onRequestAccess,
-                     onOpenPrivacy: onOpenPrivacy, onSelect: onSelect, onFocusEvent: onFocusEvent,
+                     onOpenPrivacy: onOpenPrivacy, onSelect: onSelect, onFocusEvent: onFocusEvent, onFocusInPane: onFocusInPane,
                      onShowActions: onShowActions, onAction: perform,
                      footer: Self.actions(model: model, onRefresh: onRefresh, onClose: onClose, perform: perform).footerCommands)
             .tingPanelTextScale()
@@ -30,12 +48,13 @@ struct ScheduleView: View {
         let mode = model.mode
         let hidden = browser.eventsHidden
         let event = model.joinTarget
+        let day = browser.dayPlace(now: model.now)
         let state = PanelActions.ScheduleState(
             mode: mode, dayCount: browser.dayCount, canOpen: event?.calendarURL != nil,
             // With H ↩ joins, but a dimmed key would tell which events have a meeting: it is there for every one.
             canJoin: hidden ? event != nil : event?.meeting != nil, entersDay: (mode == .month || mode == .year) && !browser.paneFocused,
             canEnterDay: browser.canEnterPane(now: model.now), detailsShown: browser.paneShown, titlesHidden: hidden,
-            dayPlace: browser.dayPlace(now: model.now))
+            dayPlace: day.place, atListTop: day.atListTop)
         return PanelMenuAction.list(PanelActions.schedule(state)) { id in
             switch id {
             case .openEvent: perform(.openEvent)
@@ -65,28 +84,16 @@ private struct ScheduleCard: View {
     let onOpenPrivacy: () -> Void
     let onSelect: (String) -> Void
     let onFocusEvent: (String) -> Void
+    let onFocusInPane: (String) -> Void
     let onShowActions: () -> Void
     let onAction: (ScheduleKeyAction) -> Void
     let footer: [PanelFooterCommand]
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.card)
         VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                header(title: ScheduleFormat.title(model), compact: false).fixedSize(horizontal: false, vertical: true)
-                header(title: ScheduleFormat.title(model, short: true), compact: false)
-                header(title: ScheduleFormat.title(model, short: true), compact: true)
-            }
-            .padding(.bottom, model.browser.eventsHidden ? 4 / scale : 14)
-            // Closer with larger text: in the smallest panel every point counts.
-            if model.browser.eventsHidden { ScheduleHiddenHint().padding(.bottom, 6 / scale) }
-            if let message = model.message {
-                Label(message, systemImage: "exclamationmark.circle")
-                    .scaledFont(size: 11.5).foregroundStyle(Color.tingAmber)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 10)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
+            ScheduleHeader(model: model, onAction: onAction).padding(.bottom, 14)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             PanelFooter(commands: footer, settings: .actions(onShowActions))
@@ -104,18 +111,6 @@ private struct ScheduleCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("My Schedule")
-    }
-
-    /// ⌘R refreshes; the actions menu has it too.
-    private func header(title: String, compact: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(title).scaledFont(size: ScheduleType.title, weight: .bold).lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-            if model.isLoading { ProgressView().controlSize(.small) }
-            Spacer(minLength: 4)
-            ScheduleTabs(mode: model.mode, compact: compact) { onAction(.switchMode($0)) }
-        }
-        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder private var content: some View {
@@ -138,9 +133,10 @@ private struct ScheduleCard: View {
                 HStack(alignment: .top, spacing: 12) {
                     view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     if model.mode == .schedule {
-                        listAside
+                        // The frame outside: it keeps its size, so nothing else is laid out again for another day in it.
+                        ScheduleListAside(model: model, onAction: onAction).modifier(ScheduleSidePaneFrame(model: model))
                     } else if model.browser.paneShown {
-                        ScheduleSidePane(model: model, onFocus: onFocusEvent) { onAction(.join) }
+                        ScheduleSidePane(model: model, onFocus: onFocusInPane, onDoubleClick: { onAction(.doubleClickEvent) }) { onAction(.join) }
                     }
                 }
             }
@@ -152,33 +148,39 @@ private extension ScheduleCard {
     @ViewBuilder var view: some View {
         switch model.mode {
         case .schedule:
-            ScheduleContent(plan: model.dayPlan, availability: model.availability, now: model.now, cursorDay: model.browser.cursor.date,
-                            showsAvailability: model.showsFreeTime,
+            ScheduleContent(plan: model.dayPlan, shapes: model.hiddenShapes, availability: model.availability, next: model.nextDayEvent,
+                            hidden: model.browser.eventsHidden, now: model.now, cursorDay: model.browser.cursor.date,
                             showsFreeTime: model.showsFreeTime,
                             hasCalendars: !model.calendars.isEmpty,
                             hasSelection: model.selectedCalendarIDs?.isEmpty != true,
                             selectedRowID: model.selectedRowID,
                             alignment: [model.browser.listAlignment, model.browser.loadedAlignment],
                             reveal: [model.browser.listReveal, model.browser.loadedReveal],
-                            onSelect: onSelect, onDetails: { onAction(.showDetails) },
+                            onSelect: onSelect, onDoubleClick: { onAction(.doubleClickEvent) },
                             onScroll: model.listScrolled,
                             onNearEnd: { sign, day, byHand in Task { await model.extendList(sign, showing: day, byHand: byHand) } })
         case .day, .week:
-            ScheduleGridView(browser: model.browser, now: model.now, onAction: onAction, onFocus: onFocusEvent)
+            ScheduleGridView(browser: model.browser, now: model.now,
+                             start: .init(hour: model.dayStartsAt, shown: model.hoursShown, count: model.gridStarts), onAction: onAction, onFocus: onFocusEvent)
         case .month:
             ScheduleMonthView(browser: model.browser, now: model.now, onAction: onAction)
         case .year:
             ScheduleYearView(browser: model.browser, now: model.now, onAction: onAction)
         }
     }
+}
 
-    /// Beside the list: the selected event's details, or the month.
-    @ViewBuilder var listAside: some View {
+/// Beside the list: the selected event's details, or the month. Its own view, as the marked day changes while the list
+/// scrolls: the card and the list stay as they are.
+private struct ScheduleListAside: View {
+    let model: ScheduleModel
+    let onAction: (ScheduleKeyAction) -> Void
+
+    var body: some View {
         if model.browser.paneShown, let event = model.selectedEvent {
             ScheduleEventDetails(model: model, event: event) { onAction(.join) }
-                .modifier(ScheduleSidePaneFrame())
         } else {
-            ScheduleMonthAside(day: model.listDay, shown: model.scrolledDay ?? model.listDay, now: model.now, calendar: model.browser.calendar,
+            ScheduleMonthAside(model: model, day: model.markedDay, now: model.now, calendar: model.browser.calendar,
                                asksForEvent: model.browser.paneShown) { day in
                 onAction(.show(day))
             }
@@ -186,15 +188,58 @@ private extension ScheduleCard {
     }
 }
 
-/// With H, in every view and state: why the events have no titles, and the key that brings them back.
-private struct ScheduleHiddenHint: View {
+/// The title and the tabs. The title follows the marked day of a scrolled list, so it is read here and not in the card,
+/// and the row is built again only when a text in it changes: for Schedule, in another month.
+private struct ScheduleHeader: View {
+    let model: ScheduleModel
+    let onAction: (ScheduleKeyAction) -> Void
+
     var body: some View {
-        Label("Titles hidden · H to show", systemImage: "eye.slash")
-            .scaledFont(size: 10.5, weight: .medium).foregroundStyle(Color.tingMuted).lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Titles hidden. Press H to show them.")
-            .accessibilityAddTraits(.isStaticText)
+        ScheduleHeaderRow(title: ScheduleFormat.title(model), shortTitle: ScheduleFormat.title(model, short: true), mode: model.mode,
+                          titlesHidden: model.browser.eventsHidden, isLoading: model.isLoading, onAction: onAction)
+            .equatable()
+    }
+}
+
+private struct ScheduleHeaderRow: View, @MainActor Equatable {
+    let title: String
+    let shortTitle: String
+    let mode: ScheduleViewMode
+    let titlesHidden: Bool
+    let isLoading: Bool
+    /// Always the controller's, so it is not compared.
+    let onAction: (ScheduleKeyAction) -> Void
+
+    static func == (old: Self, new: Self) -> Bool {
+        old.title == new.title && old.shortTitle == new.shortTitle && old.mode == new.mode && old.titlesHidden == new.titlesHidden
+            && old.isLoading == new.isLoading
+    }
+
+    var body: some View {
+        let _ = ScheduleUpdates.note(.heading)
+        ViewThatFits(in: .horizontal) {
+            row(title, compact: false).fixedSize(horizontal: false, vertical: true)
+            row(shortTitle, compact: false)
+            row(shortTitle, compact: true)
+        }
+    }
+
+    /// ⌘R refreshes; the actions menu has it too.
+    private func row(_ title: String, compact: Bool) -> some View {
+        HStack(spacing: 8) {
+            Text(title).scaledFont(size: ScheduleType.title, weight: .bold).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            // With H, in every view and state. Its place is kept, so that H moves nothing.
+            Image(systemName: "eye.slash").scaledFont(size: 11).foregroundStyle(Color.tingMuted)
+                .opacity(titlesHidden ? 1 : 0)
+                .help(titlesHidden ? "Titles hidden · H to show" : "")
+                .accessibilityLabel("Titles hidden. Press H to show them.")
+                .accessibilityHidden(!titlesHidden)
+            if isLoading { ProgressView().controlSize(.small) }
+            Spacer(minLength: 4)
+            ScheduleTabs(mode: mode, compact: compact) { onAction(.switchMode($0)) }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -222,11 +267,14 @@ private struct ScheduleMessage: View {
 
 private struct ScheduleContent: View {
     let plan: SchedulePlan
+    /// With H, the events behind the "Busy" ones, by ID: `ScheduleModel.hiddenShapes`.
+    let shapes: [String: ScheduleEvent]
     let availability: ScheduleAvailability
+    let next: ScheduleEvent?
+    let hidden: Bool
     let now: Date
     /// The list opens scrolled to this day, with the days before it above, out of view.
     let cursorDay: Date
-    let showsAvailability: Bool
     let showsFreeTime: Bool
     let hasCalendars: Bool
     let hasSelection: Bool
@@ -236,7 +284,7 @@ private struct ScheduleContent: View {
     /// Changes when the cursor day has to be in view, with no more scrolling than that takes.
     let reveal: [Int]
     let onSelect: (String) -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     let onScroll: (Date) -> Void
     /// Less than a page is left at the end (1) or the start (-1), with this day at the top.
     let onNearEnd: (_ sign: Int, _ day: Date, _ byHand: Bool) -> Void
@@ -275,8 +323,9 @@ private struct ScheduleContent: View {
     }
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.list)
         VStack(alignment: .leading, spacing: 12) {
-            if showsAvailability { AvailabilityCard(availability: availability, now: now) }
+            AvailabilityCard(availability: availability, next: next, hidden: hidden, now: now)
             if !hasCalendars {
                 Text("No calendars are available in macOS Calendar.")
                     .scaledFont(size: 12).foregroundStyle(Color.tingMuted)
@@ -291,9 +340,9 @@ private struct ScheduleContent: View {
                         // Not lazy: scrollTo must reach rows inside days that have not been laid out yet.
                         VStack(alignment: .leading, spacing: 16) {
                             ForEach(shownDays) { day in
-                                ScheduleDayView(day: day, now: now, calendar: ScheduleFormat.calendar, showsFreeTime: showsFreeTime,
+                                ScheduleDayView(day: day, shapes: shapes.isEmpty ? [] : day.events.compactMap { shapes[$0.id] }, now: now, calendar: ScheduleFormat.calendar, showsFreeTime: showsFreeTime,
                                                 selectedRowID: selectedRowID.flatMap { id in day.events.contains { day.rowID(for: $0) == id } ? id : nil },
-                                                onSelect: onSelect, onDetails: onDetails,
+                                                onSelect: { scroller.clicked = $0; onSelect($0) }, onDoubleClick: onDoubleClick,
                                                 onFirstRowFrame: { rowFrames.frames[$0] = $1 })
                                     .equatable()
                                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ScheduleListScroller.space)) } action: {
@@ -321,7 +370,9 @@ private struct ScheduleContent: View {
                     // Minimal scroll, as in native lists: rows already in view stay where they are. The row
                     // selected with a new cursor day may be on a later one: that day is brought in below.
                     .onChange(of: selectedRowID) { old, _ in
-                        guard let selectedRowID else { return }
+                        let clicked = scroller.clicked
+                        scroller.clicked = nil
+                        guard let selectedRowID, selectedRowID != clicked else { return }
                         let isOnCursorDay = shownDays.first { $0.date == cursorDay }.map { day in
                             day.events.contains { day.rowID(for: $0) == selectedRowID }
                         } == true
@@ -363,6 +414,9 @@ private final class RowFrames {
 /// when, or the event's times.
 private struct AvailabilityCard: View {
     let availability: ScheduleAvailability
+    /// The first timed event after today, for a day without more of them.
+    let next: ScheduleEvent?
+    let hidden: Bool
     let now: Date
     @Environment(\.panelTextScale) private var scale
 
@@ -380,8 +434,9 @@ private struct AvailabilityCard: View {
                 .scaledFont(size: 13, weight: .semibold)
                 if let event {
                     ScheduleClockTime(text: ScheduleFormat.dayRange(event, on: ScheduleFormat.calendar.startOfDay(for: now)))
-                } else if case .free(let until?) = availability {
-                    Text("until \(ScheduleFormat.time(until))").scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1)
+                } else {
+                    // Always a second line: the box keeps its height, and the list below its place.
+                    Text(freeDetail).scaledFont(size: 10).foregroundStyle(Color.tingMuted).lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
@@ -390,6 +445,11 @@ private struct AvailabilityCard: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.tingInk.opacity(0.055)))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.tingStroke.opacity(0.55), lineWidth: 0.75))
         .accessibilityElement(children: .combine)
+    }
+
+    private var freeDetail: String {
+        if case .free(let until?) = availability { return "until \(ScheduleFormat.time(until))" }
+        return ScheduleFormat.next(next, hidden: hidden, now: now)
     }
 
     private var isFree: Bool {
@@ -421,19 +481,21 @@ private struct AvailabilityCard: View {
 /// Equatable: a key press or a minute redraws only the days it changes, not every row of the list.
 private struct ScheduleDayView: View, @MainActor Equatable {
     let day: ScheduleDay
+    /// With H, the day's events with their titles: laid out but never drawn, so that each "Busy" is as high as its event.
+    let shapes: [ScheduleEvent]
     let now: Date
     let calendar: Calendar
     let showsFreeTime: Bool
     /// Only when it is a row of this day.
     let selectedRowID: String?
     let onSelect: (String) -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     let onFirstRowFrame: (String, CGRect) -> Void
 
     @Environment(\.panelTextScale) private var scale
 
     static func == (old: Self, new: Self) -> Bool {
-        old.day == new.day && old.selectedRowID == new.selectedRowID && old.showsFreeTime == new.showsFreeTime
+        old.day == new.day && old.shapes == new.shapes && old.selectedRowID == new.selectedRowID && old.showsFreeTime == new.showsFreeTime
             && old.calendar == new.calendar
             && (old.now == new.now || (!old.showsClock && !new.showsClock && new.calendar.isDate(old.now, inSameDayAs: new.now)))
     }
@@ -452,8 +514,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
 
     private enum Line: Identifiable {
         case row(ScheduleDay.Row)
-        /// `freeUntil`: free from now on, said on the line itself.
-        case now(freeUntil: Date?)
+        case now
 
         var id: String {
             switch self {
@@ -464,7 +525,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
     }
 
     /// Timed events with, today, the now line after what has started, and free time if the setting has it. Under an event
-    /// still going on the line would call it over: that row shows the time itself.
+    /// still going on the line would call it over: that row shows the time itself, and so does free time going on.
     private var lines: [Line] {
         let rows = day.rows.filter { row in
             switch row {
@@ -482,15 +543,13 @@ private struct ScheduleDayView: View, @MainActor Equatable {
         }
         let place = next ?? lines.count
         if place > 0, case .event(let event) = rows[place - 1], event.end > now { return lines }
-        if place < rows.count, case .free(let slot) = rows[place], slot.start <= now {
-            lines[place] = .now(freeUntil: slot.end)
-        } else {
-            lines.insert(.now(freeUntil: nil), at: place)
-        }
+        if place < rows.count, case .free(let slot) = rows[place], slot.start <= now { return lines }
+        lines.insert(.now, at: place)
         return lines
     }
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.day)
         let lines = lines
         let allDay = day.events.filter(\.isAllDay)
         // The head ends with the day's first event, the only row whose frame is needed.
@@ -499,6 +558,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
         VStack(alignment: .leading, spacing: 4) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(ScheduleFormat.day(day.date, now: now)).scaledFont(size: ScheduleType.dayHeader, weight: .bold)
+                    .foregroundStyle(calendar.isDate(day.date, inSameDayAs: now) ? Color.tingAmber : Color.tingInk)
                     .accessibilityAddTraits(.isHeader)
                 if !allDay.isEmpty { chips(allDay) }
                 if day.events.isEmpty {
@@ -513,11 +573,11 @@ private struct ScheduleDayView: View, @MainActor Equatable {
     }
 
     private func chips(_ events: [ScheduleEvent]) -> some View {
-        PanelFooterFlow(spacing: 5, lineSpacing: 4) {
+        ScheduleChipFlow(shapes: shapes.filter(\.isAllDay), spacing: 5) {
             ForEach(events) { event in
                 let rowID = day.rowID(for: event)
                 ScheduleAllDayChip(event: event, selected: rowID == selectedRowID, isPast: event.isPast(on: day.date, at: now, calendar: ScheduleFormat.calendar)) { onSelect(rowID) }
-                    .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+                    .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
                     .id(rowID)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.scrollSpace)) } action: {
                         onFirstRowFrame(rowID, $0)
@@ -531,12 +591,12 @@ private struct ScheduleDayView: View, @MainActor Equatable {
     @ViewBuilder
     private func lineView(_ line: Line, measured: Bool) -> some View {
         switch line {
-        case .now(let freeUntil): ScheduleNowRow(now: now, freeUntil: freeUntil)
-        case .row(.free(let slot)): ScheduleFreeRow(slot: slot)
+        case .now: ScheduleNowRow(now: now)
+        case .row(.free(let slot)): ScheduleFreeRow(slot: slot, now: now)
         case .row(.event(let event)):
             let rowID = day.rowID(for: event)
-            let eventRow = ScheduleEventRow(event: event, day: day.date, now: now, selected: rowID == selectedRowID,
-                                            onSelect: { onSelect(rowID) }, onDetails: onDetails)
+            let eventRow = ScheduleEventRow(event: event, shape: shapes.first { $0.id == event.id }, day: day.date, now: now, selected: rowID == selectedRowID,
+                                            onSelect: { onSelect(rowID) }, onDoubleClick: onDoubleClick)
                 .id(rowID)
             if measured {
                 eventRow.onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.scrollSpace)) } action: {
@@ -561,79 +621,44 @@ private enum ScheduleRowColumns {
 /// The time now, in the times' column, and a line across the list.
 private struct ScheduleNowRow: View {
     let now: Date
-    let freeUntil: Date?
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
         HStack(spacing: 10) {
             Text(ScheduleFormat.time(now)).scaledFont(size: 11, weight: .bold).monospacedDigit().lineLimit(1)
                 .frame(width: ScheduleRowColumns.time * scale, alignment: .trailing)
-            if let free {
-                Circle().frame(width: 6, height: 6).frame(width: 4)
-                Text(free).scaledFont(size: 11, weight: .semibold).foregroundStyle(Color.tingSuccess).lineLimit(1).fixedSize()
-                Rectangle().frame(height: 1.5)
-            } else {
-                Rectangle().frame(height: 1.5)
-                    .overlay(alignment: .leading) { Circle().frame(width: 6, height: 6) }
-            }
+            Rectangle().frame(height: 1.5)
+                .overlay(alignment: .leading) { Circle().frame(width: 6, height: 6) }
         }
         .foregroundStyle(Color.tingAmber)
         .padding(.leading, PickerMetrics.rowInset)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(["Now", ScheduleFormat.time(now), free].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel("Now, \(ScheduleFormat.time(now))")
     }
-
-    private var free: String? { freeUntil.map { "Free for \(ScheduleFormat.left(until: $0, at: now))" } }
 }
 
 private struct ScheduleEventRow: View {
     let event: ScheduleEvent
+    /// With H, the event with its title: only its size is used.
+    let shape: ScheduleEvent?
     let day: Date
     let now: Date
     let selected: Bool
     let onSelect: () -> Void
-    let onDetails: () -> Void
+    let onDoubleClick: () -> Void
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
         Button(action: onSelect) {
             PickerRow(selected: selected, palette: TingPickerStyle.palette) {
                 HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(times.top).scaledFont(size: 12, weight: .semibold).monospacedDigit()
-                        Text(times.bottom).scaledFont(size: 10.5, weight: isRunning ? .semibold : .regular)
-                            .foregroundStyle(isRunning ? Color.tingAmber : Color.tingMuted)
-                    }
-                    .lineLimit(1).minimumScaleFactor(0.8)
-                    .frame(width: ScheduleRowColumns.time * scale, alignment: .trailing)
+                    ScheduleRowTimes(top: times.top, bottom: times.bottom, isRunning: isRunning)
                     ScheduleEdge(event: event).frame(width: 4, height: 30 * scale)
-                        .overlay(alignment: .top) {
-                            if isRunning {
-                                Circle().fill(Color.tingAmber).frame(width: 8, height: 8)
-                                    .background(Circle().fill(Color.tingPanel).padding(-1))
-                                    .offset(y: elapsed * 30 * scale - 4)
-                            }
-                        }
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(event.title).scaledFont(size: 12.5, weight: isCurrent ? .semibold : .medium).lineLimit(2)
-                                .strikethrough(event.showsDeclined)
-                            if !event.isBusy {
-                                Text("free").scaledFont(size: 9, weight: .semibold).foregroundStyle(Color.tingMuted)
-                                    .padding(.horizontal, 5).padding(.vertical, 1)
-                                    .background(Capsule().fill(Color.tingInk.opacity(0.06)))
-                            }
-                        }
-                        Text([event.calendarTitle, reply, event.location].compactMap { $0 }.joined(separator: ", "))
-                            .scaledFont(size: 10.5).foregroundStyle(Color.tingMuted).lineLimit(1)
-                    }
-                    Spacer(minLength: 6)
-                    if let meeting = event.meeting {
-                        Text(meeting.platform.title)
-                        .scaledFont(size: 9.5, weight: .semibold)
-                        .foregroundStyle(Color.tingAmber)
-                        .lineLimit(1)
+                        .modifier(ScheduleRunningDot(elapsed: isRunning ? elapsed : nil))
+                    if let shape {
+                        titles(shape).hidden().overlay(alignment: .topLeading) { titles(event) }
+                    } else {
+                        titles(event)
                     }
                 }
                 // A two-line title outgrows the row's minimum height; keep a margin inside the selection plate.
@@ -645,11 +670,35 @@ private struct ScheduleEventRow: View {
         // Arrows move the selection; with macOS keyboard navigation on, a focused row would draw a ring
         // that looks like a second selection.
         .focusable(false)
-        .simultaneousGesture(TapGesture(count: 2).onEnded(onDetails))
+        .simultaneousGesture(TapGesture(count: 2).onEnded(onDoubleClick))
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(event.meeting == nil ? "Double-click shows the details."
-                           : "Return joins the meeting, double-click shows the details.")
+        .accessibilityHint(event.meeting == nil ? "" : "Return joins the meeting.")
+    }
+
+    private func titles(_ event: ScheduleEvent) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(event.title).scaledFont(size: 12.5, weight: isCurrent ? .semibold : .medium).lineLimit(2)
+                        .strikethrough(event.showsDeclined)
+                    if !event.isBusy {
+                        Text("free").scaledFont(size: 9, weight: .semibold).foregroundStyle(Color.tingMuted)
+                            .padding(.horizontal, 5).padding(.vertical, 1)
+                            .background(Capsule().fill(Color.tingInk.opacity(0.06)))
+                    }
+                }
+                Text([event.calendarTitle, reply, event.location].compactMap { $0 }.joined(separator: ", "))
+                    .scaledFont(size: 10.5).foregroundStyle(Color.tingMuted).lineLimit(1)
+            }
+            Spacer(minLength: 6)
+            if let meeting = event.meeting {
+                Text(meeting.platform.title)
+                    .scaledFont(size: 9.5, weight: .semibold)
+                    .foregroundStyle(Color.tingAmber)
+                    .lineLimit(1)
+            }
+        }
     }
 
     private var isCurrent: Bool { event.start <= now && event.end > now }
@@ -676,23 +725,67 @@ private struct ScheduleEventRow: View {
     }
 }
 
-private struct ScheduleFreeRow: View {
-    let slot: ScheduleFreeSlot
+/// The start and under it the length, or how far a running row is.
+private struct ScheduleRowTimes: View {
+    let top: String
+    let bottom: String
+    let isRunning: Bool
+    var ink = Color.tingInk
+    var muted = Color.tingMuted
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(ScheduleFormat.time(slot.start)).monospacedDigit().lineLimit(1)
-                .frame(width: ScheduleRowColumns.time * scale, alignment: .trailing)
-            RoundedRectangle(cornerRadius: 1.5).opacity(0.5).frame(width: 4, height: 14 * scale).accessibilityHidden(true)
-            Text("Free for \(ScheduleFormat.left(until: slot.end, at: slot.start))")
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(top).scaledFont(size: 12, weight: .semibold).monospacedDigit().foregroundStyle(ink)
+            Text(bottom).scaledFont(size: 10.5, weight: isRunning ? .semibold : .regular)
+                .foregroundStyle(isRunning ? Color.tingAmber : muted)
+        }
+        .lineLimit(1).minimumScaleFactor(0.8)
+        .frame(width: ScheduleRowColumns.time * scale, alignment: .trailing)
+    }
+}
+
+/// The time now on the edge of a running row, 0 at its top and 1 at its end; nil without one.
+private struct ScheduleRunningDot: ViewModifier {
+    let elapsed: CGFloat?
+    @Environment(\.panelTextScale) private var scale
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if let elapsed {
+                    Circle().fill(Color.tingAmber).frame(width: 8, height: 8)
+                        .background(Circle().fill(Color.tingPanel).padding(-1))
+                        .offset(y: elapsed * 30 * scale - 4)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Free time, laid out as an event and all in green. Not a stop for the arrows.
+private struct ScheduleFreeRow: View {
+    let slot: ScheduleFreeSlot
+    let now: Date
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        // Today's slot going on starts now.
+        let isRunning = slot.start <= now && slot.end > now
+        let length = ScheduleFormat.left(until: slot.end, at: slot.start)
+        HStack(alignment: .top, spacing: 10) {
+            ScheduleRowTimes(top: ScheduleFormat.time(slot.start), bottom: isRunning ? "\(length) left" : length, isRunning: isRunning,
+                             ink: .tingSuccess, muted: .tingSuccess)
+            Rectangle().fill(Color.tingSuccess.opacity(0.5)).frame(width: 4, height: 30 * scale)
+                .modifier(ScheduleRunningDot(elapsed: isRunning ? 0 : nil))
+            Text("Free").scaledFont(size: 12.5, weight: isRunning ? .semibold : .medium).foregroundStyle(Color.tingSuccess)
             Spacer(minLength: 0)
         }
-        .scaledFont(size: 11)
-        .foregroundStyle(Color.tingSuccess)
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
         .padding(.horizontal, PickerMetrics.rowInset)
-        .accessibilityElement(children: .combine)
+        .frame(minHeight: PickerMetrics.rowHeight * scale)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(isRunning ? "Now, " : "")\(ScheduleFormat.range(slot.start, slot.end)), Free for \(length)")
     }
 }
 
@@ -763,7 +856,7 @@ enum ScheduleFormat {
         let calendar = browser.calendar
         switch browser.mode {
         case .schedule:
-            return monthTitle(model.scrolledDay ?? model.listDay)
+            return monthTitle(model.markedDay)
         case .day, .week:
             let days = browser.gridDays
             guard let first = days.first, let last = days.last else { return "" }
@@ -857,6 +950,14 @@ enum ScheduleFormat {
     }
 
     static func range(_ start: Date, _ end: Date) -> String { "\(time(start))–\(time(end))" }
+
+    /// "Next: tomorrow 09:30, Standup"; the time first, so that a long title gives way.
+    static func next(_ event: ScheduleEvent?, hidden: Bool, now: Date) -> String {
+        guard let event else { return "No busy events in the next \(SchedulePlanner.defaultDayCount - 1) days" }
+        let isTomorrow = calendar.isDate(event.start, inSameDayAs: ScheduleDates.day(1, after: now, calendar: calendar))
+        let when = "Next: \(isTomorrow ? "tomorrow" : weekdayShort(event.start)) \(time(event.start))"
+        return hidden ? when : "\(when), \(event.title)"
+    }
 
     static func day(_ date: Date, now: Date) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return "Today, \(text("EEEEdMMM", date))" }

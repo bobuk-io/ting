@@ -37,21 +37,37 @@ struct ScheduleSettingsView: View {
 
             Section {
                 LabeledContent("Hotkey") { MyScheduleHotkeyField() }
+                Picker("Double-click on an event", selection: model.binding(\.schedule.doubleClick)) {
+                    ForEach(ScheduleDoubleClick.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             } header: { SettingsSectionTitle("My Schedule") }
             .id("schedule-hotkey")
 
             Section {
-                Toggle("Show free time", isOn: model.binding(\.schedule.showsFreeTime))
+                Toggle("Show free time between events", isOn: model.binding(\.schedule.showsFreeTime))
                 LabeledContent("Shortest free time") {
                     Stepper(value: model.binding(\.schedule.minFreeTime), in: 5...60, step: 5) {
                         Text("\(model.config.schedule.minFreeTime) min").monospacedDigit()
                     }
                 }
-                .disabled(!model.config.schedule.showsFreeTime)
-                Text("The line that says what you are in or how long you are free, and the free time between events in Schedule. All-day events do not count as busy.")
+                Text("The box above the list always says what you are in or how long you are free. All-day events do not count as busy.")
                     .font(.caption).foregroundStyle(.secondary)
             } header: { SettingsSectionTitle("Schedule view") }
             .id("schedule-view")
+
+            Section {
+                Picker("Day starts at", selection: model.binding(\.schedule.dayStartsAt)) {
+                    ForEach(ScheduleSettings.dayStartRange, id: \.self) { Text(verbatim: "\($0):00").tag($0) }
+                }
+                LabeledContent("Show at a time") {
+                    Stepper(value: model.binding(\.schedule.hoursShown), in: ScheduleSettings.hoursShownRange) {
+                        Text("\(model.config.schedule.hoursShown) hours").monospacedDigit()
+                    }
+                }
+                Text("The hours Day and Week open with. The rest of the day scrolls. A late start with many hours begins earlier, so that they fit before midnight.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } header: { SettingsSectionTitle("Day and Week") }
+            .id("schedule-hours")
 
             Section {
                 Toggle("Show invited people", isOn: model.binding(\.schedule.showsPeople))

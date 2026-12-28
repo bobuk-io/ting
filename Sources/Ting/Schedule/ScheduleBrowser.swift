@@ -118,9 +118,23 @@ final class ScheduleBrowser {
 
     func isToday(_ now: Date) -> Bool { calendar.isDate(cursor.date, inSameDayAs: now) }
 
-    /// What the views draw: the events, or with H their masked copies, `label` in place of each title.
+    /// What the views draw: the events, or with H their masked copies, `label` in place of each title and in the same order.
     func display(_ events: [ScheduleEvent], label: (ScheduleEvent) -> String) -> [ScheduleEvent] {
-        eventsHidden ? events.map { $0.masked(label($0)) } : events
+        guard eventsHidden else { return events }
+        // Events of the same time stand by title, which the copies do not have.
+        var ranks: [String: Int] = [:]
+        var last: (event: ScheduleEvent, rank: Int)?
+        for event in events.sorted(by: SchedulePlanner.eventOrder) {
+            let isTied = last.map { $0.event.isAllDay == event.isAllDay && $0.event.start == event.start && $0.event.end == event.end } ?? false
+            let rank = isTied ? (last?.rank ?? 0) + 1 : 0
+            ranks[event.id] = rank
+            last = (event, rank)
+        }
+        return events.map { event in
+            var copy = event.masked(label(event))
+            copy.rank = ranks[event.id] ?? 0
+            return copy
+        }
     }
 
     /// The cursor day's events in planner order, in Day and Week all-day ones by their rows. Before its own load finishes, the grid's copy stands in.
@@ -348,8 +362,27 @@ final class ScheduleBrowser {
         focusedEventID = cursorDayEvents(now: now).first?.id
     }
 
-    /// A click on an event of the cursor day; in Month and Year the keys go to the pane with it.
+    /// Day and Week: an event picked in the pane's list of the day leaves the list there, above its details, so that the
+    /// second click of a double-click meets the same event. One picked in the grid has the pane for itself.
+    private(set) var keepsDayList = false
+
+    /// What the pane has of the cursor day: its events, or only the selected one's details.
+    var paneListsDay: Bool { mode == .month || mode == .year || focusedEventID == nil || keepsDayList }
+
+    /// A click in the pane's list.
+    func focusInPane(_ eventID: String) {
+        select(eventID)
+        keepsDayList = true
+    }
+
+    /// A click on an event in the view, or the event of selecta.
     func focus(_ eventID: String) {
+        select(eventID)
+        keepsDayList = false
+    }
+
+    /// In Month and Year the keys go to the pane with the event.
+    private func select(_ eventID: String) {
         if mode == .month || mode == .year { paneFocused = true }
         endSearch()
         isOnNextEvent = false
@@ -372,24 +405,27 @@ final class ScheduleBrowser {
         isOnNextEvent = false
     }
 
-    /// ⌘↓: from the whole day its first timed event (an all-day one if it has no other), from an event its last.
-    /// ⌘↑: back to the first timed event, and from there or an all-day one the whole day.
+    /// ⌘↓: from the whole day or an all-day event the first timed event, from a timed one the last. A day with only
+    /// all-day events goes through those.
+    /// ⌘↑: back to the first timed event, and from there or an all-day one the whole day; in the day pane of Month and Year
+    /// its first event, as leaving the pane would give the next ⌘↑ to the grid.
     func jumpInDay(_ sign: Int, now: Date) {
         let events = cursorDayEvents(now: now)
+        guard let top = events.first else { return }
         let first = events.firstIndex { !$0.isAllDay } ?? 0
         let focused = events.firstIndex { $0.id == focusedEventID }
-        if sign < 0, focused ?? 0 <= first { return focusDay() }
-        guard !events.isEmpty else { return }
-        focus(events[sign > 0 && focused != nil ? events.count - 1 : first].id)
+        if sign < 0, focused ?? 0 <= first { return paneFocused ? select(top.id) : focusDay() }
+        select(events[sign > 0 && focused ?? -1 >= first ? events.count - 1 : first].id)
     }
 
-    /// Where `jumpInDay` starts from.
-    func dayPlace(now: Date) -> PanelActions.ScheduleDayPlace {
-        guard mode == .day || mode == .week else { return .noEvents }
+    /// Where `jumpInDay` starts from; `atListTop`: on the first event of the day pane, where ⌘↑ has nowhere to go.
+    func dayPlace(now: Date) -> (place: PanelActions.ScheduleDayPlace, atListTop: Bool) {
+        guard mode == .day || mode == .week || paneFocused else { return (.noEvents, false) }
         let events = cursorDayEvents(now: now)
-        guard !events.isEmpty else { return .noEvents }
-        guard let focused = events.firstIndex(where: { $0.id == focusedEventID }) else { return .day }
-        return focused <= events.firstIndex { !$0.isAllDay } ?? 0 ? .first : .later
+        guard !events.isEmpty else { return (.noEvents, false) }
+        guard let focused = events.firstIndex(where: { $0.id == focusedEventID }) else { return (.day, false) }
+        let first = events.firstIndex { !$0.isAllDay } ?? 0
+        return (focused < first ? .allDay : focused == first ? .first : .later, paneFocused && focused == 0)
     }
 
     private func focusDay() {
@@ -501,6 +537,7 @@ final class ScheduleBrowser {
         endSearch()
         focusedEventID = nil
         paneFocused = false
+        keepsDayList = false
     }
 
     // MARK: Loading
@@ -608,14 +645,13 @@ final class ScheduleBrowser {
         start..<ScheduleDates.day(count, after: start, calendar: calendar)
     }
 
-    /// What the view shows of a day: the Day and Week grids leave out declined events, Year all-day ones.
+    /// What the view shows of a day: the Day and Week grids leave out declined events.
     private func dayEvents(_ events: [ScheduleEvent], on day: Date, now: Date) -> [ScheduleEvent] {
         let all = SchedulePlanner.plan(events: events, now: now, calendar: calendar, dayCount: 1, start: day)
             .days.first?.events ?? []
         switch mode {
         case .day, .week: return all.filter { !$0.isDeclined }
-        case .year: return all.filter { !$0.isAllDay }
-        case .schedule, .month: return all
+        case .schedule, .month, .year: return all
         }
     }
 }

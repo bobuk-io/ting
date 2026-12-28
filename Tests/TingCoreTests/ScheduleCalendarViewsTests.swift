@@ -127,30 +127,19 @@ import Testing
                       start: start, end: end, isAllDay: allDay, isBusy: true)
     }
 
-    @Test func weekHoursDefaultToWorkHours() {
+    @Test func twoRowsOfAllDayEventsCountTheRest() {
         let cal = calendar()
         let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
-        let inside = event(day(2026, 12, 15, 10, in: cal), day(2026, 12, 15, 11, in: cal))
-        #expect(ScheduleDates.weekHours(events: [], days: days, calendar: cal) == 9..<18)
-        #expect(ScheduleDates.weekHours(events: [inside], days: days, calendar: cal) == 9..<18)
-    }
-
-    @Test func weekHoursWidenToTimedEventsOnly() {
-        let cal = calendar()
-        let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
-        let early = event(day(2026, 12, 14, 7, 30, in: cal), day(2026, 12, 14, 8, in: cal))
-        let late = event(day(2026, 12, 16, 19, in: cal), day(2026, 12, 16, 20, 15, in: cal))
-        let allDay = event(day(2026, 12, 17, in: cal), day(2026, 12, 18, in: cal), allDay: true)
-        let otherWeek = event(day(2026, 12, 22, 5, in: cal), day(2026, 12, 22, 6, in: cal))
-        let hours = ScheduleDates.weekHours(events: [early, late, allDay, otherWeek], days: days, calendar: cal)
-        #expect(hours == 7..<21)
-    }
-
-    @Test func weekHoursClipEventsAcrossMidnight() {
-        let cal = calendar()
-        let days = ScheduleDates.week(containing: day(2026, 12, 15, in: cal), calendar: cal)
-        let overnight = event(day(2026, 12, 15, 22, in: cal), day(2026, 12, 16, 1, in: cal))
-        #expect(ScheduleDates.weekHours(events: [overnight], days: days, calendar: cal) == 0..<24)
+        let events = [allDay("a", 14, 16, in: cal), allDay("b", 15, 15, in: cal), allDay("c", 15, 16, in: cal), allDay("d", 15, 15, in: cal)]
+        let all = ScheduleAllDayBand.layout(events, days: days, calendar: cal, maxRows: .max)
+        #expect(all.rowCount == 4 && all.rows(4, from: 1) == all)
+        let two = all.rows(2, from: 0)
+        #expect(two.bars.map(\.id) == ["a", "c"] && two.bars.map(\.row) == [0, 1])
+        #expect(two.more == [1: 2] && two.rowCount == 2)
+        // Down to a selected one.
+        let last = all.rows(2, from: 2)
+        #expect(last.bars.map(\.id) == ["b", "d"] && last.bars.map(\.row) == [0, 1])
+        #expect(last.more == [0: 1, 1: 2, 2: 2])
     }
 
     private func allDay(_ id: String, _ from: Int, _ to: Int, in cal: Calendar) -> ScheduleEvent {
@@ -295,5 +284,70 @@ import Testing
         let pair = ["z", "a"].map { ScheduleEvent(id: $0, calendarID: "c", calendarTitle: "C", title: $0, start: start, end: start.addingTimeInterval(3_600)) }
         #expect(ScheduleLanes.assign(pair) == ScheduleLanes.assign(pair.reversed()))
         #expect(ScheduleLanes.assign(pair)["a"]?.lane == 0)
+    }
+}
+
+@Suite struct ScheduleHiddenEventsTests {
+    private let visible = 9.0...18.0
+
+    @Test func onlyEventsWhollyOutOfViewCount() {
+        let blocks = [6.0...7.0, 7.5...8.0, 8.5...9.5, 10.0...11.0, 17.5...19.0, 19.0...20.0, 7.0...22.0]
+        #expect(ScheduleHiddenEvents.counts(blocks, visible: visible) == .init(above: 2, below: 1))
+        #expect(ScheduleHiddenEvents.counts([], visible: visible) == .init())
+        #expect(ScheduleHiddenEvents.counts([10.0...11.0], visible: visible) == .init(above: 0, below: 0))
+    }
+
+    /// One that ends where the view begins, or starts where it ends, has no part in it.
+    @Test func anEventAtTheEdgeIsOutOfView() {
+        #expect(ScheduleHiddenEvents.counts([8.0...9.0, 18.0...19.0], visible: visible) == .init(above: 1, below: 1))
+        #expect(ScheduleHiddenEvents.counts([8.0...9.1, 17.9...19.0], visible: visible) == .init())
+        #expect(ScheduleHiddenEvents.counts([8.0...9.01, 17.99...19.0], visible: visible, tolerance: 0.02) == .init(above: 1, below: 1))
+    }
+
+    /// Four hours of the view under all-day events hide what lies there.
+    @Test func allDayEventsCoverTheUpperHours() throws {
+        let open = try #require(ScheduleHiddenEvents.visibleHours(top: 8, height: 10, covered: 0))
+        let covered = try #require(ScheduleHiddenEvents.visibleHours(top: 8, height: 10, covered: 2))
+        #expect(open == 8.0...18.0)
+        #expect(covered == 10.0...18.0)
+        let blocks = [8.5...9.5, 9.5...10.5]
+        #expect(ScheduleHiddenEvents.counts(blocks, visible: open) == .init())
+        #expect(ScheduleHiddenEvents.counts(blocks, visible: covered) == .init(above: 1, below: 0))
+        #expect(ScheduleHiddenEvents.visibleHours(top: 8, height: 1, covered: 1) == nil)
+    }
+
+    @Test func theNearestEventIsTheOneBesideTheEdge() {
+        let blocks = [1.0...2.0, 3.0...4.0, 5.0...8.0, 6.0...7.0, 19.0...20.0, 21.0...22.0, 19.0...19.5]
+        #expect(ScheduleHiddenEvents.nearest(blocks, past: .above, of: visible) == 5.0...8.0)
+        #expect(ScheduleHiddenEvents.nearest(blocks, past: .below, of: visible) == 19.0...19.5)
+        #expect(ScheduleHiddenEvents.nearest([10.0...11.0], past: .above, of: visible) == nil)
+        #expect(ScheduleHiddenEvents.nearest([10.0...11.0, 8.0...9.5], past: .below, of: visible) == nil)
+    }
+
+    /// A five-minute event is drawn higher than its time, and that part shows.
+    @Test func aShortEventCountsAsItIsDrawn() {
+        let block = ScheduleHiddenEvents.block(8.8...8.9, minimum: 0.3)
+        #expect(ScheduleHiddenEvents.counts([block], visible: visible) == .init())
+        #expect(ScheduleHiddenEvents.block(8.0...9.0, minimum: 0.3) == 8.0...9.0)
+    }
+
+    @Test func aLabelHasOnlyTheDirectionAndTheCount() {
+        #expect(ScheduleHiddenEvents.label(1, .above) == "1 event above")
+        #expect(ScheduleHiddenEvents.label(3, .above) == "3 events above")
+        #expect(ScheduleHiddenEvents.label(1, .below) == "1 event below")
+        #expect(ScheduleHiddenEvents.label(12, .below) == "12 events below")
+    }
+
+    /// An event over midnight is hidden in the column of each of its days on its own.
+    @Test func anEventOverMidnightHasABlockInEachColumn() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        func hour(_ day: Int, _ hour: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 6, day: day, hour: hour))! }
+        func counts(_ day: Int) throws -> ScheduleHiddenEvents.Counts {
+            let hours = try #require(ScheduleDates.clockHours(from: hour(9, 22), to: hour(10, 3), on: hour(day, 0), calendar: calendar))
+            return ScheduleHiddenEvents.counts([hours], visible: visible)
+        }
+        #expect(try counts(9) == .init(above: 0, below: 1))
+        #expect(try counts(10) == .init(above: 1, below: 0))
     }
 }

@@ -24,6 +24,8 @@ private actor FakeService: ScheduleServing {
         self.access = access
     }
 
+    func set(_ events: [ScheduleEvent]) { self.events = events }
+
     func load(from start: Date, to end: Date, calendarIDs: [String]?, meetingHosts: [ScheduleMeetingHost]) async throws -> ScheduleData {
         ScheduleData(access: access, events: access.canRead ? events.filter { $0.end > start && $0.start < end } : [])
     }
@@ -292,6 +294,47 @@ private actor FakeService: ScheduleServing {
         #expect(model.selectedEvent?.id == "tue" && model.listDay == other.startOfDay(for: date(22, 11)))
     }
 
+    /// The day marked while the list is scrolled by hand is one it shows, and other views open on what is on screen.
+    @Test func theScrolledDayEndsWhenTheListMoves() async {
+        defer { ScheduleFormat.calendar = .current }
+        let service = FakeService([event("mon", date(21, 11)), event("mon2", date(21, 13)), event("thu", date(24, 11))])
+        let model = await open(service)
+        model.listScrolled(to: date(24))
+        await go(model, .switchMode(.day))
+        #expect(model.browser.cursor.date == date(24))
+
+        // Details beside the list are of another day than the one on top.
+        await go(model, .switchMode(.schedule))
+        await go(model, .today)
+        await go(model, .toggleDetails)
+        model.listScrolled(to: date(24))
+        await go(model, .switchMode(.day))
+        #expect(model.browser.cursor.date == date(21))
+        await go(model, .toggleDetails)
+
+        // The selected event is gone: the list goes to another one.
+        await go(model, .switchMode(.schedule))
+        await go(model, .today)
+        #expect(model.selectedEvent?.id == "mon")
+        model.listScrolled(to: date(24))
+        await service.set([event("mon2", date(21, 13)), event("thu", date(24, 11))])
+        model.calendarStoreDidChange()
+        await model.refresh(at: model.now)
+        await model.loadBrowse()
+        #expect(model.selectedEvent?.id == "mon2" && model.scrolledDay == nil)
+
+        // S in Schedule keeps the event picked before the scroll.
+        model.listScrolled(to: date(24))
+        await go(model, .switchMode(.schedule))
+        #expect(model.selectedEvent?.id == "mon2" && model.browser.cursor.date == date(21))
+
+        model.listScrolled(to: date(24))
+        var other = calendar
+        other.timeZone = TimeZone(secondsFromGMT: calendar.timeZone.secondsFromGMT(for: date(21)) - 6 * 3_600)!
+        model.updateNow(model.now.addingTimeInterval(1), calendar: other)
+        #expect(model.scrolledDay == nil && model.markedDay == model.browser.cursor.date)
+    }
+
     @Test func viewsFillOnceAccessIsAllowed() async {
         let model = await open(FakeService([event("mon", date(21, 10))], access: .notDetermined))
         await go(model, .switchMode(.day))
@@ -468,6 +511,135 @@ private actor FakeService: ScheduleServing {
             await go(model, .show(date(24)))
             #expect(jumps() == ["-", "-"])
         }
+    }
+
+    /// In the day pane of Month and Year ⌘↑ and ⌘↓ go to the day's events, as in Day, and never out of the pane.
+    @Test func commandArrowsJumpInTheDayPane() async {
+        let model = await open(FakeService([event("holiday", date(21), until: date(22)), event("trip", date(21), until: date(22)),
+                                            event("mon", date(21, 10)), event("noon", date(21, 12)), event("late", date(21, 15))]))
+        func jumps() -> [String] {
+            ScheduleView.actions(model: model, onRefresh: {}, onClose: {}).map(\.action)
+                .filter { [.jumpUp, .jumpDown].contains($0.id) }.map { $0.isEnabled ? $0.title : "-" }
+        }
+        for mode in [ScheduleViewMode.month, .year] {
+            await go(model, .switchMode(mode))
+            #expect(jumps() == [], "\(mode)")
+            await go(model, .enterPane)
+            #expect(model.browser.focusedEventID == "holiday" && jumps() == ["-", "First Event"], "\(mode)")
+            for (sign, id, titles) in [(1, "mon", ["First Event", "Last Event"]), (1, "late", ["First Event", "Last Event"]),
+                                       (-1, "mon", ["First Event", "Last Event"]), (-1, "holiday", ["-", "First Event"]),
+                                       (-1, "holiday", ["-", "First Event"])] {
+                await go(model, .jumpInDay(sign))
+                #expect(model.browser.focusedEventID == id && jumps() == titles, "\(mode) \(id)")
+                #expect(model.browser.paneFocused && model.browser.cursor.date == date(21), "\(mode)")
+            }
+            await go(model, .stepBack)
+            // The pane of a day without events keeps the keys.
+            await go(model, .show(date(24)))
+            await go(model, .togglePane)
+            for sign in [-1, 1] { await go(model, .jumpInDay(sign)) }
+            #expect(model.browser.paneFocused && jumps() == [], "\(mode)")
+            await go(model, .togglePane)
+            await go(model, .show(date(21)))
+        }
+    }
+
+    /// Day and Week: the pane lists a day without a selected event; one picked there leaves the list, one of the grid does not.
+    @Test func thePaneListsTheSelectedDay() async {
+        let model = await open(twoDays)
+        for mode in [ScheduleViewMode.day, .week] {
+            await go(model, .switchMode(mode))
+            model.browser.focus("late")
+            // "+2 more" on a day, also on the one with the selected event.
+            await go(model, .show(date(21)))
+            await go(model, .showDetails)
+            let browser = model.browser
+            #expect(browser.mode == mode && browser.paneShown && browser.focusedEventID == nil && browser.paneListsDay, "\(mode)")
+            browser.focusInPane("late")
+            #expect(browser.focusedEventID == "late" && browser.paneListsDay && !browser.paneFocused, "\(mode)")
+            await go(model, .moveEvent(-1))
+            #expect(browser.focusedEventID != "late" && browser.paneListsDay, "\(mode): the keys keep it")
+            await go(model, .jumpInDay(1))
+            #expect(browser.focusedEventID == "late" && browser.paneListsDay, "\(mode): ⌘↓ too")
+            browser.focus("late")
+            #expect(!browser.paneListsDay, "\(mode)")
+            await go(model, .showDetails)
+            await go(model, .toggleDetails)
+        }
+    }
+
+    /// Every view lists a day's all-day events, Year too: a holiday is not "No events".
+    @Test func yearListsAllDayEvents() async {
+        let model = await open(FakeService([event("holiday", date(21), until: date(22)), event("mon", date(21, 10))]))
+        for mode in ScheduleViewMode.allCases {
+            await go(model, .switchMode(mode))
+            #expect(model.browser.cursorDayEvents(now: date(21, 9)).map(\.id) == ["holiday", "mon"], "\(mode)")
+        }
+    }
+
+    @Test func theGridScrollsOnlyAsFarAsAnEventNeeds() {
+        func top(_ event: ClosedRange<Double>) -> Double { ScheduleGridScroller.top(showing: event, from: 9, visible: 10) }
+        #expect(top(10...11) == 9 && top(18...19) == 9)
+        #expect(top(7.5...8) == 7.5 && top(8...12) == 8)
+        #expect(top(20...21.5) == 11.5)
+        // Longer than the view: from its start.
+        #expect(top(10...23) == 10)
+        // An hour of the view is under the all-day events.
+        func below(_ event: ClosedRange<Double>) -> Double { ScheduleGridScroller.top(showing: event, from: 9, visible: 10, covered: 1) }
+        #expect(below(10...11) == 9 && below(9.5...10) == 8.5 && below(0...1) == -1 && below(18.5...19.5) == 9.5)
+    }
+
+    /// ⌘↓ from any all-day event goes to the first timed one, not past it to the last.
+    @Test func commandDownFromAnAllDayEventGoesToTheFirstTimedOne() async {
+        func allDay(_ id: String) -> ScheduleEvent {
+            var event = event(id, date(21), until: date(22))
+            event.isAllDay = true
+            return event
+        }
+        for mode in [ScheduleViewMode.day, .week] {
+            let model = await open(FakeService([allDay("trip"), allDay("visit"), event("mon", date(21, 10)), event("noon", date(21, 12)), event("late", date(21, 15))]))
+            await go(model, .switchMode(mode))
+            func jumps() -> [String] {
+                ScheduleView.actions(model: model, onRefresh: {}, onClose: {}).map(\.action)
+                    .filter { [.jumpUp, .jumpDown].contains($0.id) && $0.isEnabled }.map(\.title)
+            }
+            for id in ["trip", "visit"] {
+                model.browser.focus(id)
+                #expect(jumps() == ["Whole Day", "First Event"])
+                await go(model, .jumpInDay(1))
+                #expect(model.browser.focusedEventID == "mon", "\(mode) \(id)")
+                await go(model, .jumpInDay(1))
+                #expect(model.browser.focusedEventID == "late", "\(mode) \(id)")
+            }
+            model.browser.focus("visit")
+            await go(model, .jumpInDay(-1))
+            #expect(model.browser.focusedEventID == nil)
+
+            // Nothing but all-day events: the last of them.
+            let days = await open(FakeService([allDay("trip"), allDay("visit")]))
+            await go(days, .switchMode(mode))
+            days.browser.focus("trip")
+            await go(days, .jumpInDay(1))
+            #expect(days.browser.focusedEventID == "visit", "\(mode)")
+        }
+    }
+
+    /// Events of one time stand by title; with H they stay where they were, in the list and in the grid.
+    @Test func hiddenEventsKeepTheirOrder() async {
+        func named(_ id: String, _ title: String, _ start: Date, until end: Date? = nil) -> ScheduleEvent {
+            var event = event(id, start, until: end)
+            event.title = title
+            event.isAllDay = end != nil
+            return event
+        }
+        let model = await open(FakeService([named("a", "Zebra", date(21), until: date(22)), named("b", "Apple", date(21), until: date(22)),
+                                            named("c", "Zoo", date(21, 10)), named("d", "Art", date(21, 10))]))
+        func order() -> [String] { model.dayPlan.days.first { $0.date == date(21) }?.events.map(\.id) ?? [] }
+        #expect(order() == ["b", "a", "d", "c"])
+        await go(model, .toggleHidden)
+        #expect(order() == ["b", "a", "d", "c"])
+        let grid = model.browser.display(model.browser.detailEvents) { _ in "Busy" }.sorted(by: SchedulePlanner.eventOrder)
+        #expect(grid.map(\.id) == ["b", "a", "d", "c"] && grid.allSatisfy { $0.title == "Busy" })
     }
 
     /// With H an all-day event does not tell whether it is free.
@@ -774,8 +946,10 @@ private actor FakeService: ScheduleServing {
         #expect(dimmed() == ["calendar", "join"], "neither a Calendar link nor a meeting")
         await go(model, .show(date(23)))
         #expect(dimmed() == ["calendar", "join"], "no event")
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
         controller.perform(.openEvent)
-        #expect(opened.isEmpty && model.isOpen && model.message == nil)
+        #expect(opened.isEmpty && model.isOpen && toasts == [])
         await go(model, .today)
         await go(model, .toggleHidden)
         #expect(dimmed() == ["calendar"], "↩ joins with hidden titles too")
@@ -888,7 +1062,7 @@ private actor FakeService: ScheduleServing {
             }
             model.browser.focus("leave")
             await go(model, .jumpInDay(1))
-            #expect(model.browser.focusedEventID == "late")
+            #expect(model.browser.focusedEventID == "early")
             model.browser.focus("leave")
             await go(model, .jumpInDay(-1))
             #expect(model.browser.focusedEventID == nil)
@@ -971,7 +1145,6 @@ private actor FakeService: ScheduleServing {
 
     // MARK: ↩ with titles shown and hidden
 
-    private static let secrets = ["ORCHID", "Google Meet", "meet.google.com", "VELVETROOM"]
 
     private func meeting(_ id: String, _ start: Date, linked: Bool = true) -> ScheduleEvent {
         ScheduleEvent(id: id, calendarID: "c", calendarTitle: "VELVETROOM calendar", title: "ORCHID \(id)", location: "VELVETROOM",
@@ -1021,6 +1194,42 @@ private actor FakeService: ScheduleServing {
         return (panel, controller)
     }
 
+    /// The box's second line on a day without more events: the next timed event, never its title with H.
+    @Test func theNextDaysEventIsTheFirstTimedOne() async throws {
+        var allDay = event("trip", date(22, 0))
+        allDay.isAllDay = true
+        let model = await open(FakeService([event("today", date(21, 10)), allDay, event("later", date(23, 9)), event("next", date(22, 11))]))
+        let next = try #require(model.nextDayEvent)
+        #expect(next.id == "next")
+        let line = ScheduleFormat.next(next, hidden: false, now: model.now)
+        #expect(line.hasPrefix("Next: tomorrow ") && line.hasSuffix(", \(next.title)"))
+        await go(model, .toggleHidden)
+        let hidden = ScheduleFormat.next(model.nextDayEvent, hidden: true, now: model.now)
+        #expect(hidden.hasPrefix("Next: tomorrow ") && !hidden.contains(next.title) && !hidden.contains("Busy"))
+        #expect(ScheduleFormat.next(nil, hidden: false, now: model.now) == "No busy events in the next 6 days")
+    }
+
+    /// One width for every view, kept over a restart; without a drag each view has its own.
+    @Test func theDraggedPaneWidthIsRemembered() throws {
+        let suite = "ting-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func model() -> ScheduleModel {
+            let model = ScheduleModel(service: FakeService([]), calendar: calendar, modeDefaults: defaults)
+            model.maxCardWidth = 900
+            return model
+        }
+        let first = model()
+        #expect(first.paneWidth(standard: 186, scale: 1) == 186)
+        first.setPaneWidth(320)
+        #expect(model().storedPaneWidth == nil, "only the end of a drag is stored")
+        first.savePaneWidth()
+        #expect(model().paneWidth(standard: 186, scale: 1) == 320 && model().paneWidth(standard: 150, scale: 1) == 320)
+        first.setPaneWidth(nil)
+        first.savePaneWidth()
+        #expect(model().paneWidth(standard: 150, scale: 1) == 150)
+    }
+
     /// README names this test.
     @Test(arguments: ScheduleViewMode.allCases, [false, true])
     func returnJoinsTheSelectedEventWithTitlesHidden(mode: ScheduleViewMode, hidden: Bool) async throws {
@@ -1034,18 +1243,17 @@ private actor FakeService: ScheduleServing {
     }
 
     @Test(arguments: ScheduleViewMode.allCases, [false, true])
-    func aFailedReturnSaysWhyWithoutNamingAHiddenEvent(mode: ScheduleViewMode, hidden: Bool) async throws {
-        for (linked, shown, neutral) in [(true, "Could not open the Google Meet meeting.", "Could not open the meeting."),
-                                         (false, "No meeting link found in ORCHID second.", "No meeting link found in this event.")] {
+    func aFailedReturnSaysWhyWithoutNamingTheEvent(mode: ScheduleViewMode, hidden: Bool) async throws {
+        for (linked, expected) in [(true, "error: Could not open the meeting."), (false, "warning: No meeting link found in this event.")] {
             var opened: [URL] = []
             let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10), linked: linked)])
             let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return false }
+            var toasts: [String] = []
+            controller.onToast = { message, kind in toasts.append("\(kind): \(message)") }
             try pressReturn(panel)
             #expect(opened == (linked ? [url("second")] : []))
             #expect(controller.isOpen && controller.model.joinTarget?.id == "second", "the panel and the selection stay")
-            let message = try #require(controller.model.message)
-            #expect(message == (hidden ? neutral : shown))
-            if hidden { for secret in Self.secrets { #expect(!message.contains(secret)) } }
+            #expect(toasts == [expected])
         }
     }
 
@@ -1060,9 +1268,11 @@ private actor FakeService: ScheduleServing {
         moved.meeting = ScheduleMeetingLink(url: url("moved"), platform: .googleMeet)
         await service.change(to: [meeting("first", date(21, 10)), moved])
         model.calendarStoreDidChange()
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
         try pressReturn(panel)
         #expect(opened.isEmpty && model.isOpen)
-        #expect(model.message == "Calendar changed. Try again after it refreshes.")
+        #expect(toasts == ["Calendar changed. Try again after it refreshes."])
         // Selecta's days are new, the view's are not yet.
         await model.refresh(at: date(21, 9))
         try pressReturn(panel)
@@ -1209,5 +1419,82 @@ private actor FakeService: ScheduleServing {
         await service.release()
         await read.value
         #expect(model.openExtras == nil)
+    }
+
+    // MARK: Double-click and Space
+
+    /// As it is after an install: a double-click opens the event in Calendar, and never its meeting or the details.
+    @Test(arguments: [ScheduleViewMode.schedule, .day, .week])
+    func aDoubleClickOpensCalendarByDefault(mode: ScheduleViewMode) async throws {
+        #expect(Config().schedule.doubleClick == .calendar)
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (_, controller) = try await panelOnSecondEvent(mode, hidden: false, service) { opened.append($0); return true }
+        controller.configure(Config())
+        let event = try #require(controller.model.actionTarget)
+        controller.perform(.doubleClickEvent)
+        #expect(opened == [try #require(event.calendarURL)])
+        #expect(opened.first?.host != "meet.google.com")
+        #expect(!controller.model.browser.paneShown && !controller.isOpen)
+    }
+
+    /// Settings › My Schedule › Double-click on an event: the binding of its picker, through the config to the panel.
+    @Test(arguments: [false, true]) func theSettingMakesADoubleClickJoin(hidden: Bool) async throws {
+        _ = NSApplication.shared
+        let store = ConfigStore(url: folder.url.appendingPathComponent("settings-\(hidden).json"))
+        try store.write(Config())
+        let app = AppModel(presentsWindows: false, store: store, hotkeys: HotkeyService(register: { _, _ in .active }),
+                           scheduleService: FakeService([]))
+        app.reload()
+        let picker = app.binding(\.schedule.doubleClick)
+        #expect(picker.wrappedValue == .calendar)
+        #expect(app.schedule.model.doubleClick == .calendar)
+        picker.wrappedValue = .join
+        #expect(app.schedule.model.doubleClick == .join, "the panel follows the setting")
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/Ting/Settings/ScheduleSettings.swift"), encoding: .utf8)
+        #expect(source.contains(#"Picker("Double-click on an event", selection: model.binding(\.schedule.doubleClick))"#))
+
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (_, controller) = try await panelOnSecondEvent(.week, hidden: hidden, service) { opened.append($0); return true }
+        controller.configure(app.config)
+        controller.perform(.doubleClickEvent)
+        #expect(opened == [url("second")])
+        #expect(!controller.isOpen)
+    }
+
+    /// Calendar would show the title: with H a double-click opens nothing, exactly as ⌘O.
+    @Test(arguments: [ScheduleViewMode.schedule, .day, .week])
+    func withHiddenTitlesADoubleClickOpensNoCalendar(mode: ScheduleViewMode) async throws {
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (panel, controller) = try await panelOnSecondEvent(mode, hidden: true, service) { opened.append($0); return true }
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
+        for action in [ScheduleKeyAction.doubleClickEvent, .openEvent] {
+            controller.perform(action)
+            #expect(opened.isEmpty && toasts.isEmpty, "\(action)")
+            #expect(controller.isOpen && controller.model.joinTarget?.id == "second", "\(action)")
+            #expect(!controller.model.browser.paneShown, "\(action)")
+        }
+        // With titles shown again the same double-click opens it.
+        try press(panel, "h")
+        controller.perform(.doubleClickEvent)
+        #expect(opened.count == 1)
+    }
+
+    /// `Space` keeps the details that a double-click used to open, with titles shown and hidden.
+    @Test(arguments: [ScheduleViewMode.schedule, .day, .week], [false, true])
+    func spaceStillOpensTheDetails(mode: ScheduleViewMode, hidden: Bool) async throws {
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return true }
+        #expect(!controller.model.browser.paneShown)
+        try press(panel, VirtualKey.space, " ")
+        #expect(controller.model.browser.paneShown && controller.model.joinTarget?.id == "second")
+        try press(panel, VirtualKey.space, " ")
+        #expect(!controller.model.browser.paneShown)
+        #expect(opened.isEmpty)
     }
 }

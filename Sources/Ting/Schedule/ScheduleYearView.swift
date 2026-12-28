@@ -43,8 +43,9 @@ struct ScheduleYearView: View {
 /// The small month beside the Schedule list: the month scrolled to, with the day of the selected event. A click
 /// moves to a day.
 struct ScheduleMonthAside: View {
+    let model: ScheduleModel
+    /// The selected event's day, or the one at the top of a list scrolled by hand.
     let day: Date
-    let shown: Date
     let now: Date
     let calendar: Calendar
     /// Details are on, and no event is selected.
@@ -53,16 +54,18 @@ struct ScheduleMonthAside: View {
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
-        let width = ScheduleSidePane.contentWidth * scale
+        let _ = ScheduleUpdates.note(.month)
+        let width = model.paneWidth(standard: ScheduleSidePane.contentWidth, scale: scale) * scale
         VStack(alignment: .leading, spacing: 12) {
-            ScheduleMiniMonth(month: ScheduleDates.monthStart(of: shown, calendar: calendar), showsYear: false,
-                              cursorDay: dayNumber(day, in: shown, calendar: calendar),
-                              todayDay: dayNumber(now, in: shown, calendar: calendar), calendar: calendar,
+            let month = ScheduleDates.monthStart(of: day, calendar: calendar)
+            ScheduleMiniMonth(month: month, showsYear: false,
+                              cursorDay: calendar.component(.day, from: day),
+                              // Also among the neighbours' days: Year has today once, in its own month.
+                              todayDay: ScheduleDates.dayCount(from: month, to: now, calendar: calendar) + 1, calendar: calendar,
                               metrics: ScheduleMiniMonthMetrics(daySize: 11 * scale, rowHeight: 20 * scale, cellWidth: width / 7),
                               gridFocused: true, onSelect: onSelect)
             if asksForEvent { ScheduleSidePane.hint }
         }
-        .modifier(ScheduleSidePaneFrame())
     }
 }
 
@@ -169,8 +172,8 @@ private struct ScheduleMiniMonth: View, Equatable {
                                 dayLabel("\(day)", isToday: day == todayDay, isCursor: day == cursorDay)
                             } else {
                                 // The neighbouring months' days that fill the six weeks, faded.
-                                dayLabel("\(day < 1 ? previous + day : day - length)", isToday: false, isCursor: day == cursorDay)
-                                    .opacity(day == cursorDay ? 1 : 0.3)
+                                dayLabel("\(day < 1 ? previous + day : day - length)", isToday: day == todayDay, isCursor: day == cursorDay)
+                                    .opacity(day == cursorDay || day == todayDay ? 1 : 0.3)
                             }
                         }
                     }

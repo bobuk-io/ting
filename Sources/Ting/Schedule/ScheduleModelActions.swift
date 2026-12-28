@@ -26,7 +26,6 @@ extension ScheduleModel {
     }
 
     func apply(_ action: ScheduleKeyAction) -> ScheduleActionResult {
-        clearMessage()
         // People and notes go at once with the details they were read for.
         defer { if !mayShowExtras { dropExtras() } }
         switch action {
@@ -35,6 +34,8 @@ extension ScheduleModel {
         // With H every other key works as usual, on "Busy" blocks. Not this one: Calendar would show the event.
         case .openEvent:
             return browser.eventsHidden ? .handled : .open
+        case .doubleClickEvent:
+            return apply(doubleClick == .join ? .join : .openEvent)
         case .toggleHidden:
             browser.toggleHidden()
             return .load
@@ -87,12 +88,17 @@ extension ScheduleModel {
             browser.showDetails()
             return .load
         case .switchMode(let mode):
-            adoptPickedDay()
+            // The key of the view on screen keeps the day and the selection; the view is still the one to come back to.
+            guard mode != self.mode else {
+                browser.switchMode(mode)
+                return .handled
+            }
+            adoptMarkedDay()
             browser.switchMode(mode)
             dropListSelection()
             return .load
         case .move(let step):
-            adoptPickedDay()
+            adoptMarkedDay()
             browser.move(step)
             dropListSelection()
             return .load
@@ -103,6 +109,7 @@ extension ScheduleModel {
         case .today:
             browser.goToToday(now)
             dropListSelection()
+            startGrid()
             return .load
         }
     }

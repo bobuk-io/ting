@@ -567,6 +567,7 @@ final class AppModel {
         launchaModel.onOpenScratchpad = { [weak self] in self?.openScratchpad() }
         lingva.store.onUpdate = { [weak self] change in self?.update { change(&$0.lingva) } }
         schedule.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .schedule) }
+        schedule.onToast = { [weak self] message, kind in self?.toast.show(message, kind: kind) }
         schedule.onShowActions = { [weak self] in self?.showPanelActions(.schedule) }
         launchaModel.onCopyValue = { [weak self] value, expression in self?.copyValue(value, expression: expression) }
         launchaModel.onStartMicro = { [weak self] start in

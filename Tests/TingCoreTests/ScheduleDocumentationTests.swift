@@ -25,11 +25,11 @@ import Testing
         "**Schedule** (`S`), the first view, is a list of days without an end", "**Day** (`D`) has an hour grid of one to five days",
         "**Week** (`W`) seven day columns", "**Month** (`M`) shows events in the days", "**Year** (`Y`) all 12 months",
         "`T` goes to today", "Changing the view keeps the date", "in the view you used last, also after a restart",
-        "`Space` or a double-click shows the place", "`⌘O` opens the selected event in Calendar",
+        "`Space` shows the place", "`⌘O` or a double-click opens the selected event in Calendar",
         // Titles
         "press `H` in the panel, on any keyboard layout", "a grey \"Busy\" with its time", "Titles stay hidden, also after a restart",
         "It works only inside My Schedule", "Calendar and meeting apps still show names", "does not detect screen sharing",
-        "\"Titles hidden · H to show\"", "`Return` still joins the selected event's meeting", "names neither the event nor the service",
+        "a crossed-out eye beside its title", "`Return` still joins the selected event's meeting", "names neither the event nor the service",
         "without marks on days with events", "`⌘R` refreshes",
         // Statuses
         "**Accepted**, **Tentative**, **Not answered** or **Declined**", "so does an all-day event",
@@ -60,15 +60,43 @@ import Testing
         // The four stand together, under one item.
         let start = try #require(notes.range(of: "**My Schedule: four habits to change.**\n"))
         #expect(notes[start.upperBound...].components(separatedBy: "\n").prefix { $0.hasPrefix("  - ") }.count == 4)
-        for fact in ["Schedule (`S`, the list), Day (`D`, the hour grid)", "a double-click opens the details", "⌘← and ⌘→ go back and forward",
+        for fact in ["Schedule (`S`, the list), Day (`D`, the hour grid)", "a double-click opens the event in Calendar", "⌘← and ⌘→ go back and forward",
                      "`T` goes to today", "⌘R refreshes", "Year does not mark days with events", "also after a restart",
                      "Return still joins the selected event's meeting while titles are hidden", "name neither the event nor the service"] {
             #expect(guide.contains(fact), "CONFIGURING: \(fact)")
         }
+        for text in [readme, guide] { #expect(text.contains("a crossed-out eye beside its title")) }
         for text in [readme, guide, notes] {
-            #expect(text.contains("\"Titles hidden · H to show\""))
             #expect(!text.contains("until Ting quits"))
         }
+    }
+
+    /// What a double-click does now, and the hours of Day and Week, in the README, the settings guide and the next notes.
+    @Test func theDoubleClickAndTheHoursAreTheSameEverywhere() throws {
+        let readme = try schedule()
+        let guide = try text("docs/CONFIGURING.md")
+        let notes = try notes(with: "**My Schedule: a double-click opens the event in Calendar**")
+        for (name, text) in [("README", readme), ("CONFIGURING", guide), ("notes", notes)] {
+            #expect(text.contains("**Settings › My Schedule › Double-click on an event**"), "\(name): the setting")
+            #expect(text.contains("`↑ 2` or `↓ 1`") && text.contains("wholly out of view there"), "\(name): the marks")
+            #expect(text.contains("scrolls to the nearest one"), "\(name): a click on a mark")
+        }
+        for fact in ["a double-click used to open the details, which is now only `Space`", "can make it join the meeting instead",
+                     "`⌘O` does nothing, and neither does a double-click set to Calendar",
+                     "open with the hours from 9:00 to midnight, scroll to the rest of the day"] {
+            #expect(readme.contains(fact), "README: \(fact)")
+        }
+        for fact in ["`calendar` (default) opens it in Calendar, `join` joins its meeting", "Up to 0.12.0 it opened the details; `Space` does that",
+                     "`calendar` does nothing, just like ⌘O", "the rest of the 24 hours scrolls"] {
+            #expect(guide.contains(fact), "CONFIGURING: \(fact)")
+        }
+        for fact in ["no longer the details; `Space` still shows those", "can make it join the meeting instead",
+                     "a double-click set to Calendar does nothing, just like `⌘O`", "**My Schedule: Day and Week scroll through the whole day.**",
+                     "only a direction and a count, also with titles hidden", "Thanks to [@pavel-alay](https://github.com/pavel-alay) (#146)"] {
+            #expect(notes.contains(fact), "notes: \(fact)")
+        }
+        // The notes of 0.12.0 keep what was true then.
+        #expect(try text("docs/releases/v0.12.0.md").contains("**A double-click opens the details** of an event."))
     }
 
     /// The README names the test that keeps ↩ working with hidden titles, and that test is there.
@@ -87,7 +115,7 @@ import Testing
         let parts = row.components(separatedBy: "**Calendar ideas:**")
         #expect(parts.count == 2 && parts[1].contains("](\(Self.source))"))
         // The earlier contributions stay in the same entry, before the separate credit.
-        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)"] {
+        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)", "(#146)"] {
             #expect(parts[0].contains(earlier), "\(earlier) is gone")
         }
         // One person, one row, and no mention outside the table.

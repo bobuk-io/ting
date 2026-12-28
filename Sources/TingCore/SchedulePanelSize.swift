@@ -43,6 +43,18 @@ public enum SchedulePanelSize {
                       height: heightChanged ? newSize.height : base.height)
     }
 
+    /// The pane beside a view: the narrowest one, and what the view keeps, both at 100 % text.
+    public static let minimumPaneWidth: CGFloat = 150
+    public static let minimumViewWidth: CGFloat = 300
+
+    /// The pane's width at 100 % text: the dragged one, or the view's own, as far as the view beside it keeps its room.
+    /// `contentWidth` is what the view and the pane share.
+    public static func paneWidth(stored: CGFloat?, standard: CGFloat, contentWidth: CGFloat, textScale: CGFloat = 1) -> CGFloat {
+        guard let stored, stored.isFinite else { return standard }
+        let widest = max(standard, (contentWidth / textScale - minimumViewWidth).rounded(.down))
+        return min(max(stored, minimumPaneWidth), widest)
+    }
+
     /// The narrowest panel for the text scale: wide enough for event titles beside the times and badges.
     public static func minimumWidth(textScale: CGFloat) -> CGFloat {
         (minimum.width * max(1, textScale)).rounded()
