@@ -1420,4 +1420,81 @@ private actor FakeService: ScheduleServing {
         await read.value
         #expect(model.openExtras == nil)
     }
+
+    // MARK: Double-click and Space
+
+    /// As it is after an install: a double-click opens the event in Calendar, and never its meeting or the details.
+    @Test(arguments: [ScheduleViewMode.schedule, .day, .week])
+    func aDoubleClickOpensCalendarByDefault(mode: ScheduleViewMode) async throws {
+        #expect(Config().schedule.doubleClick == .calendar)
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (_, controller) = try await panelOnSecondEvent(mode, hidden: false, service) { opened.append($0); return true }
+        controller.configure(Config())
+        let event = try #require(controller.model.actionTarget)
+        controller.perform(.doubleClickEvent)
+        #expect(opened == [try #require(event.calendarURL)])
+        #expect(opened.first?.host != "meet.google.com")
+        #expect(!controller.model.browser.paneShown && !controller.isOpen)
+    }
+
+    /// Settings › My Schedule › Double-click on an event: the binding of its picker, through the config to the panel.
+    @Test(arguments: [false, true]) func theSettingMakesADoubleClickJoin(hidden: Bool) async throws {
+        _ = NSApplication.shared
+        let store = ConfigStore(url: folder.url.appendingPathComponent("settings-\(hidden).json"))
+        try store.write(Config())
+        let app = AppModel(presentsWindows: false, store: store, hotkeys: HotkeyService(register: { _, _ in .active }),
+                           scheduleService: FakeService([]))
+        app.reload()
+        let picker = app.binding(\.schedule.doubleClick)
+        #expect(picker.wrappedValue == .calendar)
+        #expect(app.schedule.model.doubleClick == .calendar)
+        picker.wrappedValue = .join
+        #expect(app.schedule.model.doubleClick == .join, "the panel follows the setting")
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/Ting/Settings/ScheduleSettings.swift"), encoding: .utf8)
+        #expect(source.contains(#"Picker("Double-click on an event", selection: model.binding(\.schedule.doubleClick))"#))
+
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (_, controller) = try await panelOnSecondEvent(.week, hidden: hidden, service) { opened.append($0); return true }
+        controller.configure(app.config)
+        controller.perform(.doubleClickEvent)
+        #expect(opened == [url("second")])
+        #expect(!controller.isOpen)
+    }
+
+    /// Calendar would show the title: with H a double-click opens nothing, exactly as ⌘O.
+    @Test(arguments: [ScheduleViewMode.schedule, .day, .week])
+    func withHiddenTitlesADoubleClickOpensNoCalendar(mode: ScheduleViewMode) async throws {
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (panel, controller) = try await panelOnSecondEvent(mode, hidden: true, service) { opened.append($0); return true }
+        var toasts: [String] = []
+        controller.onToast = { message, _ in toasts.append(message) }
+        for action in [ScheduleKeyAction.doubleClickEvent, .openEvent] {
+            controller.perform(action)
+            #expect(opened.isEmpty && toasts.isEmpty, "\(action)")
+            #expect(controller.isOpen && controller.model.joinTarget?.id == "second", "\(action)")
+            #expect(!controller.model.browser.paneShown, "\(action)")
+        }
+        // With titles shown again the same double-click opens it.
+        try press(panel, "h")
+        controller.perform(.doubleClickEvent)
+        #expect(opened.count == 1)
+    }
+
+    /// `Space` keeps the details that a double-click used to open, with titles shown and hidden.
+    @Test(arguments: [ScheduleViewMode.schedule, .day, .week], [false, true])
+    func spaceStillOpensTheDetails(mode: ScheduleViewMode, hidden: Bool) async throws {
+        var opened: [URL] = []
+        let service = FakeService([meeting("first", date(21, 10)), meeting("second", date(21, 10))])
+        let (panel, controller) = try await panelOnSecondEvent(mode, hidden: hidden, service) { opened.append($0); return true }
+        #expect(!controller.model.browser.paneShown)
+        try press(panel, VirtualKey.space, " ")
+        #expect(controller.model.browser.paneShown && controller.model.joinTarget?.id == "second")
+        try press(panel, VirtualKey.space, " ")
+        #expect(!controller.model.browser.paneShown)
+        #expect(opened.isEmpty)
+    }
 }

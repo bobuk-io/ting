@@ -71,6 +71,34 @@ import Testing
         }
     }
 
+    /// What a double-click does now, and the hours of Day and Week, in the README, the settings guide and the next notes.
+    @Test func theDoubleClickAndTheHoursAreTheSameEverywhere() throws {
+        let readme = try schedule()
+        let guide = try text("docs/CONFIGURING.md")
+        let notes = try notes(with: "**My Schedule: a double-click opens the event in Calendar**")
+        for (name, text) in [("README", readme), ("CONFIGURING", guide), ("notes", notes)] {
+            #expect(text.contains("**Settings › My Schedule › Double-click on an event**"), "\(name): the setting")
+            #expect(text.contains("`↑ 2` or `↓ 1`") && text.contains("wholly out of view there"), "\(name): the marks")
+            #expect(text.contains("scrolls to the nearest one"), "\(name): a click on a mark")
+        }
+        for fact in ["a double-click used to open the details, which is now only `Space`", "can make it join the meeting instead",
+                     "`⌘O` does nothing, and neither does a double-click set to Calendar",
+                     "open with the hours from 9:00 to midnight, scroll to the rest of the day"] {
+            #expect(readme.contains(fact), "README: \(fact)")
+        }
+        for fact in ["`calendar` (default) opens it in Calendar, `join` joins its meeting", "Up to 0.12.0 it opened the details; `Space` does that",
+                     "`calendar` does nothing, just like ⌘O", "the rest of the 24 hours scrolls"] {
+            #expect(guide.contains(fact), "CONFIGURING: \(fact)")
+        }
+        for fact in ["no longer the details; `Space` still shows those", "can make it join the meeting instead",
+                     "a double-click set to Calendar does nothing, just like `⌘O`", "**My Schedule: Day and Week scroll through the whole day.**",
+                     "only a direction and a count, also with titles hidden", "Thanks to [@pavel-alay](https://github.com/pavel-alay) (#146)"] {
+            #expect(notes.contains(fact), "notes: \(fact)")
+        }
+        // The notes of 0.12.0 keep what was true then.
+        #expect(try text("docs/releases/v0.12.0.md").contains("**A double-click opens the details** of an event."))
+    }
+
     /// The README names the test that keeps ↩ working with hidden titles, and that test is there.
     @Test func readmeNamesTheTestOfReturnWithHiddenTitles() throws {
         let readme = try schedule()
@@ -87,7 +115,7 @@ import Testing
         let parts = row.components(separatedBy: "**Calendar ideas:**")
         #expect(parts.count == 2 && parts[1].contains("](\(Self.source))"))
         // The earlier contributions stay in the same entry, before the separate credit.
-        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)"] {
+        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)", "(#146)"] {
             #expect(parts[0].contains(earlier), "\(earlier) is gone")
         }
         // One person, one row, and no mention outside the table.
