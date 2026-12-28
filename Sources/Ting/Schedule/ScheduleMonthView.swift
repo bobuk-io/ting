@@ -21,22 +21,13 @@ struct ScheduleMonthView: View {
         let loaded = browser.gridTop.map { Set(ScheduleDates.monthWindow(from: $0, calendar: calendar)) } ?? []
         // With H: one-colour chips showing only their start times, for sharing the screen.
         let events = browser.display(browser.gridEvents) { $0.isAllDay ? "All day" : ScheduleFormat.time($0.start) }
-        let compact = size.width > 0 && (size.width - 18) / 7 < 52 * scale
-        let roomy = (size.width - 18) / 7 >= 96 * scale
-        let cellHeight = (size.height - 15) / 6
-        // In narrow cells a dot for each event, on as many lines as fit. A day with a multi-day event keeps room at the
-        // bottom for the bar it gets when selected.
-        let dot = ScheduleEventDot.size * scale
-        let chipHeight = ScheduleMonthCell.chipHeight * scale
-        let underNumber = cellHeight - ScheduleMonthBars.top(scale: scale)
-        let fitsBar = underNumber >= dot + 6 + chipHeight
+        let room = ScheduleMonthRoom(size: size, scale: scale)
+        let compact = room.compact
         let dotLines = { (events: [ScheduleEvent]) -> Int in
-            let hasBar = fitsBar && events.contains { ScheduleAllDayBand.isMultiDay($0, calendar: calendar) }
-            return max(Int((underNumber - 4 - (hasBar ? chipHeight + 2 : 0) + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
+            room.dotLines(withBar: room.fitsBar && events.contains { ScheduleAllDayBand.isMultiDay($0, calendar: calendar) })
         }
-        let dotsInLine = max(Int(((size.width - 18) / 7 - 11 + ScheduleMonthCell.dotGap) / (dot + ScheduleMonthCell.dotGap)), 1)
         let multiDay = events.filter {
-            !$0.isDeclined && ScheduleAllDayBand.isMultiDay($0, calendar: calendar) && (!compact || (fitsBar && $0.id == browser.focusedEventID))
+            !$0.isDeclined && ScheduleAllDayBand.isMultiDay($0, calendar: calendar) && (!compact || (room.fitsBar && $0.id == browser.focusedEventID))
         }
         let multiDayIDs = compact ? [] : Set(multiDay.map(\.id))
         let chips = events.filter { !multiDayIDs.contains($0.id) }
@@ -46,17 +37,13 @@ struct ScheduleMonthView: View {
         // With one month in the title the others' days are paler; a window across two has no such month.
         let titled = ScheduleDates.monthWindowTitle(grid, calendar: calendar)
         let month = titled.count == 1 ? titled.first : nil
-        // As many bars as a cell holds under its number, up to three.
-        let barHeight = chipHeight + 2
-        let capacity = Int((cellHeight - 8 - ScheduleMonthCell.numberHeight * scale) / barHeight)
-        let maxRows = min(max(capacity, 1), 3)
         VStack(spacing: 3) {
             ScheduleWeekdayHeader(calendar: calendar)
             VStack(spacing: 3) {
                 ForEach(0..<6, id: \.self) { row in
                     let days = Array(grid[(row * 7)..<(row * 7 + 7)])
                     let bars = ScheduleAllDayBand.layout(days.allSatisfy(loaded.contains) ? multiDay : [], days: days,
-                                                         calendar: calendar, maxRows: maxRows)
+                                                         calendar: calendar, maxRows: room.maxBars)
                     HStack(spacing: 3) {
                         ForEach(Array(summaries[(row * 7)..<(row * 7 + 7)].enumerated()), id: \.element.date) { index, summary in
                             ScheduleMonthCell(summary: summary, label: ScheduleFormat.monthCellDay(summary.date, calendar: calendar),
@@ -65,8 +52,8 @@ struct ScheduleMonthView: View {
                                               isToday: calendar.isDate(summary.date, inSameDayAs: now),
                                               isCursor: summary.date == cursor, gridFocused: !browser.paneFocused,
                                               isOutside: month.map { !calendar.isDate(summary.date, equalTo: $0, toGranularity: .month) } ?? false,
-                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, dotLines: compact ? dotLines(summary.events) : 0, dotsInLine: dotsInLine, roomy: roomy,
-                                              barRows: rows(of: bars.bars, on: index), capacity: capacity,
+                                              isWeekend: calendar.isDateInWeekend(summary.date), compact: compact, dotLines: compact ? dotLines(summary.events) : 0, dotsInLine: room.dotsInLine, roomy: room.roomy,
+                                              barRows: rows(of: bars.bars, on: index), capacity: room.capacity,
                                               bars: bars.bars.count { $0.first <= index && index <= $0.last }, hiddenBars: bars.more[index] ?? 0,
                                               onMore: {
                                                   onAction(.show(summary.date))
@@ -94,6 +81,43 @@ struct ScheduleMonthView: View {
     /// Rows down to the lowest bar over a day: its other events go under it.
     private func rows(of bars: [ScheduleAllDayBand.Bar], on day: Int) -> Int {
         (bars.filter { $0.first <= day && day <= $0.last }.map(\.row).max() ?? -1) + 1
+    }
+}
+
+/// What a cell of the six weeks has room for.
+@MainActor
+private struct ScheduleMonthRoom {
+    let compact: Bool
+    let roomy: Bool
+    /// In narrow cells a dot for each event, on as many lines as fit. A day with a multi-day event keeps room at the
+    /// bottom for the bar it gets when selected.
+    let fitsBar: Bool
+    let dotsInLine: Int
+    /// Bars that a cell holds under its number.
+    let capacity: Int
+    /// As many of them as fit, up to three.
+    var maxBars: Int { min(max(capacity, 1), 3) }
+    private let underNumber: CGFloat
+    private let chipHeight: CGFloat
+    private let dotStep: CGFloat
+
+    init(size: CGSize, scale: CGFloat) {
+        let cellWidth: CGFloat = (size.width - 18) / 7
+        let cellHeight: CGFloat = (size.height - 15) / 6
+        let dot: CGFloat = ScheduleEventDot.size * scale
+        compact = size.width > 0 && cellWidth < 52 * scale
+        roomy = cellWidth >= 96 * scale
+        chipHeight = ScheduleMonthCell.chipHeight * scale
+        dotStep = dot + ScheduleMonthCell.dotGap
+        underNumber = cellHeight - ScheduleMonthBars.top(scale: scale)
+        fitsBar = underNumber >= dot + 6 + chipHeight
+        dotsInLine = max(Int((cellWidth - 11 + ScheduleMonthCell.dotGap) / dotStep), 1)
+        capacity = Int((cellHeight - 8 - ScheduleMonthCell.numberHeight * scale) / (chipHeight + 2))
+    }
+
+    func dotLines(withBar hasBar: Bool) -> Int {
+        let bar: CGFloat = hasBar ? chipHeight + 2 : 0
+        return max(Int((underNumber - 4 - bar + ScheduleMonthCell.dotGap) / dotStep), 1)
     }
 }
 
