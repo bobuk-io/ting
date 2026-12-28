@@ -1,5 +1,14 @@
 import AppKit
 import SwiftUI
+import TingCore
+
+/// How many events each day of the grid has out of view, for the marks at its edges. Observed by them alone and set only
+/// when a count changes: a scroll redraws no part of the grid.
+@MainActor
+@Observable
+final class ScheduleGridMarks {
+    fileprivate(set) var counts: [Date: ScheduleHiddenEvents.Counts] = [:]
+}
 
 /// Where the hour grid of Day and Week is scrolled: kept in hours, so that another week, another size or all-day events
 /// over it leave every hour in its place.
@@ -12,6 +21,12 @@ final class ScheduleGridScroller {
     private var startedWith: ScheduleGridWatcher.Start?
     private var revealed: String?
     private var clicked: String?
+    let marks = ScheduleGridMarks()
+    /// The grid as it was last laid out.
+    private var shown: ScheduleGridWatcher?
+
+    /// The room a mark takes at the edge, at 100 % text: an event that a mark brings in view stops clear of the next one.
+    static let markHeight: CGFloat = 18
 
     /// A click does not scroll: the second one of a double-click would fall on something else.
     func click(_ id: String) { clicked = id }
@@ -41,14 +56,50 @@ final class ScheduleGridScroller {
             }
         }
         clicked = nil
+        shown = watcher
+        scroll(scrollView, watcher)
+        countHidden()
+    }
+
+    /// Puts `top` at the upper edge, as far as the day goes.
+    private func scroll(_ scrollView: NSScrollView, _ watcher: ScheduleGridWatcher) {
         let clip = scrollView.contentView
-        // Lets the first hours out from under the all-day events.
-        scrollView.automaticallyAdjustsContentInsets = false
-        if scrollView.contentInsets.top != watcher.covered { scrollView.contentInsets.top = watcher.covered }
         let y = max(-watcher.covered, min(top * watcher.hourHeight, 24 * watcher.hourHeight - clip.bounds.height))
         guard abs(clip.bounds.minY - y) > 0.5 else { return }
         clip.setBoundsOrigin(NSPoint(x: clip.bounds.minX, y: y))
         scrollView.reflectScrolledClipView(clip)
+    }
+
+    /// The hours between the all-day events and the lower edge.
+    private var visibleHours: ClosedRange<Double>? {
+        guard let clip = scrollView?.contentView.bounds, let shown, shown.hourHeight > 0 else { return nil }
+        return ScheduleHiddenEvents.visibleHours(top: clip.minY / shown.hourHeight, height: clip.height / shown.hourHeight,
+                                                 covered: shown.covered / shown.hourHeight)
+    }
+
+    /// Half a point, which is also as exact as the grid is scrolled.
+    private static func tolerance(_ watcher: ScheduleGridWatcher) -> Double { 0.5 / watcher.hourHeight }
+
+    /// After every scroll, by hand or not, and every layout.
+    fileprivate func countHidden() {
+        var counts: [Date: ScheduleHiddenEvents.Counts] = [:]
+        if let shown, let visible = visibleHours {
+            counts = shown.blocks.mapValues { ScheduleHiddenEvents.counts($0, visible: visible, tolerance: Self.tolerance(shown)) }
+        }
+        if marks.counts != counts { marks.counts = counts }
+    }
+
+    /// A click on a mark: scrolls the nearest event past `edge` of `day` into view and does nothing else. `margin` is the
+    /// height of a mark.
+    func reveal(_ edge: ScheduleHiddenEvents.Edge, of day: Date, margin: CGFloat) {
+        guard let scrollView, let shown, let visible = visibleHours,
+              let event = ScheduleHiddenEvents.nearest(shown.blocks[day] ?? [], past: edge, of: visible, tolerance: Self.tolerance(shown))
+        else { return }
+        let (margin, clip) = (margin / shown.hourHeight, scrollView.contentView)
+        top = Self.top(showing: event.lowerBound...(event.upperBound + margin), from: clip.bounds.minY / shown.hourHeight,
+                       visible: clip.bounds.height / shown.hourHeight, covered: shown.covered / shown.hourHeight + margin)
+        scroll(scrollView, shown)
+        scrolled(shown)
     }
 
     fileprivate func scrolled(_ watcher: ScheduleGridWatcher) {
@@ -77,6 +128,8 @@ struct ScheduleGridWatcher: NSViewRepresentable {
     let focusedID: String?
     /// nil for an all-day event and before the event is read.
     let focusedHours: ClosedRange<Double>?
+    /// The hours that the timed events of each day take in its column.
+    let blocks: [Date: [ClosedRange<Double>]]
 
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> NSView { NSView() }
@@ -91,7 +144,7 @@ struct ScheduleGridWatcher: NSViewRepresentable {
     @MainActor
     final class Coordinator {
         var watcher: ScheduleGridWatcher?
-        private var observer: NSObjectProtocol?
+        private var observers: [NSObjectProtocol] = []
 
         func attach(to scrollView: NSScrollView?) {
             guard let scrollView, let watcher else { return }
@@ -99,19 +152,28 @@ struct ScheduleGridWatcher: NSViewRepresentable {
             scrollView.scrollerStyle = .overlay
             if watcher.scroller.scrollView !== scrollView {
                 watcher.scroller.scrollView = scrollView
-                if let observer { NotificationCenter.default.removeObserver(observer) }
-                // Only what the person scrolls.
-                observer = NotificationCenter.default.addObserver(
-                    forName: NSScrollView.didLiveScrollNotification, object: scrollView, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated {
-                        guard let watcher = self?.watcher else { return }
-                        watcher.scroller.scrolled(watcher)
-                    }
-                }
+                observers.forEach(NotificationCenter.default.removeObserver)
+                let clip = scrollView.contentView
+                clip.postsBoundsChangedNotifications = true
+                observers = [
+                    // Only what the person scrolls.
+                    NotificationCenter.default.addObserver(
+                        forName: NSScrollView.didLiveScrollNotification, object: scrollView, queue: .main) { [weak self] _ in
+                        MainActor.assumeIsolated {
+                            guard let watcher = self?.watcher else { return }
+                            watcher.scroller.scrolled(watcher)
+                        }
+                    },
+                    // Also a key, T or a mark.
+                    NotificationCenter.default.addObserver(
+                        forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { [weak self] _ in
+                        MainActor.assumeIsolated { self?.watcher?.scroller.countHidden() }
+                    },
+                ]
             }
             watcher.scroller.update(watcher)
         }
 
-        deinit { if let observer { NotificationCenter.default.removeObserver(observer) } }
+        deinit { observers.forEach(NotificationCenter.default.removeObserver) }
     }
 }

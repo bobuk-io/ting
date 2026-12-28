@@ -177,8 +177,8 @@ final class SchedulePresentationTests: XCTestCase {
         model.calendarStoreDidChange()
         await model.refresh(at: now, calendar: calendar)
         // Off the screen the first scroll view of a new panel can stay blank in a picture; coming from a view of
-        // another kind makes a second one.
-        controller.perform(.switchMode(mode == .week ? .day : .week))
+        // another kind makes a second one. Day and Week share theirs.
+        controller.perform(.switchMode(mode == .month ? .week : .month))
         await settle()
         controller.perform(.switchMode(mode))
         controller.perform(.today)
@@ -922,6 +922,269 @@ final class SchedulePresentationTests: XCTestCase {
             model.setOpen(true)
             controller.perform(.toggleDetails)
         }
+    }
+
+    // MARK: Marks of events out of view
+
+    /// Secret words in the events that the marks count: their titles, places and links.
+    private func hiddenEvent(_ id: String, _ day: Int, _ hour: Double, hours: Double = 1) -> ScheduleEvent {
+        event(id, "ORCHID \(id)", june(day, hour), hours: hours, meets: true, location: "VELVETKEY room")
+    }
+
+    /// Wednesday 10 June has three events before 9:00 and two after 18:00, one of each partly in view; Thursday one late one,
+    /// Friday none. A night event ends on Thursday morning.
+    private var scattered: [ScheduleEvent] {
+        [hiddenEvent("dawn", 10, 1), hiddenEvent("early", 10, 4), hiddenEvent("morning", 10, 6.5), hiddenEvent("cut-top", 10, 8.5),
+         hiddenEvent("noon", 10, 12), hiddenEvent("cut-bottom", 10, 17.5), hiddenEvent("evening", 10, 19.5), hiddenEvent("late", 10, 22),
+         hiddenEvent("thursday-noon", 11, 12), hiddenEvent("thursday-late", 11, 20), hiddenEvent("friday-noon", 12, 12)]
+    }
+
+    private struct Mark {
+        let node: Node
+        let text: String
+        var isAbove: Bool { text.hasSuffix("above") }
+        var count: Int { Int(text.prefix { $0.isNumber }) ?? 0 }
+    }
+
+    /// The marks on the grid, and that they say a count and a direction in every output and nothing else.
+    private func marks(file: StaticString = #filePath, line: UInt = #line) throws -> [Mark] {
+        try nodes().compactMap { node in
+            guard node.isButton, let text = node.texts.first(where: { $0.wholeMatch(of: #/\d+ events? (above|below)/#) != nil }) else { return nil }
+            // The label and the tooltip; a role description of the system is no text of ours.
+            for other in node.texts where other != text && other != "button" { XCTFail("the mark also says \(other)", file: file, line: line) }
+            return Mark(node: node, text: text)
+        }
+    }
+
+    /// "10↑3 10↓2": the day of each mark by the day name above its column, then the direction and the count.
+    private func summary(file: StaticString = #filePath, line: UInt = #line) throws -> [String] {
+        let shown = try nodes()
+        let heads = model.browser.gridDays.compactMap { day in
+            shown.first { $0.label == ScheduleFormat.shortDay(day) && !$0.isButton }.map { (day: calendar.component(.day, from: day), frame: $0.frame) }
+        }
+        XCTAssertEqual(heads.count, model.browser.gridDays.count, file: file, line: line)
+        return try marks(file: file, line: line).map { mark in
+            let head = try XCTUnwrap(heads.last { $0.frame.minX <= mark.node.frame.midX }, file: file, line: line)
+            return "\(head.day)\(mark.isAbove ? "↑" : "↓")\(mark.count)"
+        }.sorted()
+    }
+
+    private func grid() throws -> NSScrollView {
+        try XCTUnwrap(scrollViews().first { ($0.documentView?.frame.height ?? 0) > $0.frame.height * 1.3 })
+    }
+    private func hourHeight(_ scroll: NSScrollView) -> CGFloat { (scroll.documentView?.frame.height ?? 0) / 24 }
+    private func topHour(_ scroll: NSScrollView) -> CGFloat { scroll.contentView.bounds.minY / hourHeight(scroll) }
+
+    /// A scroll by hand to `hour`.
+    private func scroll(_ scroll: NSScrollView, to hour: CGFloat) async {
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: hour * hourHeight(scroll)))
+        NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroll)
+        await settle()
+    }
+
+    private func pressMark(_ day: String, file: StaticString = #filePath, line: UInt = #line) async throws {
+        let shown = try summary()
+        let index = try XCTUnwrap(try marks().indices.first { try summaryOfMark($0) == day }, "no mark \(day) in \(shown)", file: file, line: line)
+        _ = try marks()[index].node.element.perform(NSSelectorFromString("accessibilityPerformPress"))
+        await settle()
+    }
+
+    private func summaryOfMark(_ index: Int) throws -> String {
+        let mark = try marks()[index]
+        let shown = try nodes()
+        let day = try XCTUnwrap(model.browser.gridDays.last { day in
+            shown.contains { $0.label == ScheduleFormat.shortDay(day) && !$0.isButton && $0.frame.minX <= mark.node.frame.midX }
+        })
+        return "\(calendar.component(.day, from: day))\(mark.isAbove ? "↑" : "↓")\(mark.count)"
+    }
+
+    private func isInView(_ title: String, _ scroll: NSScrollView) throws -> Bool {
+        let frame = try XCTUnwrap(nodes().first { $0.label.contains("ORCHID \(title),") }, title).frame
+        // The outline of a selected one stands out by a point or two.
+        return scroll.convert(scroll.bounds, to: nil).insetBy(dx: -3, dy: -3).contains(frame)
+    }
+
+    /// What Day and Week have in common, with 9:00 to 18:00 in view. `others` are the marks of the other columns.
+    private func checkMarks(_ mode: ScheduleViewMode, others: [String]) async throws {
+        let name = mode.title.lowercased()
+        model.hoursShown = 9
+        defer { model.hoursShown = ScheduleSettings.defaultHoursShown }
+        var opened: [URL] = []
+        controller = ScheduleController(model: model, presentsWindow: false, canOpenAppURL: { _ in false },
+                                        openURL: { opened.append($0); return true }, defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        try await show(mode, scattered)
+        let scroll = try grid()
+        XCTAssertEqual(topHour(scroll), 9, accuracy: 0.05)
+        let height = hourHeight(scroll)
+        // Three before 9:00 and two after 18:00; the two cut off at the edges are partly in view.
+        XCTAssertEqual(try summary(), (["10↑3", "10↓2"] + others).sorted())
+        let bounds = scroll.convert(scroll.bounds, to: nil)
+        for mark in try marks() {
+            XCTAssertEqual(mark.isAbove ? bounds.maxY - mark.node.frame.maxY : mark.node.frame.minY - bounds.minY, 2, accuracy: 3, mark.text)
+        }
+        try save("\(name)-marks")
+
+        // A click brings the nearest one of that column and nothing else.
+        let focused = model.browser.focusedEventID, cursor = model.browser.cursor.date
+        try await pressMark("10↑3")
+        XCTAssertTrue(try isInView("morning", scroll))
+        XCTAssertFalse(try isInView("early", scroll))
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("10↑") }, ["10↑2"])
+        try await pressMark("10↑2")
+        XCTAssertTrue(try isInView("early", scroll))
+        try await pressMark("10↑1")
+        XCTAssertTrue(try isInView("dawn", scroll))
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("10↑") }, [], "none left above")
+        try save("\(name)-marks-top")
+        controller.perform(.today)
+        await model.loadBrowse()
+        await settle()
+        XCTAssertEqual(topHour(scroll), 9, accuracy: 0.05, "T")
+        XCTAssertEqual(try summary(), (["10↑3", "10↓2"] + others).sorted())
+        try await pressMark("10↓2")
+        XCTAssertTrue(try isInView("evening", scroll))
+        XCTAssertFalse(try isInView("late", scroll))
+        try await pressMark("10↓1")
+        XCTAssertTrue(try isInView("late", scroll))
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("10↓") }, [], "none left below")
+        XCTAssertEqual(opened, [])
+        XCTAssertTrue(model.isOpen)
+        XCTAssertFalse(model.browser.paneShown)
+        XCTAssertEqual(model.browser.focusedEventID, focused)
+        XCTAssertEqual(model.browser.cursor.date, cursor)
+
+        // By hand: with 0:00 to 9:00 in view all from noon on is below, with 15:00 to midnight all up to noon is above.
+        await self.scroll(scroll, to: 0)
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("10") }, ["10↓4"])
+        await self.scroll(scroll, to: 15)
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("10") }, ["10↑5"])
+        // The keys still bring the selected event in view.
+        model.browser.focus("morning")
+        await settle()
+        XCTAssertTrue(try isInView("morning", scroll))
+        XCTAssertEqual(hourHeight(scroll), height, "an hour keeps its height")
+
+        // Another size: the same hours, as many events.
+        controller.perform(.today)
+        await model.loadBrowse()
+        await settle()
+        let before = try summary()
+        panel.setFrame(NSRect(origin: .zero, size: NSSize(width: panel.frame.width, height: panel.frame.height + 160)), display: false)
+        await settle()
+        XCTAssertGreaterThan(hourHeight(scroll), height + 5)
+        XCTAssertEqual(topHour(scroll), 9, accuracy: 0.05)
+        XCTAssertEqual(try summary(), before, "the same hours")
+        model.hoursShown = 12
+        await settle()
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("10") }, ["10↑3", "10↓1"], "to 21:00")
+        model.hoursShown = 9
+        await settle()
+
+        // H moves neither the hours nor the marks.
+        let hours = (topHour(scroll), hourHeight(scroll))
+        let shownMarks = try marks().map { "\($0.text) \($0.node.frame)" }
+        try await pressH()
+        XCTAssertEqual(topHour(scroll), hours.0, accuracy: 0.001)
+        XCTAssertEqual(hourHeight(scroll), hours.1, accuracy: 0.001)
+        XCTAssertEqual(try marks().map { "\($0.text) \($0.node.frame)" }, shownMarks)
+        try assertHidden("\(name)-hidden-marks", words: ["3 events above", "2 events below"])
+        try await pressMark("10↓2")
+        try assertHidden("\(name)-hidden-marks-below", words: ["1 event below"])
+        try await pressH()
+
+        // Another date has its own.
+        controller.perform(.show(june(19)))
+        await model.loadBrowse()
+        await settle()
+        XCTAssertEqual(try summary(), [], "\(name): no events")
+        controller.perform(.today)
+        await model.loadBrowse()
+        await settle()
+        XCTAssertEqual(try summary(), (["10↑3", "10↓2"] + others).sorted())
+    }
+
+    func testDayMarksItsEventsOutOfView() async throws { try await checkMarks(.day, others: []) }
+
+    /// Thursday has its own mark, and Friday and the days without events none.
+    func testWeekMarksTheEventsOutOfViewOfEachColumn() async throws {
+        try await checkMarks(.week, others: ["11↓1"])
+        // A click in another column than the cursor's takes that column's event and leaves the cursor.
+        XCTAssertEqual(model.browser.cursor.date, june(10))
+        try await pressMark("11↓1")
+        XCTAssertTrue(try isInView("thursday-late", try grid()))
+        XCTAssertEqual(try summary().filter { $0.hasPrefix("11↓") }, [])
+        XCTAssertEqual(model.browser.cursor.date, june(10))
+    }
+
+    /// All-day events lie over the first hours: an event wholly under them is out of view, one that looks out is not.
+    private func checkMarksUnderAllDayEvents(_ mode: ScheduleViewMode) async throws {
+        model.hoursShown = 9
+        defer { model.hoursShown = ScheduleSettings.defaultHoursShown }
+        let allDay = ["Trip", "Fair", "Rest"].map { event($0, "ORCHID \($0)", june(10), hours: 24, allDay: true) }
+        let timed = [hiddenEvent("under", 10, 9, hours: 0.5), hiddenEvent("long", 10, 9, hours: 3)]
+        try await show(mode, timed)
+        let scroll = try grid()
+        await self.scroll(scroll, to: 9)
+        XCTAssertEqual(try summary(), [], "\(mode): both in view")
+        try await show(mode, allDay + timed)
+        let covered = try grid()
+        await self.scroll(covered, to: 9)
+        let strip = covered.contentInsets.top / hourHeight(covered)
+        XCTAssertGreaterThan(strip, 0.5, "the half hour is under them")
+        XCTAssertLessThan(strip, 3)
+        XCTAssertEqual(try summary(), ["10↑1"], "\(mode)")
+        let mark = try XCTUnwrap(try marks().first)
+        let edge = covered.convert(covered.bounds, to: nil).maxY - covered.contentInsets.top
+        XCTAssertLessThanOrEqual(mark.node.frame.maxY, edge + 0.5, "the mark is under the all-day events, not on them")
+        try save("\(mode.title.lowercased())-marks-allday")
+        try await pressMark("10↑1")
+        XCTAssertEqual(try summary(), [])
+        let frame = try XCTUnwrap(nodes().first { $0.label.contains("ORCHID under,") }).frame
+        XCTAssertLessThanOrEqual(frame.maxY, edge + 0.5, "clear of the all-day events")
+    }
+
+    func testDayMarksEventsUnderTheAllDayOnes() async throws { try await checkMarksUnderAllDayEvents(.day) }
+    func testWeekMarksEventsUnderTheAllDayOnes() async throws { try await checkMarksUnderAllDayEvents(.week) }
+
+    /// The review picture: Day over Week with H, and beside it every text and tooltip of both.
+    func testHiddenTitlesReviewPicture() async throws {
+        var pictures: [NSBitmapImageRep] = []
+        var transcript: [String] = []
+        for mode in [ScheduleViewMode.day, .week] {
+            model.hoursShown = 9
+            let allDay = ["Trip", "Fair", "Rest"].map { event($0, "ORCHID \($0)", june(10), hours: 24, allDay: true) }
+            try await show(mode, scattered + allDay)
+            controller.perform(.showDetails)
+            await model.loadBrowse()
+            await settle()
+            try await pressH()
+            let name = "\(mode.title.lowercased())-hidden-review"
+            try assertHidden(name, words: ["events above", "events below"])
+            pictures.append(try picture())
+            transcript += ["\(mode.title), titles hidden with H:"] + (try nodes().filter { !$0.texts.isEmpty }.map { "  \($0.role): \($0.label)" }) + [""]
+            try await pressH()
+            controller.perform(.toggleDetails)
+        }
+        model.hoursShown = ScheduleSettings.defaultHoursShown
+        for marker in Self.markers { XCTAssertFalse(transcript.contains { $0.localizedCaseInsensitiveContains(marker) }, marker) }
+        guard let path = ProcessInfo.processInfo.environment["TING_SCHEDWEEK_DIR"] else { return }
+        let size = NSSize(width: pictures.map(\.size.width).max() ?? 0, height: pictures.map(\.size.height).reduce(0, +) + 16)
+        let both = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
+                                                  bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                  colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        both.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: both)
+        var top = size.height
+        for picture in pictures {
+            top -= picture.size.height
+            picture.draw(in: NSRect(origin: NSPoint(x: 0, y: top), size: picture.size))
+            top -= 16
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        try XCTUnwrap(both.representation(using: .png, properties: [:])).write(to: folder.appendingPathComponent("hidden-titles.png"))
+        try transcript.joined(separator: "\n").write(to: folder.appendingPathComponent("hidden-titles.txt"), atomically: true, encoding: .utf8)
     }
 
     // MARK: Layout

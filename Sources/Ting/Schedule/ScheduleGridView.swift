@@ -64,13 +64,24 @@ struct ScheduleGridView: View {
                         }
                         .frame(height: 24 * hourHeight)
                         .background(ScheduleGridWatcher(scroller: scroller, start: start, hourHeight: hourHeight, covered: strip, isLoaded: loaded,
-                                                        focusedID: browser.focusedEventID, focusedHours: focusedHours(events)))
+                                                        focusedID: browser.focusedEventID, focusedHours: focusedHours(events),
+                                                        blocks: blocks(events, days: days, hourHeight: hourHeight)))
                     }
+                    // Lets the first hours out from under the all-day events. Not set on the scroll view itself: SwiftUI puts
+                    // its own insets back there.
+                    .contentMargins(.top, strip, for: .scrollContent)
                     if strip > 0 {
                         ScheduleAllDayStrip(layout: band, days: days, cursor: cursor, events: allDay,
                                             focusedID: browser.focusedEventID, onAction: onAction, onFocus: onFocus)
                             .frame(height: strip)
                     }
+                }
+                // Not in the stack: a mark that comes or goes does not lay out the grid again.
+                .overlay {
+                    ScheduleEdgeMarks(marks: scroller.marks, days: days) { edge, day in
+                        scroller.reveal(edge, of: day, margin: ScheduleGridScroller.markHeight * scale)
+                    }
+                    .padding(.top, strip)
                 }
                 .onChange(of: focusedRow, initial: true) {
                     allDayTop = focusedRow.map { min(max(allDayTop, $0 - 1), $0) } ?? 0
@@ -80,9 +91,68 @@ struct ScheduleGridView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
+    /// The hours of each day that its events take as drawn, for the marks at the edges.
+    private func blocks(_ events: [ScheduleEvent], days: [Date], hourHeight: CGFloat) -> [Date: [ClosedRange<Double>]] {
+        guard hourHeight > 0 else { return [:] }
+        return Dictionary(uniqueKeysWithValues: days.map { day in
+            (day, events.compactMap { event in
+                ScheduleDates.clockHours(from: event.start, to: event.end, on: day, calendar: browser.calendar)
+                    .map { ScheduleHiddenEvents.block($0, minimum: ScheduleGridColumn.minimumBlock / hourHeight) }
+            })
+        })
+    }
+
     private func focusedHours(_ events: [ScheduleEvent]) -> ClosedRange<Double>? {
         events.first { $0.id == browser.focusedEventID }
             .flatMap { ScheduleDates.clockHours(from: $0.start, to: $0.end, on: browser.cursor.date, calendar: browser.calendar) }
+    }
+}
+
+/// "↑ 2" and "↓ 1" at the ends of each day: how many of its events are out of view there. A click brings the nearest one in
+/// view. They lie over the grid and say nothing about the events, so titles hidden with H stay hidden.
+private struct ScheduleEdgeMarks: View {
+    let marks: ScheduleGridMarks
+    let days: [Date]
+    let onReveal: (ScheduleHiddenEvents.Edge, Date) -> Void
+    @Environment(\.panelTextScale) private var scale
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Color.clear.frame(width: 26 * scale).allowsHitTesting(false)
+            ForEach(days, id: \.self) { day in
+                let counts = marks.counts[day] ?? .init()
+                VStack(spacing: 0) {
+                    mark(.above, counts, day)
+                    Spacer(minLength: 0)
+                    mark(.below, counts, day)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    @ViewBuilder private func mark(_ edge: ScheduleHiddenEvents.Edge, _ counts: ScheduleHiddenEvents.Counts, _ day: Date) -> some View {
+        let count = counts[edge]
+        if count > 0 {
+            Button { onReveal(edge, day) } label: {
+                HStack(spacing: 2) {
+                    Image(systemName: edge == .above ? "arrow.up" : "arrow.down").scaledFont(size: 8, weight: .bold)
+                    Text("\(count)").scaledFont(size: 10, weight: .semibold).monospacedDigit()
+                }
+                .foregroundStyle(Color.tingInk)
+                .padding(.horizontal, 5)
+                .frame(height: 14 * scale)
+                .background(Capsule().fill(Color.tingPanel))
+                .overlay(Capsule().strokeBorder(Color.tingStroke, lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .focusable(false)
+            .padding(2)
+            .help(ScheduleHiddenEvents.label(count, edge))
+            .accessibilityLabel(ScheduleHiddenEvents.label(count, edge))
+        }
     }
 }
 
@@ -237,6 +307,9 @@ private struct ScheduleAllDayBar: View {
 }
 
 private struct ScheduleGridColumn: View {
+    /// A short event is drawn this high.
+    static let minimumBlock: CGFloat = 12
+
     let day: Date
     let calendar: Calendar
     let events: [ScheduleEvent]
@@ -263,7 +336,7 @@ private struct ScheduleGridColumn: View {
                         let placement = lanes[event.id] ?? .init(lane: 0, laneCount: 1)
                         let laneWidth = (geometry.size.width - 4) / CGFloat(placement.laneCount)
                         let focused = event.id == focusedID
-                        let blockHeight = max(12, (span.upperBound - span.lowerBound) * height)
+                        let blockHeight = max(Self.minimumBlock, (span.upperBound - span.lowerBound) * height)
                         ScheduleGridLabel(event: event, day: day, wide: laneWidth >= 150 * scale, height: blockHeight - 4)
                         .padding(.leading, 7)
                         .padding(.trailing, 4)
