@@ -2,6 +2,22 @@ import BobukUI
 import SwiftUI
 import TingCore
 
+/// Which parts of the panel SwiftUI builds again, for the test of what a scroll redraws. Nothing in a release build.
+@MainActor
+enum ScheduleUpdates {
+    enum Part: CaseIterable { case panel, card, heading, list, day, month }
+    #if DEBUG
+    static var onUpdate: ((Part) -> Void)?
+    #endif
+
+    /// Called as the body of `part` is built.
+    static func note(_ part: Part) {
+        #if DEBUG
+        onUpdate?(part)
+        #endif
+    }
+}
+
 struct ScheduleView: View {
     let model: ScheduleModel
     let onRefresh: () -> Void
@@ -17,6 +33,7 @@ struct ScheduleView: View {
     var perform: (ScheduleKeyAction) -> Void = { _ in }
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.panel)
         ScheduleCard(model: model, onRefresh: onRefresh, onRequestAccess: onRequestAccess,
                      onOpenPrivacy: onOpenPrivacy, onSelect: onSelect, onFocusEvent: onFocusEvent, onFocusInPane: onFocusInPane,
                      onShowActions: onShowActions, onAction: perform,
@@ -74,13 +91,9 @@ private struct ScheduleCard: View {
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.card)
         VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                header(title: ScheduleFormat.title(model), compact: false).fixedSize(horizontal: false, vertical: true)
-                header(title: ScheduleFormat.title(model, short: true), compact: false)
-                header(title: ScheduleFormat.title(model, short: true), compact: true)
-            }
-            .padding(.bottom, 14)
+            ScheduleHeader(model: model, onAction: onAction).padding(.bottom, 14)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             PanelFooter(commands: footer, settings: .actions(onShowActions))
@@ -98,24 +111,6 @@ private struct ScheduleCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("My Schedule")
-    }
-
-    /// ⌘R refreshes; the actions menu has it too.
-    private func header(title: String, compact: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(title).scaledFont(size: ScheduleType.title, weight: .bold).lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-            // With H, in every view and state. Its place is kept, so that H moves nothing.
-            Image(systemName: "eye.slash").scaledFont(size: 11).foregroundStyle(Color.tingMuted)
-                .opacity(model.browser.eventsHidden ? 1 : 0)
-                .help(model.browser.eventsHidden ? "Titles hidden · H to show" : "")
-                .accessibilityLabel("Titles hidden. Press H to show them.")
-                .accessibilityHidden(!model.browser.eventsHidden)
-            if model.isLoading { ProgressView().controlSize(.small) }
-            Spacer(minLength: 4)
-            ScheduleTabs(mode: model.mode, compact: compact) { onAction(.switchMode($0)) }
-        }
-        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder private var content: some View {
@@ -138,7 +133,8 @@ private struct ScheduleCard: View {
                 HStack(alignment: .top, spacing: 12) {
                     view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     if model.mode == .schedule {
-                        listAside
+                        // The frame outside: it keeps its size, so nothing else is laid out again for another day in it.
+                        ScheduleListAside(model: model, onAction: onAction).modifier(ScheduleSidePaneFrame(model: model))
                     } else if model.browser.paneShown {
                         ScheduleSidePane(model: model, onFocus: onFocusInPane, onDoubleClick: { onAction(.doubleClickEvent) }) { onAction(.join) }
                     }
@@ -172,18 +168,78 @@ private extension ScheduleCard {
             ScheduleYearView(browser: model.browser, now: model.now, onAction: onAction)
         }
     }
+}
 
-    /// Beside the list: the selected event's details, or the month.
-    @ViewBuilder var listAside: some View {
+/// Beside the list: the selected event's details, or the month. Its own view, as the marked day changes while the list
+/// scrolls: the card and the list stay as they are.
+private struct ScheduleListAside: View {
+    let model: ScheduleModel
+    let onAction: (ScheduleKeyAction) -> Void
+
+    var body: some View {
         if model.browser.paneShown, let event = model.selectedEvent {
             ScheduleEventDetails(model: model, event: event) { onAction(.join) }
-                .modifier(ScheduleSidePaneFrame(model: model))
         } else {
             ScheduleMonthAside(model: model, day: model.markedDay, now: model.now, calendar: model.browser.calendar,
                                asksForEvent: model.browser.paneShown) { day in
                 onAction(.show(day))
             }
         }
+    }
+}
+
+/// The title and the tabs. The title follows the marked day of a scrolled list, so it is read here and not in the card,
+/// and the row is built again only when a text in it changes: for Schedule, in another month.
+private struct ScheduleHeader: View {
+    let model: ScheduleModel
+    let onAction: (ScheduleKeyAction) -> Void
+
+    var body: some View {
+        ScheduleHeaderRow(title: ScheduleFormat.title(model), shortTitle: ScheduleFormat.title(model, short: true), mode: model.mode,
+                          titlesHidden: model.browser.eventsHidden, isLoading: model.isLoading, onAction: onAction)
+            .equatable()
+    }
+}
+
+private struct ScheduleHeaderRow: View, @MainActor Equatable {
+    let title: String
+    let shortTitle: String
+    let mode: ScheduleViewMode
+    let titlesHidden: Bool
+    let isLoading: Bool
+    /// Always the controller's, so it is not compared.
+    let onAction: (ScheduleKeyAction) -> Void
+
+    static func == (old: Self, new: Self) -> Bool {
+        old.title == new.title && old.shortTitle == new.shortTitle && old.mode == new.mode && old.titlesHidden == new.titlesHidden
+            && old.isLoading == new.isLoading
+    }
+
+    var body: some View {
+        let _ = ScheduleUpdates.note(.heading)
+        ViewThatFits(in: .horizontal) {
+            row(title, compact: false).fixedSize(horizontal: false, vertical: true)
+            row(shortTitle, compact: false)
+            row(shortTitle, compact: true)
+        }
+    }
+
+    /// ⌘R refreshes; the actions menu has it too.
+    private func row(_ title: String, compact: Bool) -> some View {
+        HStack(spacing: 8) {
+            Text(title).scaledFont(size: ScheduleType.title, weight: .bold).lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            // With H, in every view and state. Its place is kept, so that H moves nothing.
+            Image(systemName: "eye.slash").scaledFont(size: 11).foregroundStyle(Color.tingMuted)
+                .opacity(titlesHidden ? 1 : 0)
+                .help(titlesHidden ? "Titles hidden · H to show" : "")
+                .accessibilityLabel("Titles hidden. Press H to show them.")
+                .accessibilityHidden(!titlesHidden)
+            if isLoading { ProgressView().controlSize(.small) }
+            Spacer(minLength: 4)
+            ScheduleTabs(mode: mode, compact: compact) { onAction(.switchMode($0)) }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -267,6 +323,7 @@ private struct ScheduleContent: View {
     }
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.list)
         VStack(alignment: .leading, spacing: 12) {
             AvailabilityCard(availability: availability, next: next, hidden: hidden, now: now)
             if !hasCalendars {
@@ -492,6 +549,7 @@ private struct ScheduleDayView: View, @MainActor Equatable {
     }
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.day)
         let lines = lines
         let allDay = day.events.filter(\.isAllDay)
         // The head ends with the day's first event, the only row whose frame is needed.

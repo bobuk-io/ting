@@ -54,6 +54,7 @@ struct ScheduleMonthAside: View {
     @Environment(\.panelTextScale) private var scale
 
     var body: some View {
+        let _ = ScheduleUpdates.note(.month)
         let width = model.paneWidth(standard: ScheduleSidePane.contentWidth, scale: scale) * scale
         VStack(alignment: .leading, spacing: 12) {
             let month = ScheduleDates.monthStart(of: day, calendar: calendar)
@@ -65,7 +66,6 @@ struct ScheduleMonthAside: View {
                               gridFocused: true, onSelect: onSelect)
             if asksForEvent { ScheduleSidePane.hint }
         }
-        .modifier(ScheduleSidePaneFrame(model: model))
     }
 }
 

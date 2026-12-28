@@ -125,9 +125,13 @@ struct ScheduleSidePaneFrame: ViewModifier {
     @State private var isHot = false
 
     func body(content: Content) -> some View {
-        content
-            .frame(width: model.paneWidth(standard: standard, scale: scale) * scale, alignment: .topLeading)
-            .frame(maxHeight: .infinity, alignment: .top)
+        let width = model.paneWidth(standard: standard, scale: scale) * scale
+        // The content lies over its place, which alone sizes the pane: another day in the small month does not measure the
+        // list beside it again.
+        Color.clear
+            .frame(width: width)
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .topLeading) { content.frame(width: width, alignment: .topLeading) }
             .padding(.leading, 12)
             .overlay(alignment: .leading) {
                 Rectangle().fill(isHot ? Color.tingAmber : Color.tingStroke.opacity(0.6)).frame(width: isHot ? 2 : 0.75)
