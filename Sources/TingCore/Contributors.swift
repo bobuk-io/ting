@@ -25,9 +25,10 @@ public enum Contributors {
         // the launcha search kept after closing is #132; final micro-app toasts and notify-only banners are #136;
         // the expression as the source of a calculation is #138; the panel actions list that closes at once is #135;
         // fixed padding and the window header in Scratchpad are #140; the redesigned My Schedule is #145,
-        // its steady layout and the whole day in Day and Week are #146.
+        // its steady layout and the whole day in Day and Week are #146; a repeating event on its own date in Calendar is #149,
+        // the caret on an empty line in Scratchpad is #150, no lost typing and no needless "other version" files there #151.
         Contributor(name: "Pavel Alay", login: "pavel-alay",
-                    contributions: "launcha files, folder access, iCloud Drive, ignored files, System Settings panes, micro-app hotkeys, AI effort, Emojja, terminal output, clickable footer hints, the My Schedule hotkey, resizable My Schedule, Poppa and overlapping bursts, clickable micro-app running toast, ⌘K menus at the gear, the fitted launcha window, the Lingva translator, hotkeys of missing micro-apps switched off, the launcha search kept after closing, how long final micro-app toasts stay, with banners only from notify steps, the expression as the source of a calculation in Clipbawd, the panel actions list that closes at once and stays on the screen, fixed padding and the window header in Scratchpad, My Schedule with a Schedule list, a day grid and event details, a steady My Schedule layout with the whole day in Day and Week, calendar ideas for My Schedule from ting-ext"),
+                    contributions: "launcha files, folder access, iCloud Drive, ignored files, System Settings panes, micro-app hotkeys, AI effort, Emojja, terminal output, clickable footer hints, the My Schedule hotkey, resizable My Schedule, Poppa and overlapping bursts, clickable micro-app running toast, ⌘K menus at the gear, the fitted launcha window, the Lingva translator, hotkeys of missing micro-apps switched off, the launcha search kept after closing, how long final micro-app toasts stay, with banners only from notify steps, the expression as the source of a calculation in Clipbawd, the panel actions list that closes at once and stays on the screen, fixed padding and the window header in Scratchpad, My Schedule with a Schedule list, a day grid and event details, a steady My Schedule layout with the whole day in Day and Week, a repeating event that opens in Calendar on its own date, the caret on an empty line in Scratchpad as tall as on other lines, no lost typing and no needless \"other version\" files in Scratchpad, calendar ideas for My Schedule from ting-ext"),
         // Pull requests #1, #2, #4, #115 and #116.
         Contributor(name: "Андрей", login: "lost-illusion",
                     contributions: "Clipboard history (Clipbawd), the launcha converter, links in micro-app results, Chatta over an OpenAI-compatible API, local models in Configure Ting"),
@@ -45,7 +46,7 @@ public enum Contributors {
         Contributor(name: "Oleh Lomaka", login: "olomix", contributions: "Two-thirds window commands"),
         // Pull request #117.
         Contributor(name: "DK", login: "Dimentium", contributions: "Widga desktop widgets"),
-        // Pull request #147.
-        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings"),
+        // Pull requests #147 and #148.
+        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings, built-in actions shared between selecta and launcha"),
     ]
 }

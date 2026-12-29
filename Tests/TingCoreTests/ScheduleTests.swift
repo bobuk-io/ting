@@ -25,6 +25,22 @@ import Testing
         #expect(review.calendarURL?.absoluteString == "ical://ekevent/3199FFD1-CAFE-4E1A-9E0B-DC5EF3D9C1AB")
     }
 
+    @Test func calendarURLOfARecurringEventNamesTheOccurrence() {
+        var review = event("review", date(9), date(10))
+        review.calendarOccurrence = "20260601T090000Z"
+        #expect(review.calendarURL == nil)
+        review.calendarItemID = "item"
+        #expect(review.calendarURL?.absoluteString == "ical://ekevent/20260601T090000Z/item")
+    }
+
+    @Test func occurrenceStampIsUTCOrTheLocalDateWhenFloating() {
+        let warsaw = TimeZone(identifier: "Europe/Warsaw")!
+        // Midnight in Warsaw is still the day before in UTC.
+        let midnight = date(22, day: 7)
+        #expect(ScheduleEvent.occurrenceStamp(midnight, floating: false, local: warsaw) == "20260607T220000Z")
+        #expect(ScheduleEvent.occurrenceStamp(midnight, floating: true, local: warsaw) == "20260608T000000Z")
+    }
+
     @Test func groupsEventsAndMergesBusyTimeIntoFreeSlots() {
         let now = date(8)
         let events = [
