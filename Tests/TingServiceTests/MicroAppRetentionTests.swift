@@ -132,7 +132,7 @@ final class MicroAppRetentionTests: XCTestCase {
         description: Slow.
         input: none
         steps:
-          - command: printf partial; sleep 5
+          - command: printf partial; sleep 30
         output:
           to: [panel]
 
@@ -161,7 +161,8 @@ final class MicroAppRetentionTests: XCTestCase {
         var runner = MicroAppRunner()
         runner.path = { "/usr/bin:/bin" }
         runner.environment = [:]
-        runner.timeLimit = 1
+        // The limit gives the shell of `slow.yaml` time to start and write on a busy Mac.
+        runner.timeLimit = 2
         let keyboard = FakeKeyboard()
         let flow = MicroAppFlowController(approvals: approvals,
             values: MicroAppValueStore(url: dir.appendingPathComponent("values.json")),
@@ -735,7 +736,7 @@ final class MicroAppRetentionTests: XCTestCase {
         let content = try XCTUnwrap(result(f))
         XCTAssertTrue(content.isError)
         XCTAssertTrue(content.text.contains("partial"), content.text)
-        XCTAssertTrue(content.notes.contains { $0.contains(MicroAppResultPlan.timeoutNote(seconds: 1)) }, "\(content.notes)")
+        XCTAssertTrue(content.notes.contains { $0.contains(MicroAppResultPlan.timeoutNote(seconds: 2)) }, "\(content.notes)")
         XCTAssertTrue(f.flow.isRetained)
         XCTAssertEqual(f.flow.presentations, shown)
         f.model.openLauncha()

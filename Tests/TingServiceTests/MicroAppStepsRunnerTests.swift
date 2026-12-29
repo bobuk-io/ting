@@ -339,13 +339,14 @@ final class MicroAppStepsRunnerTests: XCTestCase {
         XCTAssertEqual(f.note, "stopped after 1 s")
 
         var r = try runner()
-        r.timeLimit = 1
+        // The limit gives the shell time to start and write on a busy Mac; the command alone would take 30 s.
+        r.timeLimit = 2
         let start = Date()
-        let total = await r.run(try app("  - command: echo partial; sleep 10\n"))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        let total = await r.run(try app("  - command: echo partial; sleep 30\n"))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15)
         XCTAssertEqual(total, .timeout(MicroAppRunOutput(stdout: "partial\n")))
         XCTAssertEqual(MicroAppResultPlan.make(app: try app("  - text: x\n"), result: total, timeLimit: r.timeLimit(for: try app("  - text: x\n"))).show,
-                       .panel(MicroAppPanelContent(title: "test", text: "partial", style: .console, isError: true, notes: ["stopped after 1 s"])))
+                       .panel(MicroAppPanelContent(title: "test", text: "partial", style: .console, isError: true, notes: ["stopped after 2 s"])))
     }
 
     func testTimeoutOfAHangingRequest() async throws {

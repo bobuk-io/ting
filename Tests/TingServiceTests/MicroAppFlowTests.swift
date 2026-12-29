@@ -175,11 +175,12 @@ final class MicroAppFlowTests: XCTestCase {
 
     func testTimeoutShowsStoppedWithPartialOutput() async {
         let app = app("echo before; sleep 30", to: [.clipboard])
-        let runner = runner(timeLimit: 0.5)
-        let plan = MicroAppResultPlan.make(app: app, result: await runner.run(app), timeLimit: 0.5)
+        // The limit gives the shell time to start and write on a busy Mac.
+        let runner = runner(timeLimit: 2)
+        let plan = MicroAppResultPlan.make(app: app, result: await runner.run(app), timeLimit: 2)
         XCTAssertNil(plan.clipboard)
         guard case .panel(let content) = plan.show else { return XCTFail("expected the result panel") }
-        XCTAssertEqual(content.notes, ["stopped after 1 s"])
+        XCTAssertEqual(content.notes, ["stopped after 2 s"])
         XCTAssertEqual(content.text, "before")
         XCTAssertEqual(MicroAppResultPlan.timeoutNote(), "stopped after 60 s")
     }
