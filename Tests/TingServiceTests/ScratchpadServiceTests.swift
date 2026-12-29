@@ -323,6 +323,65 @@ final class ScratchpadServiceTests: XCTestCase {
         pad.close()
     }
 
+    func testTheCaretIsNotTallerOnAnEmptyLine() throws {
+        try put("one\n\ntwo\n\n")
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        try XCTUnwrap(pad.window?.contentView).layoutSubtreeIfNeeded()
+        func rect(_ location: Int) -> NSRect {
+            view.setSelectedRange(NSRange(location: location, length: 0))
+            return view.firstRect(forCharacterRange: NSRange(location: location, length: 0), actualRange: nil)
+        }
+        let text = rect(1).height
+        XCTAssertGreaterThan(text, 10)
+        for location in [4, 9, 10] { XCTAssertEqual(rect(location).height, text, accuracy: 0.5, "at \(location)") }
+        // The lines are as far apart as before.
+        let spacing = try XCTUnwrap(view.defaultParagraphStyle).lineSpacing
+        XCTAssertEqual(rect(0).maxY - rect(5).maxY, 2 * (text + spacing), accuracy: 1)
+
+        func spacings() -> [CGFloat] {
+            (0..<(view.string as NSString).length).map {
+                (view.textStorage?.attribute(.paragraphStyle, at: $0, effectiveRange: nil) as? NSParagraphStyle)?.lineSpacing ?? -1
+            }
+        }
+        // Lines become empty and stop being empty with typing, deletions, undo and a new text.
+        view.setSelectedRange(NSRange(location: 4, length: 0))
+        try type("x", in: pad)
+        XCTAssertEqual(spacings(), [spacing, spacing, spacing, spacing, spacing, spacing, spacing, spacing, spacing, spacing, 0])
+        view.deleteBackward(nil)
+        XCTAssertEqual(spacings(), [spacing, spacing, spacing, spacing, 0, spacing, spacing, spacing, spacing, 0])
+        pad.page?.setText("a\n\nb")
+        XCTAssertEqual(spacings(), [spacing, spacing, 0, spacing])
+        view.setSelectedRange(NSRange(location: 0, length: 1))
+        view.deleteBackward(nil)
+        XCTAssertEqual(spacings(), [0, 0, spacing])
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, "a\n\nb")
+        XCTAssertEqual(spacings(), [spacing, spacing, 0, spacing])
+        pad.close()
+    }
+
+    func testTextAnInputMethodLeavesGetsTheSpacingOfText() async throws {
+        try put("one\n")
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        view.setMarkedText("\u{304B}", selectedRange: NSRange(location: 1, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        XCTAssertTrue(view.hasMarkedText())
+        try await Task.sleep(for: .milliseconds(50))
+        func spacing() -> CGFloat? {
+            (view.textStorage?.attribute(.paragraphStyle, at: 4, effectiveRange: nil) as? NSParagraphStyle)?.lineSpacing
+        }
+        // Text is not styled during a composition.
+        XCTAssertEqual(spacing(), 0)
+        // As a click elsewhere in the text does.
+        view.unmarkText()
+        XCTAssertEqual(view.string, "one\n\u{304B}")
+        XCTAssertEqual(spacing(), view.defaultParagraphStyle?.lineSpacing)
+        pad.close()
+    }
+
     func testCommands() {
         XCTAssertEqual(ScratchpadWindow.command(latin: "=", flags: [.command, .shift]), .larger)
         XCTAssertEqual(ScratchpadWindow.command(latin: "-", flags: .command), .smaller)
