@@ -100,7 +100,7 @@ final class LaunchaWindowsTests: XCTestCase {
     func testWindowsComeAfterAppsAndBeforeFilesAtMostFive() async throws {
         let fixture = try makeModel()
         let model = fixture.model
-        model.windowSwitchEnabled = true
+        model.builtinActions = [.windows]
         model.open()
         try await wait("index") { model.hasIndex }
         model.query = "zeta"
@@ -144,7 +144,7 @@ final class LaunchaWindowsTests: XCTestCase {
         let model = fixture.model
         fixture.source.list = [OpenWindow(pid: 401, bundleID: nil, appName: "Sheets", title: "12*3 budget", index: 0),
                                OpenWindow(pid: 401, bundleID: nil, appName: "Sheets", title: "Switch plan", index: 1)]
-        model.windowSwitchEnabled = true
+        model.builtinActions = [.windows]
         model.quicklinks = [Quicklink(name: "Switch notes", link: "https://example.com/switch")]
         model.open()
         try await wait("index") { model.hasIndex }
@@ -153,7 +153,7 @@ final class LaunchaWindowsTests: XCTestCase {
         let kinds = model.rows.map(\.kind)
         let windowIndex = try XCTUnwrap(kinds.firstIndex { if case .window = $0 { true } else { false } })
         let quicklink = try XCTUnwrap(kinds.firstIndex { if case .quicklink = $0 { true } else { false } })
-        let switchRow = try XCTUnwrap(kinds.firstIndex(of: .windowSwitch))
+        let switchRow = try XCTUnwrap(kinds.firstIndex(of: .builtin(.windows)))
         XCTAssertLessThan(quicklink, windowIndex)
         XCTAssertLessThan(switchRow, windowIndex)
         model.query = "12*3"
@@ -222,7 +222,7 @@ final class LaunchaWindowsTests: XCTestCase {
         let system = RecordingSystemWindows(titles: ["zeta front", "zeta minimized"])
         let fixture = try makeModel(source: system.source)
         let model = fixture.model
-        model.windowSwitchEnabled = true
+        model.builtinActions = [.windows]
         model.open()
         try await wait("index") { model.hasIndex }
         model.query = "zeta minimized"

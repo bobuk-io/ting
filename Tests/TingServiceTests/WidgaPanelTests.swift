@@ -265,7 +265,7 @@ import TingWidga
         let locked = try XCTUnwrap(rows(states: ["jobs": .needsApproval]).last)
         let widget = LaunchaRow(id: "widget:bar", kind: .widget("bar"), name: "bar", detail: "Widga · Toggle widget")
         let lockedRow = LaunchaRow(id: "widget:jobs", kind: .widget("jobs"), name: "jobs", detail: "Widga · Toggle widget")
-        let app = LaunchaRow(id: "app", kind: .clipbawd, name: "Clipbawd", detail: "")
+        let app = LaunchaRow(id: "app", kind: .builtin(.clipbawd), name: "Clipbawd", detail: "")
         let previews = ["bar": preview, "jobs": locked]
         XCTAssertEqual(widget.widgetPreview(in: previews), preview)
         XCTAssertNil(app.widgetPreview(in: previews))

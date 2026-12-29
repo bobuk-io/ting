@@ -58,8 +58,8 @@ struct BindingsSettings: View {
                 Menu {
                     Button("Application…", action: addApplication)
                     Button("URL", action: addURL)
-                    ForEach(TingPanel.bindingChoices, id: \.self) { panel in
-                        Button { add(.open("", panel.defaultBindingLabel, panel)) } label: { panelLabel(panel) }
+                    ForEach(BuiltinAction.bindingChoices, id: \.self) { action in
+                        Button { add(.open("", action.defaultBindingLabel, action)) } label: { builtinLabel(action) }
                     }
                     Menu("Toggle Widget") {
                         Button("All widgets") { add(.widget("", "All widgets", WidgaSettings.allWidgets)) }
@@ -195,11 +195,11 @@ struct BindingsSettings: View {
             TextField("URL", text: targetBinding(row)).textFieldStyle(.plain).font(.system(size: 12, design: .monospaced))
         case .micro(let id):
             microPicker(row, id: id)
-        case .open(let panel):
+        case .builtin(let action):
             Picker("Ting window", selection: Binding(
-                get: { panel },
-                set: { next in model.updateBinding(at: row.sequence) { $0.action = .open(next) } })) {
-                ForEach(TingPanel.bindingChoices, id: \.self) { panelLabel($0).tag($0) }
+                get: { action },
+                set: { next in model.updateBinding(at: row.sequence) { $0.action = .builtin(next) } })) {
+                ForEach(BuiltinAction.bindingChoices, id: \.self) { builtinLabel($0).tag($0) }
             }
             .labelsHidden()
             .controlSize(.small)
@@ -232,10 +232,10 @@ struct BindingsSettings: View {
         }
     }
 
-    /// A built-in panel in the "+" menu and in the picker. The style is explicit because a menu may
+    /// A built-in action in the "+" menu and in the picker. The style is explicit because a menu may
     /// otherwise drop the icon; VoiceOver reads the title.
-    private func panelLabel(_ panel: TingPanel) -> some View {
-        Label(panel.title, systemImage: panel.symbol).labelStyle(.titleAndIcon)
+    private func builtinLabel(_ action: BuiltinAction) -> some View {
+        Label(action.title, systemImage: action.symbol).labelStyle(.titleAndIcon)
     }
 
     /// The saved layouts; a name that has no layout stays in the list, marked, until another one is picked.
@@ -298,7 +298,7 @@ struct BindingsSettings: View {
         case .app(let bundleID): bundleID
         case .url(let url): url
         case .micro(let id): id
-        case .open(let panel): panel.rawValue
+        case .builtin(let action): action.rawValue
         case .window(let command): command.title
         case .layout(let name): name
         case .widget(let id): id
@@ -316,7 +316,7 @@ struct BindingsSettings: View {
                 set: { text in
                     model.updateBinding(at: row.sequence) { item in
                         switch item.action {
-                        case .group, .open, .window, .layout, .unsupported: break
+                        case .group, .builtin, .window, .layout, .unsupported: break
                         case .app: item.action = .app(text)
                         case .url: item.action = .url(text)
                         case .micro: item.action = .micro(text)

@@ -112,15 +112,7 @@ final class LaunchaReturnActionTests: XCTestCase {
             }, requestFolderAccess: { _ in })
         let controller = LaunchaController(model: model, presentsWindow: false)
         controllers.append(controller)
-        model.clipbawdEnabled = true
-        model.scheduleEnabled = true
-        model.chattaEnabled = true
-        model.emojjaEnabled = true
-        model.lingvaEnabled = true
-        model.scratchpadEnabled = true
-        model.poppaEnabled = true
-        model.windowSwitchEnabled = true
-        model.galleryEnabled = true
+        model.builtinActions = BuiltinAction.allCases.filter { $0 != .launcha }
         model.systemSettings = true
         model.shortcutsEnabled = true
         model.widgetIDs = ["demo-dashboard"]
@@ -137,17 +129,7 @@ final class LaunchaReturnActionTests: XCTestCase {
             """), ("demo-broken.yaml", "format: ting.microapp/2\n")])
         model.setMicroApps(catalog.launchaCandidates(bindings: []), folder: home.appendingPathComponent("micro"))
 
-        func panel(_ name: String) -> () -> Void { { log.events.append(.openPanel(name)) } }
-        model.onOpenClipbawd = panel("Clipbawd")
-        model.onOpenSchedule = panel("My Schedule")
-        model.onOpenChatta = panel("Chatta")
-        model.onOpenChattaWithoutHistory = panel("Chatta Without History")
-        model.onOpenEmojja = panel("Emojja")
-        model.onOpenLingva = panel("Lingva")
-        model.onOpenScratchpad = panel("Scratchpad")
-        model.onOpenWindowSwitch = panel("Switch Window")
-        model.onOpenGallery = panel("App Gallery")
-        model.onFirePoppa = { log.events.append(.firePoppa) }
+        model.onRunBuiltin = { log.events.append($0 == .poppa ? .firePoppa : .openPanel($0.title)) }
         model.onToggleWidget = { log.events.append(.toggleWidget($0)) }
         model.onCopyValue = { value, _ in log.events.append(.copy(value)) }
         model.onStartMicro = { start in
@@ -192,16 +174,7 @@ final class LaunchaReturnActionTests: XCTestCase {
         switch kind {
         case .app: "app"
         case .file: "file"
-        case .clipbawd: "clipbawd"
-        case .schedule: "schedule"
-        case .chatta: "chatta"
-        case .chattaWithoutHistory: "chattaWithoutHistory"
-        case .emojja: "emojja"
-        case .lingva: "lingva"
-        case .scratchpad: "scratchpad"
-        case .poppa: "poppa"
-        case .windowSwitch: "windowSwitch"
-        case .gallery: "gallery"
+        case .builtin(let action): action.rawValue
         case .window: "window"
         case .lowkeySite: "lowkeySite"
         case .settingsPane: "settingsPane"

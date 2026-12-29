@@ -370,26 +370,10 @@ private struct ResultRow: View {
             HStack(spacing: PickerMetrics.columnSpacing) {
                 if case .widget = row.kind {
                     Image(systemName: "rectangle.3.group").scaledFont(size: 16).frame(width: 24, height: 24)
-                } else if case .clipbawd = row.kind {
-                    Image(systemName: "list.clipboard").scaledFont(size: 16).frame(width: 24, height: 24)
-                } else if case .schedule = row.kind {
-                    Image(systemName: "calendar").scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .chatta = row.kind {
-                    Image(systemName: "sparkles").scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .chattaWithoutHistory = row.kind {
-                    Image(systemName: TingPanel.chattaWithoutHistory.symbol).scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .emojja = row.kind {
-                    Image(systemName: "face.smiling").scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .lingva = row.kind {
-                    Image(systemName: TingPanel.lingva.symbol).scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .scratchpad = row.kind {
-                    Image(systemName: TingPanel.scratchpad.symbol).scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .poppa = row.kind {
-                    Image(systemName: TingPanel.poppa.symbol).scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .windowSwitch = row.kind {
-                    Image(systemName: TingPanel.windows.symbol).scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
-                } else if case .gallery = row.kind {
-                    Image(systemName: "square.stack.3d.up").scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24, height: 24)
+                } else if case .builtin(let action) = row.kind {
+                    let icon = Image(systemName: action.symbol).scaledFont(size: 16).frame(width: 24, height: 24)
+                    // Clipbawd's icon has the color of the row's text; the others are amber.
+                    if action == .clipbawd { icon } else { icon.foregroundStyle(Color.tingAmber) }
                 } else if case .window(let window) = row.kind {
                     if let url = window.appURL {
                         RowIcon(url: url, icons: icons)
@@ -501,17 +485,8 @@ private struct ResultRow: View {
         if row.isLowkeySite { return "\(row.name): \(row.detail)" }
         if row.isShortcut { return "Run the shortcut \(row.name)" }
         if case .quicklink(let link, _) = row.kind { return "\(row.name): \(link.link)" }
-        if case .clipbawd = row.kind { return "Open Clipbawd clipboard history" }
-        if case .schedule = row.kind { return "Open My Schedule calendar" }
-        if case .chatta = row.kind { return "Open Chatta agent chat" }
-        if case .chattaWithoutHistory = row.kind { return "Open an agent chat that Ting does not save" }
+        if case .builtin(let action) = row.kind { return action.help }
         if row.isSettingsPane { return "Open \(row.name) in System Settings" }
-        if case .emojja = row.kind { return "Open Emojja emoji and symbols" }
-        if case .lingva = row.kind { return "Open Lingva translator" }
-        if case .scratchpad = row.kind { return "Open Scratchpad notes" }
-        if case .poppa = row.kind { return "Fire Poppa confetti" }
-        if case .windowSwitch = row.kind { return "Open Switch Window" }
-        if case .gallery = row.kind { return "Open the App Gallery" }
         if row.isWindow { return "Switch to \(row.name) in \(row.detail)" }
         return row.isApp ? row.name : row.url?.path ?? row.name
     }
@@ -524,16 +499,7 @@ private struct ResultRow: View {
             isWorking ? "\(row.name), micro-app" : "\(row.name), micro-app, not working. \(row.detail)"
         case .calculation: "Result \(row.name)"
         case .widget: "\(row.name), Widga widget"
-        case .clipbawd: "Clipbawd, clipboard history"
-        case .schedule: "My Schedule, calendar events and availability"
-        case .chatta: "Chatta, AI agent chat"
-        case .chattaWithoutHistory: "Chatta Without History, AI agent chat that is not saved"
-        case .emojja: "Emojja, emoji and symbols"
-        case .lingva: "Lingva, translator"
-        case .scratchpad: "Scratchpad, quick notes"
-        case .poppa: "Poppa, confetti"
-        case .windowSwitch: "Switch Window, open windows"
-        case .gallery: "App Gallery, micro-apps to install"
+        case .builtin(let action): action.accessibilityLabel
         case .window(let window): window.isOnOtherSpace ? "\(window.appName), on another Space" : "\(row.name), window of \(row.detail)"
         case .lowkeySite: "\(row.name), lowkey site. \(row.detail)"
         case .settingsPane: "\(row.name), System Settings pane"

@@ -264,12 +264,12 @@ final class WindowSwitchServiceTests: XCTestCase {
         config.launcha.windows = false
         try store.write(config)
         let loaded = try store.load().get()
-        XCTAssertEqual(loaded.items.first?.action, .open(.windows))
+        XCTAssertEqual(loaded.items.first?.action, .builtin(.windows))
         XCTAssertEqual(loaded.windowSwitch.hotkey, Hotkey(string: "ctrl+option+w"))
         XCTAssertFalse(loaded.launcha.windows)
         let text = try String(contentsOf: store.url, encoding: .utf8)
         XCTAssertTrue(text.contains(#""open" : "windows""#) || text.contains(#""open":"windows""#), text)
-        XCTAssertTrue(TingPanel.allCases.contains(.windows), "Bindings › + › Open lists it")
+        XCTAssertTrue(BuiltinAction.bindingChoices.contains(.windows), "Bindings › + lists it")
     }
 
     // MARK: The real collector, with fake apps

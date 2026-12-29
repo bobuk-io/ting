@@ -835,7 +835,7 @@ final class ChattaController: NSObject, NSWindowDelegate {
         keepsHistory ? "io.bobuk.ting.chatta" : "io.bobuk.ting.chatta-without-history"
     }
     /// The name of the window and of a blank chat.
-    var title: String { (keepsHistory ? TingPanel.chatta : .chattaWithoutHistory).title }
+    var title: String { (keepsHistory ? BuiltinAction.chatta : .chattaWithoutHistory).title }
     private static let defaultBodySize = NSSize(width: 520, height: 600)
     private static let minimumBodySize = NSSize(width: 400, height: 420)
 

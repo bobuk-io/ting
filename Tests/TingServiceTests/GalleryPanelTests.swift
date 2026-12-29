@@ -131,7 +131,7 @@ final class GalleryPanelTests: XCTestCase {
         model.start()
         model.openLauncha()
         model.launchaModel.query = "app gallery"
-        try await wait("the row") { model.launchaModel.rows.first?.kind == .gallery }
+        try await wait("the row") { model.launchaModel.rows.first?.kind == .builtin(.gallery) }
         await model.launchaModel.activateSelection()
         XCTAssertTrue(model.gallery.isOpen)
         XCTAssertFalse(model.launcha.isOpen)
