@@ -36,6 +36,86 @@ struct ScratchpadPalette: Equatable {
 final class ScratchpadTextView: NSTextView {
     /// Esc closes the window; while an input method composes, Esc never gets here.
     override func cancelOperation(_ sender: Any?) { window?.performClose(sender) }
+
+    /// The text changed and its edit is over; attributes can be set now.
+    var onTextChange: (() -> Void)?
+
+    override func didChangeText() {
+        super.didChangeText()
+        onTextChange?()
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        updateEmptyLastLine()
+    }
+
+    // MARK: Empty lines
+
+    /// AppKit draws the caret on a line without text as tall as the line with its line spacing. Spacing before
+    /// the paragraph does not count, so empty lines have that instead, and the lines stay as far apart.
+    func styleEmptyLines() {
+        guard let storage = textStorage, let plain = defaultParagraphStyle, !hasMarkedText() else { return }
+        let text = storage.string as NSString
+        let empty = plain.mutableCopy() as! NSMutableParagraphStyle
+        empty.paragraphSpacingBefore = plain.lineSpacing
+        empty.lineSpacing = 0
+        storage.beginEditing()
+        var location = 0
+        while location < text.length {
+            var end = 0, contentsEnd = 0
+            text.getParagraphStart(nil, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: location, length: 0))
+            let style = contentsEnd == location ? empty : plain
+            let line = NSRange(location: location, length: end - location)
+            var same = NSRange()
+            let old = storage.attribute(.paragraphStyle, at: location, longestEffectiveRange: &same, in: line)
+            if old as? NSParagraphStyle != style || same != line { storage.addAttribute(.paragraphStyle, value: style, range: line) }
+            location = end
+        }
+        storage.endEditing()
+        updateEmptyLastLine()
+        // Again when AppKit is done with this change: until then it may use the layout from before it.
+        DispatchQueue.main.async { [weak self] in self?.updateEmptyLastLine() }
+    }
+
+    /// The last line has no text to take a style from while it is empty. AppKit would draw the caret there
+    /// too tall or a line spacing too high, depending on what was edited before. The two ways below were
+    /// found by measuring the drawn caret (macOS 27.3): it is where text typed there goes.
+    private func updateEmptyLastLine() {
+        let caret = selectedRange(), text = string as NSString
+        guard caret.length == 0, caret.location == text.length, let plain = defaultParagraphStyle,
+              Self.isEmptyLine(text, at: text.length) else { return }
+        // An empty line above has no line spacing to keep the distance, see `styleEmptyLines`.
+        let isBelowEmpty = text.length > 0 && Self.isEmptyLine(text, at: text.length - 1)
+        let style = plain.mutableCopy() as! NSMutableParagraphStyle
+        style.lineSpacing = 0
+        style.paragraphSpacingBefore = isBelowEmpty ? plain.lineSpacing : 0
+        // First another one: AppKit places the caret anew only after a change.
+        typingAttributes[.paragraphStyle] = plain
+        if isBelowEmpty { layOutLastParagraph() }
+        typingAttributes[.paragraphStyle] = style
+        if !isBelowEmpty { layOutLastParagraph() }
+    }
+
+    private static func isEmptyLine(_ text: NSString, at location: Int) -> Bool {
+        var start = 0, contentsEnd = 0
+        text.getParagraphStart(&start, end: nil, contentsEnd: &contentsEnd, for: NSRange(location: location, length: 0))
+        return start == contentsEnd
+    }
+
+    private func layOutLastParagraph() {
+        guard let layout = textLayoutManager else { return }
+        var last: NSTextRange?
+        layout.enumerateTextLayoutFragments(from: layout.documentRange.endLocation, options: [.reverse]) {
+            last = $0.rangeInElement
+            return false
+        }
+        guard let last else { return }
+        layout.invalidateLayout(for: last)
+        layout.ensureLayout(for: last)
+        layout.textViewportLayoutController.layoutViewport()
+        updateInsertionPointStateAndRestartTimer(true)
+    }
 }
 
 final class ScratchpadView: NSView, NSTextStorageDelegate {
@@ -74,6 +154,7 @@ final class ScratchpadView: NSView, NSTextStorageDelegate {
         textView.isIncrementalSearchingEnabled = true
         textView.isAutomaticLinkDetectionEnabled = false
         textView.textStorage?.delegate = self
+        textView.onTextChange = { [weak self] in self?.styleEditedText() }
         textView.setAccessibilityLabel("Scratchpad")
         scrollView.documentView = textView
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -122,7 +203,20 @@ final class ScratchpadView: NSView, NSTextStorageDelegate {
     /// Every change of the text. `textDidChange` does not come for an undo while the view has no focus.
     func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions,
                      range editedRange: NSRange, changeInLength delta: Int) {
-        if editedMask.contains(.editedCharacters), !isReplacing { onEdit?(textStorage.string) }
+        guard editedMask.contains(.editedCharacters), !isReplacing else { return }
+        needsStyle = true
+        onEdit?(textStorage.string)
+        // For an undo without focus, see above; otherwise `didChangeText` was first.
+        DispatchQueue.main.async { [weak self] in self?.styleEditedText() }
+    }
+
+    /// Edited since the empty lines were last styled.
+    private var needsStyle = false
+
+    private func styleEditedText() {
+        guard needsStyle, !textView.hasMarkedText() else { return }
+        needsStyle = false
+        textView.styleEmptyLines()
     }
 
     // MARK: Style
@@ -158,6 +252,7 @@ final class ScratchpadView: NSView, NSTextStorageDelegate {
             storage.addAttributes(attributes, range: NSRange(location: 0, length: storage.length))
             storage.endEditing()
         }
+        textView.styleEmptyLines()
         updateInsets()
     }
 
