@@ -58,16 +58,9 @@ struct BindingsSettings: View {
                 Menu {
                     Button("Application…", action: addApplication)
                     Button("URL", action: addURL)
-                    Button("Clipbawd") { add(.open("", "Clipboard history", .clipbawd)) }
-                    Button("My Schedule") { add(.open("", "My Schedule", .schedule)) }
-                    Button("Chatta") { add(.open("", "Chatta", .chatta)) }
-                    Button("Chatta Without History") { add(.open("", "Chatta Without History", .chattaWithoutHistory)) }
-                    Button("Emojja") { add(.open("", "Emoji", .emojja)) }
-                    Button("Lingva") { add(.open("", "Translate", .lingva)) }
-                    Button("Scratchpad") { add(.open("", "Scratchpad", .scratchpad)) }
-                    Button("Poppa") { add(.open("", "Confetti", .poppa)) }
-                    Button("Switch Window") { add(.open("", "Switch Window", .windows)) }
-                    Button("launcha") { add(.open("", "Search", .launcha)) }
+                    ForEach(TingPanel.bindingChoices, id: \.self) { panel in
+                        Button { add(.open("", panel.defaultBindingLabel, panel)) } label: { panelLabel(panel) }
+                    }
                     Menu("Toggle Widget") {
                         Button("All widgets") { add(.widget("", "All widgets", WidgaSettings.allWidgets)) }
                         ForEach(model.widgaCatalog?.layout?.widgets ?? [], id: \.id) { widget in
@@ -206,7 +199,7 @@ struct BindingsSettings: View {
             Picker("Ting window", selection: Binding(
                 get: { panel },
                 set: { next in model.updateBinding(at: row.sequence) { $0.action = .open(next) } })) {
-                ForEach(TingPanel.allCases, id: \.self) { Text($0.title).tag($0) }
+                ForEach(TingPanel.bindingChoices, id: \.self) { panelLabel($0).tag($0) }
             }
             .labelsHidden()
             .controlSize(.small)
@@ -237,6 +230,12 @@ struct BindingsSettings: View {
                 .font(.system(size: 12)).foregroundStyle(Color.tingAmber)
                 .help("Ting keeps this binding in the file but cannot run it. A newer Ting can.")
         }
+    }
+
+    /// A built-in panel in the "+" menu and in the picker. The style is explicit because a menu may
+    /// otherwise drop the icon; VoiceOver reads the title.
+    private func panelLabel(_ panel: TingPanel) -> some View {
+        Label(panel.title, systemImage: panel.symbol).labelStyle(.titleAndIcon)
     }
 
     /// The saved layouts; a name that has no layout stays in the list, marked, until another one is picked.
