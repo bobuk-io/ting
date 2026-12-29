@@ -21,9 +21,8 @@ GitHub. Thank you!
 | [Slava Mednikov](https://github.com/GektorGrom) | A symlinked config.json stays a link when Settings saves (#103) |
 | [Oleh Lomaka](https://github.com/olomix) | First, Center and Last Two Thirds (#109) |
 | [DK](https://github.com/Dimentium) | Widga desktop widgets backed by built-in sources and approved micro-apps (#117) |
-| [Quet Zal](https://github.com/quetz) | One list of built-in actions with icons in Settings › Bindings, in the + menu and the picker of a binding (#147) |
+| [Quet Zal](https://github.com/quetz) | One list of built-in actions with icons in Settings › Bindings, in the + menu and the picker of a binding (#147), built-in actions shared between selecta and launcha (#148) |
 
 Numbers are pull requests and issues in [bobuk-io/ting](https://github.com/bobuk-io/ting).
 The same list appears in **About Ting**; `Sources/TingCore/Contributors.swift` holds it, and a
 test keeps the two in step. When you merge a pull request from someone new, add them to both.
-- @quetz
