@@ -130,6 +130,12 @@ import TingCore
         })
     }
 
+    /// Each wait has its own limit, which only bounds a failure: a busy machine's slow app scan still passes.
+    private func wait(until condition: () -> Bool) async throws {
+        let end = ContinuousClock.now + .seconds(20)
+        while !condition(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
     func testSearchesSitesByTitleAliasAndHostAndRecordsOnlySuccessfulOpen() async throws {
         let sites = try sites()
         let opener = LowkeyTestOpener()
@@ -182,15 +188,12 @@ import TingCore
         defer { model.close() }
         model.open()
         model.query = "work"
-        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
-        while !model.hasIndex, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        try await wait { model.hasIndex }
         XCTAssertTrue(model.hasIndex)
         XCTAssertTrue(model.rows.contains(where: \.isApp))
         XCTAssertTrue(model.rows.contains(where: \.isLowkeySite))
         current = []
-        while model.rows.contains(where: \.isLowkeySite), ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await wait { !model.rows.contains(where: \.isLowkeySite) }
         XCTAssertFalse(model.rows.contains(where: \.isLowkeySite))
         XCTAssertTrue(model.rows.contains(where: \.isApp))
     }

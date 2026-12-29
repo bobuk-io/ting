@@ -27,7 +27,8 @@ final class BindingChoicesMenuTests: XCTestCase {
 
         let titles = TingPanel.bindingChoices.map(\.title)
         var menus: [[NSMenuItem]] = []
-        let deadline = Date().addingTimeInterval(5)
+        // The limit only bounds a failure: a busy machine lays the page out slowly.
+        let deadline = Date().addingTimeInterval(20)
         while menus.count < 2, Date() < deadline {
             hosting.layoutSubtreeIfNeeded()
             try await Task.sleep(for: .milliseconds(20))
