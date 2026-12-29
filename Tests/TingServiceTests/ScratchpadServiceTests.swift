@@ -160,6 +160,101 @@ final class ScratchpadServiceTests: XCTestCase {
         return pad
     }
 
+    func testThePageIsLockedWhenTheFileCannotBeRead() throws {
+        try put("notes")
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        view.setSelectedRange(NSRange(location: 5, length: 0))
+        try type("!", in: pad)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        pad.file.reload()
+        pad.file.reload()
+        XCTAssertTrue(view.isEditable)
+        // As the watcher does: the same error as the one the page shows after the edit was undone.
+        let file = pad.file
+        file.edit("notes")
+        file.reload()
+        XCTAssertFalse(file.isLoaded)
+        XCTAssertFalse(view.isEditable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        file.reload()
+        XCTAssertTrue(view.isEditable)
+        XCTAssertNil(file.problem)
+        pad.close()
+        XCTAssertEqual(disk(), "notes")
+    }
+
+    func testAByteOrderMarkIsNoEdit() throws {
+        let mark = Data([0xEF, 0xBB, 0xBF])
+        try (mark + Data("one".utf8)).write(to: url)
+        let file = ScratchpadFile(url: url)
+        file.reload()
+        XCTAssertEqual(Data(file.text.utf8), Data("one".utf8))
+        XCTAssertFalse(file.hasUnsavedText)
+        try (mark + Data("two".utf8)).write(to: url)
+        file.reload()
+        XCTAssertEqual(file.text, "two")
+        XCTAssertTrue(file.flush())
+        XCTAssertEqual(try Data(contentsOf: url), mark + Data("two".utf8))
+        XCTAssertEqual(try others(), [])
+    }
+
+    func testAFailingSaveKeepsTheOtherVersionOnce() throws {
+        let locked = folder.appendingPathComponent("locked"), target = locked.appendingPathComponent("notes.md")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try Data("one".utf8).write(to: target)
+        try FileManager.default.createSymbolicLink(at: url, withDestinationURL: target)
+        let file = ScratchpadFile(url: url)
+        file.reload()
+        try Data("theirs".utf8).write(to: target)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path) }
+        for text in ["mine", "mine 2", "mine 3"] {
+            file.edit(text)
+            XCTAssertFalse(file.flush())
+        }
+        XCTAssertEqual(try others().count, 1)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path)
+        XCTAssertTrue(file.flush())
+        XCTAssertEqual(disk(), "mine 3")
+        XCTAssertEqual(try others().count, 1)
+    }
+
+    func testTextThatStartsWithAByteOrderMarkIsSaved() throws {
+        let file = ScratchpadFile(url: url)
+        file.reload()
+        // As pasted from a file with a mark.
+        file.edit("\u{FEFF}one")
+        XCTAssertTrue(file.flush())
+        XCTAssertFalse(file.hasUnsavedText)
+        try put("theirs")
+        file.reload()
+        XCTAssertEqual(file.text, "theirs")
+        XCTAssertEqual(disk(), "theirs")
+        XCTAssertEqual(try others(), [])
+    }
+
+    func testAnOtherVersionThatWasDeletedIsKeptAgain() throws {
+        let locked = folder.appendingPathComponent("locked"), target = locked.appendingPathComponent("notes.md")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try Data("one".utf8).write(to: target)
+        try FileManager.default.createSymbolicLink(at: url, withDestinationURL: target)
+        let file = ScratchpadFile(url: url)
+        file.reload()
+        try Data("theirs".utf8).write(to: target)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path) }
+        file.edit("mine")
+        XCTAssertFalse(file.flush())
+        try FileManager.default.removeItem(at: folder.appendingPathComponent(try XCTUnwrap(try others().first)))
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path)
+        XCTAssertTrue(file.flush())
+        XCTAssertEqual(disk(), "mine")
+        let other = try XCTUnwrap(try others().first)
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(other), encoding: .utf8), "theirs")
+    }
+
     func testUndoneEditsClearTheSaveError() throws {
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path) }
         for again in [{ XCTAssertTrue($0.flush()) }, { $0.reload() }] as [(ScratchpadFile) -> Void] {
