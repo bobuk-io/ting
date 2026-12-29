@@ -119,6 +119,8 @@ final class ScratchpadController: NSObject, NSWindowDelegate {
         file.stop()
         if file.hasUnsavedText, let problem = file.problem { onSaveFailed?("Scratchpad: \(problem)") }
         isOpen = false
+        // Now, not when it is ordered out: a full-screen window can be open again by then.
+        NotificationCenter.default.post(name: MicroAppLocalEditor.windowWillHide, object: sender)
         let app = previousApp
         stopTrackingPreviousApp()
         guard presentsWindow else { return false }

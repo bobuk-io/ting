@@ -1,5 +1,6 @@
 // Sends key presses and pasted text to the app where a micro-app started, and copies its selection
-// when Accessibility does not give it. Needs the Accessibility permission.
+// when Accessibility does not give it. Needs the Accessibility permission. Text for an editor of Ting
+// itself goes in directly, without keys, the clipboard or the permission.
 import AppKit
 import Carbon
 import CoreGraphics
@@ -12,12 +13,16 @@ protocol MicroAppKeyboardSending: AnyObject {
     func send(_ action: MicroAppKeyboardAction, to target: MicroAppTarget?) async throws
     /// Pastes `text` into `target` while a Ting panel keeps the keyboard, and puts the clipboard back.
     func pasteKeepingPanel(_ text: String, in target: MicroAppTarget?) async throws
+    /// Throws while a password field holds the keyboard; asked before Ting reads its own text.
+    func checkSecureInput(_ outcome: String) throws
 }
 
 extension MicroAppKeyboardSending {
     func pasteKeepingPanel(_ text: String, in target: MicroAppTarget?) async throws {
         try await send(.paste(text, keepOnClipboard: false), to: target)
     }
+
+    func checkSecureInput(_ outcome: String) throws {}
 }
 
 /// What the keyboard reads from macOS and posts to it; tests replace it and post nothing.
@@ -61,6 +66,10 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
     }
 
     func send(_ action: MicroAppKeyboardAction, to target: MicroAppTarget?) async throws {
+        // Only text: key presses never go to Ting, `ready` refuses them.
+        if let target, let editor = target.editor, case .paste(let text, _) = action {
+            return try insert(text, into: editor, of: target)
+        }
         try await ready(target)
         switch action {
         case .keys(let keys):
@@ -72,6 +81,20 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
         case .paste(let text, let keep):
             try await paste(text, keep: keep)
         }
+    }
+
+    /// The text goes to the editor of the start and to no other one. The clipboard stays as it is: with
+    /// `keepOnClipboard` the flow has put the text there already.
+    private func insert(_ text: String, into editor: MicroAppLocalEditor, of target: MicroAppTarget) throws {
+        try checkSecureInput("inserted nothing")
+        guard system.frontmostPID() == target.pid else {
+            throw MicroAppInputError(message: "\(target.name) is no longer in front, so it inserted nothing.")
+        }
+        try editor.insert(text)
+    }
+
+    func checkSecureInput(_ outcome: String) throws {
+        if system.isSecureInput() { throw MicroAppLocalEditor.Problem.secure.error(outcome) }
     }
 
     /// ⌘V goes straight to `target`'s process instead of the keyboard focus, so a Ting panel can stay
@@ -164,9 +187,7 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
     /// Ting may send keys now: it was not replaced, has the permission and no password field is active.
     private func requireAccess() throws {
         try MicroAppAccessibility.require(gate: gate, isTrusted: system.isTrusted())
-        if system.isSecureInput() {
-            throw MicroAppInputError(message: "A password field holds the keyboard (secure input), so Ting sent nothing.")
-        }
+        try checkSecureInput("sent nothing")
     }
 
     /// Presses and releases one key with its modifiers. A letter, digit or sign is the key that

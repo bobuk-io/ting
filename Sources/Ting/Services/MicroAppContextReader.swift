@@ -13,6 +13,8 @@ struct MicroAppTarget: Equatable, Sendable {
     var bundleID: String?
     var name: String
     var path: String?
+    /// The text of Ting that had the keyboard at the start, when Ting itself is the app.
+    var editor: MicroAppLocalEditor?
 
     @MainActor static func frontmost() -> MicroAppTarget? {
         guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
@@ -88,13 +90,16 @@ final class MicroAppContextReader: MicroAppContextReading {
             context.set(.app, "path", target.path ?? "")
             context.set(.app, "pid", String(target.pid))
         }
-        if sources.contains(where: \.needsAccessibility) {
+        // The selection first: it is what the person looked at, and ⌘C needs the app in front.
+        // Ting reads its own text directly, without Accessibility or ⌘C.
+        let editor = sources.contains(.selection) ? target?.editor : nil
+        if let editor { context.set(.selection, "text", try editor.selectedText()) }
+        if sources.contains(where: { $0.needsAccessibility && ($0 != .selection || editor == nil) }) {
             try MicroAppAccessibility.require(gate: gate, isTrusted: isTrusted())
             try await gate.settle()
             try gate.require(MicroAppInputError.restartRequired)
         }
-        // The selection first: it is what the person looked at, and ⌘C needs the app in front.
-        if sources.contains(.selection), let target {
+        if sources.contains(.selection), editor == nil, let target {
             var text = selectedText(target.pid)
             if text?.isEmpty ?? true, let copied = await copySelection(target) { text = copied }
             // An empty answer of a replaced Ting is no empty selection.

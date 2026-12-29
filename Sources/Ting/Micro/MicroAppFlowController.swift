@@ -176,7 +176,7 @@ final class MicroAppFlowController: NSObject {
     private let keyboard: MicroAppKeyboardSending
     /// The app in front, read at each start.
     private let frontmost: @MainActor () -> MicroAppTarget?
-    /// The app that was in front when the open flow started.
+    /// The app that was in front when the open flow started; for Ting itself also the text the person was in.
     private var target: MicroAppTarget?
     /// The context of the open flow, read before its parameter panel.
     private var context = MicroAppContext()
@@ -277,7 +277,7 @@ final class MicroAppFlowController: NSObject {
     func start(id: String) {
         close()
         startedID = id
-        target = frontmost()
+        target = startTarget()
         approvals.load()
         begin(MicroAppStartStep.first(id: id, catalog: catalog, approvals: approvals.approvals, folder: folderDisplay()),
               title: id)
@@ -300,10 +300,17 @@ final class MicroAppFlowController: NSObject {
     /// own errors, or goes through the normal start when the file works by now.
     func start(file: String) {
         close()
-        target = frontmost()
+        target = startTarget()
         approvals.load()
         begin(MicroAppStartStep.first(file: file, catalog: catalog, approvals: approvals.approvals, folder: folderDisplay()),
               title: file)
+    }
+
+    /// Read before the approval or another panel of the flow takes the keyboard.
+    private func startTarget() -> MicroAppTarget? {
+        var target = frontmost()
+        if target?.pid == ProcessInfo.processInfo.processIdentifier { target?.editor = .focused() }
+        return target
     }
 
     private func begin(_ step: MicroAppStartStep, title: String) {
@@ -334,6 +341,7 @@ final class MicroAppFlowController: NSObject {
         task = nil
         pendingHash = ""
         startedID = nil
+        target = nil
         session.state = .closed
         orderOutPanel()
         hideStatus()
@@ -367,10 +375,14 @@ final class MicroAppFlowController: NSObject {
         generation += 1
         let current = generation
         let reader = contextReader
+        let keyboard = self.keyboard
         let target = self.target
         task = Task { [weak self] in
             let result: Result<MicroAppContext, Error>
-            do { result = .success(try await reader.read(sources, target: target)) } catch { result = .failure(error) }
+            do {
+                if target?.editor != nil, sources.contains(.selection) { try keyboard.checkSecureInput("read nothing") }
+                result = .success(try await reader.read(sources, target: target))
+            } catch { result = .failure(error) }
             guard let self, self.generation == current, !Task.isCancelled else { return }
             self.task = nil
             switch result {
@@ -512,6 +524,12 @@ final class MicroAppFlowController: NSObject {
                 onAccessibilityNeeded?()
             }
             throw error
+        } catch where target?.editor != nil {
+            // The text would be lost with the stopped run.
+            guard case .paste(let text, _) = action else { throw error }
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+            throw MicroAppInputError(message: "\(error.localizedDescription) The text is on the clipboard.")
         }
     }
 
@@ -581,7 +599,10 @@ final class MicroAppFlowController: NSObject {
                     self.onToast?(Self.notPastedNote, .warning, nil)
                     return
                 }
-                self.present(MicroAppResultPlan.error(title: title, message: "\(error.localizedDescription) The result is on the clipboard."))
+                let message = "\(error.localizedDescription) The result is on the clipboard."
+                // The run worked and its result is safe: a warning, not an error panel over the person's text.
+                if target?.editor != nil { self.onToast?(message, .warning, nil); return }
+                self.present(MicroAppResultPlan.error(title: title, message: message))
             }
         }
     }
