@@ -5,3 +5,4 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 ## Fixed
 
 - **Scratchpad: the caret on an empty line** is as tall as on a line with text.
+- **My Schedule: a repeating event opens in Calendar on its own date**, not on the first one (macOS 27 and newer).
