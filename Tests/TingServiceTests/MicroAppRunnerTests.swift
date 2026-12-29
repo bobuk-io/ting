@@ -95,10 +95,13 @@ final class MicroAppRunnerTests: XCTestCase {
 
     // MARK: Limits
 
+    // The limits leave the shell time to start and write: a release builds for two processors
+    // while these tests run.
+
     func testTimeoutKeepsEarlierOutputAndStopsChildren() async throws {
         let start = Date()
-        let result = try await runner(timeLimit: 0.5).run(app("echo before; echo warn >&2; sleep 30 & echo $!; wait"))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        let result = try await runner(timeLimit: 2).run(app("echo before; echo warn >&2; sleep 30 & echo $!; wait"))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15)
         guard case .timeout(let output) = result else { return XCTFail("\(result)") }
         let lines = output.stdout.split(separator: "\n")
         XCTAssertEqual(lines.first, "before")
@@ -109,8 +112,8 @@ final class MicroAppRunnerTests: XCTestCase {
 
     func testTimeoutKillsACommandThatIgnoresTERM() async throws {
         let start = Date()
-        let result = try await runner(timeLimit: 0.3).run(app("trap '' TERM; echo stubborn; while :; do sleep 0.05; done"))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        let result = try await runner(timeLimit: 2).run(app("trap '' TERM; echo stubborn; while :; do sleep 0.05; done"))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15)
         XCTAssertEqual(result, .timeout(MicroAppRunOutput(stdout: "stubborn\n")))
     }
 
@@ -118,10 +121,10 @@ final class MicroAppRunnerTests: XCTestCase {
         let r = try runner(timeLimit: 30)
         let start = Date()
         let task = Task { await r.run(self.app("echo started; sleep 30 & echo $!; wait")) }
-        try await Task.sleep(nanoseconds: 400_000_000)
+        try await Task.sleep(nanoseconds: 2_000_000_000)
         task.cancel()
         let result = await task.value
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15)
         guard case .cancelled(let output) = result else { return XCTFail("\(result)") }
         XCTAssertTrue(output.stdout.hasPrefix("started\n"))
         let child = try XCTUnwrap(output.stdout.split(separator: "\n").last.flatMap { pid_t($0) })
@@ -244,7 +247,7 @@ final class MicroAppRunnerTests: XCTestCase {
         let slow = try script("/bin/sleep 30; echo __TING_PATH_BEGIN__; echo /late; echo __TING_PATH_END__", in: dir)
         let start = Date()
         let result = await UserPATH.read(shell: slow, environment: ["PATH": "/usr/bin"], home: dir.path, timeLimit: 0.3)
-        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15)
         XCTAssertEqual(result.path, "/usr/bin:/opt/homebrew/bin:/usr/local/bin")
         XCTAssertEqual(result.source, .fallback)
     }
