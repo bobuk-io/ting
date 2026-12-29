@@ -309,20 +309,3 @@ enum AppIcons {
         return image
     }
 }
-
-extension TingPanel {
-    var symbol: String {
-        switch self {
-        case .launcha: "magnifyingglass"
-        case .clipbawd: "list.clipboard"
-        case .schedule: "calendar"
-        case .chatta: "sparkles"
-        case .chattaWithoutHistory: "eye.slash"
-        case .emojja: "face.smiling"
-        case .lingva: "character.bubble"
-        case .scratchpad: "note.text"
-        case .windows: "macwindow.on.rectangle"
-        case .poppa: "party.popper"
-        }
-    }
-}

@@ -45,5 +45,7 @@ public enum Contributors {
         Contributor(name: "Oleh Lomaka", login: "olomix", contributions: "Two-thirds window commands"),
         // Pull request #117.
         Contributor(name: "DK", login: "Dimentium", contributions: "Widga desktop widgets"),
+        // Pull request #147.
+        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings"),
     ]
 }
