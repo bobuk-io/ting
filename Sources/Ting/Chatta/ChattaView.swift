@@ -198,7 +198,7 @@ struct ChattaView: View {
                         .strokeBorder(tokens.lineColor, lineWidth: 1)
                 }
             } else {
-                Label("Not saved", systemImage: TingPanel.chattaWithoutHistory.symbol)
+                Label("Not saved", systemImage: BuiltinAction.chattaWithoutHistory.symbol)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(tokens.mutedColor)
                     .frame(height: 28)

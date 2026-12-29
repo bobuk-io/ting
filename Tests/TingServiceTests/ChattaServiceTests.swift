@@ -240,23 +240,21 @@ final class ChattaServiceTests: XCTestCase {
                 LaunchaModel.Services(index: LaunchaAppIndex(roots: []), spotlight: LaunchaSpotlight())
             }
         )
-        var opened = false
-        model.chattaEnabled = true
-        model.onOpenChatta = { opened = true }
+        var ran: [BuiltinAction] = []
+        model.builtinActions = [.chatta, .chattaWithoutHistory]
+        model.onRunBuiltin = { ran.append($0) }
         model.open()
         model.query = "chatta"
         XCTAssertEqual(model.rows.first?.name, "Chatta")
         _ = await model.activateSelection()
-        XCTAssertTrue(opened)
+        XCTAssertEqual(ran, [.chatta])
 
-        var openedUnsaved = false
-        model.onOpenChattaWithoutHistory = { openedUnsaved = true }
         model.open()
         model.query = "chatta without"
         XCTAssertEqual(model.rows.first?.name, "Chatta Without History")
         XCTAssertEqual(model.rows.first?.shortcutTarget, .launcher(.chattaWithoutHistory))
         _ = await model.activateSelection()
-        XCTAssertTrue(openedUnsaved)
+        XCTAssertEqual(ran, [.chatta, .chattaWithoutHistory])
     }
 
     func testMicroAppChattaStepUsesDefaultsOverridesStreamsAndChecksEffects() async throws {

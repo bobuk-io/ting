@@ -132,7 +132,7 @@ import Testing
         """.utf8))
         #expect(custom.emojja.hotkey == Hotkey(string: "ctrl+option+e"))
         #expect(custom.emojja.skinTone == .mediumDark)
-        #expect(custom.items.first?.action == .open(.emojja))
+        #expect(custom.items.first?.action == .builtin(.emojja))
         #expect(try ConfigCodec.decode(ConfigCodec.encode(custom)) == custom)
 
         let unknown = try ConfigCodec.decode(Data(#"{"emojja": {"skinTone": "purple"}}"#.utf8))

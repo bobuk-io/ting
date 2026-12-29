@@ -80,19 +80,19 @@ final class LaunchaModelTests: XCTestCase {
     func testClipbawdSearchOpenAndDisabled() async throws {
         let fixture = try makeModel()
         let model = fixture.model
-        var opened = 0
-        model.onOpenClipbawd = { opened += 1 }
-        model.clipbawdEnabled = true
+        var ran: [BuiltinAction] = []
+        model.onRunBuiltin = { ran.append($0) }
+        model.builtinActions = [.clipbawd]
         model.open()
         model.query = "Clipbawd"
-        XCTAssertEqual(model.rows.first?.kind, .clipbawd)
+        XCTAssertEqual(model.rows.first?.kind, .builtin(.clipbawd))
         _ = await model.activateSelection()
-        XCTAssertEqual(opened, 1)
+        XCTAssertEqual(ran, [.clipbawd])
         XCTAssertTrue(fixture.opener.files.isEmpty)
-        model.clipbawdEnabled = false
+        model.builtinActions = []
         model.open()
         model.query = "Clipbawd"
-        XCTAssertFalse(model.rows.contains { $0.kind == .clipbawd })
+        XCTAssertFalse(model.rows.contains { $0.kind == .builtin(.clipbawd) })
         model.close()
     }
 
@@ -156,15 +156,15 @@ final class LaunchaModelTests: XCTestCase {
     func testScheduleSearchAndOpen() async throws {
         let fixture = try makeModel()
         let model = fixture.model
-        var opened = 0
-        model.onOpenSchedule = { opened += 1 }
-        model.scheduleEnabled = true
+        var ran: [BuiltinAction] = []
+        model.onRunBuiltin = { ran.append($0) }
+        model.builtinActions = [.schedule]
         model.open()
         model.query = "availability"
-        XCTAssertEqual(model.rows.first?.kind, .schedule)
+        XCTAssertEqual(model.rows.first?.kind, .builtin(.schedule))
         XCTAssertEqual(model.rows.first?.name, "My Schedule")
         _ = await model.activateSelection()
-        XCTAssertEqual(opened, 1)
+        XCTAssertEqual(ran, [.schedule])
         XCTAssertTrue(fixture.opener.opened.isEmpty)
     }
 

@@ -12,11 +12,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 VERBS = {
-    "app": {"open"}, "file": {"open"}, "clipbawd": {"open"}, "schedule": {"open"}, "chatta": {"open"},
-    "chattaWithoutHistory": {"open"}, "emojja": {"open"}, "lingva": {"open"}, "scratchpad": {"open"},
-    "poppa": {"fire"}, "windowSwitch": {"open"}, "gallery": {"open"}, "window": {"switchTo"},
+    "app": {"open"}, "file": {"open"}, "window": {"switchTo"},
     "lowkeySite": {"open"}, "settingsPane": {"open"}, "shortcut": {"run"}, "widget": {"toggle"},
     "micro": {"run", "showError"}, "calculation": {"copy"}, "quicklink": {"open"},
+}
+# `Kind.builtin` takes the verb of its `BuiltinAction`.
+BUILTIN_VERBS = {
+    "clipbawd": {"open"}, "schedule": {"open"}, "chatta": {"open"}, "chattaWithoutHistory": {"open"},
+    "emojja": {"open"}, "lingva": {"open"}, "scratchpad": {"open"}, "poppa": {"fire"}, "windows": {"open"},
+    "launcha": {"open"}, "gallery": {"open"},
 }
 
 
@@ -35,19 +39,34 @@ def block(text, start):
     raise AssertionError(f"no end of {start}")
 
 
+def verbs(mapping):
+    """The verbs of each `case` of a `returnAction` switch, one entry per case."""
+    cases = re.split(r"^\s*case \.", mapping, flags=re.M)[1:]
+    return [(re.match(r"\w+", case)[0], set(re.findall(r"\.init\(\.(\w+)", case))) for case in cases]
+
+
 class LaunchaReturnContract(unittest.TestCase):
     model = source("Sources/Ting/Launcha/LaunchaModel.swift")
     view = source("Sources/Ting/Launcha/LaunchaView.swift")
 
     def test_every_kind_has_its_own_action(self):
         kinds = re.findall(r"^\s*case (\w+)", block(self.model, "enum Kind: Equatable"), re.M)
-        self.assertEqual(set(kinds), set(VERBS), "a new kind needs a verb here, in the app and in the tests")
+        self.assertEqual(set(kinds), set(VERBS) | {"builtin"}, "a new kind needs a verb here, in the app and in the tests")
         mapping = block(self.model, "var returnAction: LaunchaReturnAction {")
         self.assertNotRegex(mapping, r"\bdefault\b|@unknown", "the compiler must ask for a new kind")
-        cases = re.split(r"^\s*case \.", mapping, flags=re.M)[1:]
-        found = {re.match(r"\w+", case)[0]: set(re.findall(r"\.init\(\.(\w+)", case)) for case in cases}
+        self.assertIn("case .builtin(let action): action.returnAction", mapping)
+        cases = verbs(mapping)
         self.assertEqual(len(cases), len(kinds), "one entry per kind")
-        self.assertEqual(found, VERBS)
+        self.assertEqual(dict(cases), VERBS | {"builtin": set()})
+
+    def test_every_builtin_action_has_its_own_action(self):
+        actions = re.findall(r"^\s*case (\w+)", block(source("Sources/TingCore/Config.swift"), "public enum BuiltinAction"), re.M)
+        self.assertEqual(set(actions), set(BUILTIN_VERBS), "a new action needs a verb here, in the app and in the tests")
+        mapping = block(source("Sources/TingCore/BuiltinActionMetadata.swift"), "var returnAction: LaunchaReturnAction {")
+        self.assertNotRegex(mapping, r"\bdefault\b|@unknown", "the compiler must ask for a new action")
+        cases = verbs(mapping)
+        self.assertEqual(len(cases), len(actions), "one entry per action")
+        self.assertEqual(dict(cases), BUILTIN_VERBS)
 
     def test_one_description_reaches_every_place(self):
         actions = block(self.view, "static func actions(model: LaunchaModel")

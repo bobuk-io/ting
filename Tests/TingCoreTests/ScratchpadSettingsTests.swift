@@ -51,7 +51,7 @@ import Testing
 
     @Test func aBindingOpensScratchpad() throws {
         let config = try decode(#"{"items": [{"key": "n", "label": "Notes", "open": "scratchpad"}]}"#)
-        #expect(config.items.first?.action == .open(.scratchpad))
+        #expect(config.items.first?.action == .builtin(.scratchpad))
     }
 
     @Test func itsHotkeyIsReserved() throws {

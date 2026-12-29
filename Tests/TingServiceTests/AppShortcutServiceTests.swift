@@ -166,8 +166,8 @@ final class AppShortcutServiceTests: XCTestCase {
         model.update { $0.leader = key("home") }
         let micro = LaunchaRow(id: "micro:sort", kind: .micro(file: URL(fileURLWithPath: "/tmp/sort.yaml"), start: .id("sort"), isWorking: true),
                                name: "Sort", detail: "")
-        let chatta = LaunchaRow(id: "ting:chatta", kind: .chatta, name: "Chatta", detail: "")
-        let emojja = LaunchaRow(id: "ting:emojja", kind: .emojja, name: "Emojja", detail: "")
+        let chatta = LaunchaRow(id: "ting:chatta", kind: .builtin(.chatta), name: "Chatta", detail: "")
+        let emojja = LaunchaRow(id: "ting:emojja", kind: .builtin(.emojja), name: "Emojja", detail: "")
         try model.setLaunchaShortcut(for: row(), hotkey: key("cmd+f12"))
         model.launcha.open()
         model.launcha.editShortcut(for: micro)
@@ -275,7 +275,7 @@ final class AppShortcutServiceTests: XCTestCase {
     func testScheduleRowTakesAShortcutFromLauncha() throws {
         let (model, service, _) = try model()
         model.update { $0.leader = key("home") }
-        let schedule = LaunchaRow(id: "ting:schedule", kind: .schedule, name: "My Schedule", detail: "")
+        let schedule = LaunchaRow(id: "ting:schedule", kind: .builtin(.schedule), name: "My Schedule", detail: "")
         XCTAssertThrowsError(try model.setLaunchaShortcut(for: schedule, hotkey: key("home")))
         try model.setLaunchaShortcut(for: schedule, hotkey: key("cmd+f15"))
         XCTAssertEqual(model.config.schedule.hotkey, key("cmd+f15"))
