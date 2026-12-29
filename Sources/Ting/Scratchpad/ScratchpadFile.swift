@@ -22,13 +22,18 @@ final class ScratchpadFile {
     /// Why the last read or save failed; nil when the file and the window agree or a save is due.
     private(set) var problem: String? { didSet { if problem != oldValue { onProblem?(problem) } } }
     /// False until the file was read: nothing is written over a file Ting could not read.
-    private(set) var isLoaded = false
+    private(set) var isLoaded = false { didSet { if isLoaded != oldValue { onProblem?(problem) } } }
     /// The text changed outside this window.
     var onExternalChange: ((String) -> Void)?
+    /// `problem` or `isLoaded` changed.
     var onProblem: ((String?) -> Void)?
 
     /// What the file held when last read or written; nil when there was none.
     private var saved: Data?
+    /// The text of `saved`. Not the same bytes: reading drops the byte order mark some editors write first.
+    private var savedText = Data()
+    /// The copy the last failed save already made of the other version, so the next try makes no second one.
+    private var kept: URL?
     private var pending: DispatchWorkItem?
     private var watcher: FileWatcher?
     private let delay: TimeInterval
@@ -46,7 +51,7 @@ final class ScratchpadFile {
         return folder.appendingPathComponent(isStandard ? "scratchpad.md" : "\(configURL.lastPathComponent).scratchpad.md")
     }
 
-    var hasUnsavedText: Bool { isLoaded && Data(text.utf8) != (saved ?? Data()) }
+    var hasUnsavedText: Bool { isLoaded && Data(text.utf8) != savedText }
 
     // MARK: Reading
 
@@ -81,6 +86,7 @@ final class ScratchpadFile {
             }
             let next = try Self.text(of: disk, name: url.lastPathComponent)
             saved = disk
+            savedText = Data(next.utf8)
             isLoaded = true
             problem = nil
             if Data(next.utf8) != Data(text.utf8) {
@@ -148,17 +154,23 @@ final class ScratchpadFile {
         let target = try ConfigStore.writeTarget(for: url)
         let disk = try read()
         let data = Data(text.utf8)
-        if let disk, disk != saved, disk != data, !disk.isEmpty { try keepOther(disk) }
+        if let disk, disk != saved, disk != data, !disk.isEmpty {
+            // The copy can have been changed or deleted since.
+            let isKept = kept.flatMap { try? Data(contentsOf: $0) } == disk
+            if !isKept { kept = try keepOther(disk) }
+        }
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: target, options: .atomic)
         // Notes are private: a new file is readable only by its owner.
         if disk == nil { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path) }
         saved = data
+        savedText = data
+        kept = nil
         watcher?.fileWasReplaced()
     }
 
     /// `scratchpad (other version 2026-12-24 15.04.05).md` beside the file.
-    private func keepOther(_ data: Data) throws {
+    private func keepOther(_ data: Data) throws -> URL {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.dateFormat = "yyyy-MM-dd HH.mm.ss.SSS"
@@ -166,5 +178,6 @@ final class ScratchpadFile {
         let copy = url.deletingLastPathComponent().appendingPathComponent(name)
         try data.write(to: copy, options: .withoutOverwriting)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copy.path)
+        return copy
     }
 }
