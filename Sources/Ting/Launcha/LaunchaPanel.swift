@@ -143,6 +143,8 @@ final class LaunchaChrome {
     var appShortcutProblems: [String: String] = [:]
     var shortcutEditor: LaunchaShortcutEditor?
     @ObservationIgnored let icons = LaunchaIconCache()
+    /// Tests set it before the panel is built, to find the parts of the rows (`LaunchaRowMarkerView`).
+    @ObservationIgnored var marksRowParts = false
 }
 
 /// Shows and hides the launcha panel for `LaunchaModel`.

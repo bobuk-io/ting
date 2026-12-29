@@ -140,6 +140,36 @@ struct LaunchaRow: Identifiable, Equatable {
     }
 }
 
+extension LaunchaRow.Kind {
+    /// What Return does: the one description that the row, the footer, the actions menu and the
+    /// accessibility texts show. `LaunchaModel.activateSelection` does it. No `default`: a new kind needs its own.
+    var returnAction: LaunchaReturnAction {
+        switch self {
+        case .app: .init(.open, "the app")
+        case .file: .init(.open, "the file with its usual app")
+        case .clipbawd: .init(.open, "clipboard history")
+        case .schedule: .init(.open, "upcoming calendar events and availability")
+        case .chatta: .init(.open, "Chatta agent chat")
+        case .chattaWithoutHistory: .init(.open, "an agent chat that Ting does not save")
+        case .emojja: .init(.open, "the emoji and symbols picker")
+        case .lingva: .init(.open, "the translator")
+        case .scratchpad: .init(.open, "your notes")
+        case .poppa: .init(.fire, "confetti over the screen")
+        // The panel that lists the windows; `.window` is one of them.
+        case .windowSwitch: .init(.open, "the list of open windows to switch to")
+        case .gallery: .init(.open, "the list of micro-apps you can install")
+        case .window(let window): .init(.switchTo, window.isOnOtherSpace ? "the app on another Space" : "the window")
+        case .lowkeySite: .init(.open, "the site in its lowkey profile")
+        case .settingsPane: .init(.open, "the pane in System Settings")
+        case .shortcut: .init(.run, "the shortcut")
+        case .widget: .init(.toggle, "widget visibility")
+        case .micro(_, _, let isWorking): isWorking ? .init(.run, "the micro-app") : .init(.showError, "the error of the file")
+        case .calculation: .init(.copy, "the result")
+        case .quicklink(let link, _): .init(.open, link.openWith == nil ? "the link" : "the link with its app")
+        }
+    }
+}
+
 /// A searchable source retains everything its row needs after ranking, including the exact bundle or file.
 private enum LaunchaEntry {
     case app(IndexedLaunchaApp)

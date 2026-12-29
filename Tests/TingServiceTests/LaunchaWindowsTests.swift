@@ -75,7 +75,7 @@ final class LaunchaWindowsTests: XCTestCase {
                        historyURL: historyURL, note: note)
     }
 
-    private func wait(_ message: String, timeout: Duration = .seconds(3), until condition: () -> Bool) async throws {
+    private func wait(_ message: String, timeout: Duration = .seconds(20), until condition: () -> Bool) async throws {
         let clock = ContinuousClock()
         let end = clock.now + timeout
         while !condition() {

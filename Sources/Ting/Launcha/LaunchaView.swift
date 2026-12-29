@@ -61,7 +61,7 @@ extension LaunchaView {
     static func actions(model: LaunchaModel, onActivate: @escaping (_ reveal: Bool) -> Void,
                         onEditShortcut: @escaping (LaunchaRow) -> Void,
                         onDismiss: @escaping () -> Void) -> [PanelMenuAction] {
-        let state = PanelActions.LaunchaState(hasSelection: model.selectedRow != nil,
+        let state = PanelActions.LaunchaState(returnAction: model.selectedRow?.kind.returnAction,
                                               canReveal: model.selectedRow?.revealURL != nil,
                                               canJumpToFiles: model.canJumpToFiles,
                                               canEditShortcut: model.selectedRow?.shortcutTarget != nil)
@@ -77,7 +77,7 @@ extension LaunchaView {
         }
     }
 
-    /// The footer: ↩ and Esc. ⌘↩, ⌘↓ and ⌘⇧K are in the actions menu (#99).
+    /// The footer: ↩ with what it does to the selected row, and Esc; only Esc without a row. ⌘↩, ⌘↓ and ⌘⇧K are in the actions menu (#99).
     static func footerCommands(model: LaunchaModel, onActivate: @escaping (_ reveal: Bool) -> Void,
                                onEditShortcut: @escaping (LaunchaRow) -> Void,
                                onDismiss: @escaping () -> Void) -> [PanelFooterCommand] {
@@ -146,7 +146,9 @@ private struct LaunchaCard: View {
                                focusToken: chrome.focusToken,
                                onMove: { model.moveSelection(by: $0) },
                                onSubmit: { onActivate(false) },
-                               onCancel: onDismiss)
+                               onCancel: onDismiss,
+                               accessibilityHelp: LaunchaReturnAction.searchHelp(model.selectedRow?.kind.returnAction,
+                                                                                canReveal: model.selectedRow?.revealURL != nil))
             if trailingToken {
                 LeaderToken(leader: chrome.leader, taps: 2, boxed: false, description: chrome.tokenDescription)
             }
@@ -266,6 +268,7 @@ private struct ResultList: View {
         let shortcuts = chrome.hotkeys
         let running = model.running
         let previews = model.widgetPreviews
+        let hintWidth = LaunchaReturnHint.columnWidth(scale: scale)
         let contentHeight = LaunchaRow.listHeight(rows, previews: previews) * scale
         // Less only when the card would outgrow its window (`LaunchaCardHeight`).
         let listHeight = min(contentHeight, chrome.maxListHeight)
@@ -275,7 +278,7 @@ private struct ResultList: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                         ResultRow(row: row, preparedQuery: preparedQuery, fileLayouts: fileLayouts, selected: index == selection, icons: chrome.icons,
                                   shortcut: row.shortcutTarget.flatMap { shortcuts[$0] }, running: row.isApp && running.contains(row.id),
-                                  preview: row.widgetPreview(in: previews)) {
+                                  preview: row.widgetPreview(in: previews), hintWidth: hintWidth, marksParts: chrome.marksRowParts) {
                             model.select(row.id)
                             onActivate(false)
                         }
@@ -345,6 +348,9 @@ private struct ResultRow: View {
     let running: Bool
     /// The live preview of a widget row.
     var preview: WidgetPanelRow?
+    /// `LaunchaReturnHint.columnWidth`, the same for every row.
+    let hintWidth: CGFloat
+    let marksParts: Bool
     let action: () -> Void
     @Environment(\.panelTextScale) private var scale
 
@@ -359,7 +365,8 @@ private struct ResultRow: View {
 
     var body: some View {
         Button(action: action) {
-            PickerRow(selected: selected, palette: TingPickerStyle.palette) {
+            // Never focused: the keyboard is in the search field.
+            PickerRow(selected: selected, focused: false, palette: TingPickerStyle.palette) {
             HStack(spacing: PickerMetrics.columnSpacing) {
                 if case .widget = row.kind {
                     Image(systemName: "rectangle.3.group").scaledFont(size: 16).frame(width: 24, height: 24)
@@ -415,6 +422,7 @@ private struct ResultRow: View {
                                     design: row.isCalculation ? .monospaced : nil)
                         .lineLimit(1).truncationMode(.middle)
                         .textSelection(.disabled)
+                        .background { marker(.title) }
                     if let preview, preview.lock == nil {
                         LaunchaWidgetPreview(row: preview)
                     } else if let message = preview?.message {
@@ -430,27 +438,32 @@ private struct ResultRow: View {
                 Spacer(minLength: 8)
                 if let shortcut {
                     Text(shortcut.display).scaledFont(size: 10, design: .monospaced)
+                        .lineLimit(1).fixedSize()
+                        .background { marker(.shortcut) }
                         .foregroundStyle(Color.tingMuted)
                         .accessibilityLabel("Global shortcut \(shortcut.display)")
                 }
-                if selected {
-                    Image(systemName: row.isCalculation ? "doc.on.doc" : row.isApp || row.isWindow || row.isMicro || row.isLowkeySite || row.isSettingsPane || row.isShortcut ? "arrow.right" : "arrow.up.right")
-                        .scaledFont(size: 10, weight: .semibold)
-                        .foregroundStyle(Color.tingAmber)
-                        .accessibilityHidden(true)
+                ZStack(alignment: .trailing) {
+                    if selected {
+                        LaunchaReturnHint(action: row.kind.returnAction)
+                            .background { marker(.hint) }
+                    }
                 }
+                .frame(width: hintWidth, alignment: .trailing)
+                .background { marker(.hintColumn) }
             }
             }
 
         }
         .buttonStyle(.plain)
+        .background { marker(.row) }
         // Focus stays in the search field: with macOS keyboard navigation on, a focused row would
         // draw a ring that looks like a second selection (#46).
         .focusable(false)
         .help(help)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(accessibilityHint)
+        .accessibilityHint(row.kind.returnAction.statement)
         .contextMenu {
             if row.shortcutTarget != nil {
                 Button(shortcut == nil ? "Set Global Shortcut…" : "Change Global Shortcut…",
@@ -464,6 +477,10 @@ private struct ResultRow: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private func marker(_ part: LaunchaRowPart) -> some View {
+        if marksParts { LaunchaRowMarker(rowID: row.id, part: part) }
     }
 
     /// A local file shows its own icon; a link the icon of the app that opens it.
@@ -524,31 +541,49 @@ private struct ResultRow: View {
         case .quicklink: "\(row.name), quicklink. \(row.detail)"
         }
     }
+}
 
-    private var accessibilityHint: String {
-        switch row.kind {
-        case .app: "Opens the app"
-        case .file: "Opens the file with its usual app"
-        case .micro(_, _, let isWorking): isWorking ? "Starts the micro-app" : "Shows the error of the file"
-        case .calculation: "Copies the result"
-        case .widget: "Toggles widget visibility"
-        case .clipbawd: "Opens clipboard history"
-        case .schedule: "Opens upcoming calendar events and availability"
-        case .chatta: "Opens Chatta agent chat"
-        case .chattaWithoutHistory: "Opens an agent chat that Ting does not save"
-        case .emojja: "Opens the emoji and symbols picker"
-        case .lingva: "Opens the translator"
-        case .scratchpad: "Opens your notes"
-        case .poppa: "Fires confetti over the screen"
-        case .windowSwitch: "Lists the open windows to switch to"
-        case .gallery: "Lists the micro-apps you can install"
-        case .window: "Switches to the window"
-        case .lowkeySite: "Opens the site in its lowkey profile"
-        case .settingsPane: "Opens the pane in System Settings"
-        case .shortcut: "Runs the shortcut"
-        case .quicklink(let link, _): link.openWith == nil ? "Opens the link" : "Opens the link with its app"
-        }
+/// What Return does to the selected row: `↩ Open`. BobukKit's footer hint, only to read: the row is the button.
+struct LaunchaReturnHint: View {
+    let action: LaunchaReturnAction
+
+    var body: some View {
+        ShortcutFooter([ShortcutHint(LaunchaReturnAction.keys, action.title)], palette: TingPickerStyle.palette)
+            .fixedSize()
+            .allowsHitTesting(false)
+            // The row's own hint says it.
+            .accessibilityHidden(true)
     }
+
+    /// The space every row keeps for the hint, selected or not: the widest of all verbs, so nothing
+    /// moves with the selection. Compute once per list.
+    static func columnWidth(scale: CGFloat) -> CGFloat {
+        let size = PickerMetrics.footerFontSize * scale
+        func width(_ text: String, _ weight: NSFont.Weight) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: size, weight: weight)]).width
+        }
+        let verbs = LaunchaReturnAction.Verb.allCases.map { width($0.title, .regular) }.max() ?? 0
+        // The kit puts 4 points between the key and its caption; one more for rounding.
+        return ceil(width(LaunchaReturnAction.keys, .medium) + 4 * scale + verbs) + 1
+    }
+}
+
+/// The parts of a row that tests measure.
+enum LaunchaRowPart { case row, title, shortcut, hintColumn, hint }
+
+/// Marks where a part of a row is, as `PanelActionsGearView` does for the gear.
+final class LaunchaRowMarkerView: NSView {
+    var rowID: LaunchaRow.ID = ""
+    var part = LaunchaRowPart.row
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+private struct LaunchaRowMarker: NSViewRepresentable {
+    let rowID: LaunchaRow.ID
+    let part: LaunchaRowPart
+
+    func makeNSView(context: Context) -> LaunchaRowMarkerView { LaunchaRowMarkerView() }
+    func updateNSView(_ view: LaunchaRowMarkerView, context: Context) { (view.rowID, view.part) = (rowID, part) }
 }
 
 /// A calculation: an equals sign in the amber of Ting.

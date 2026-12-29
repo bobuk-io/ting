@@ -14,7 +14,8 @@ struct LaunchaSearchField: NSViewRepresentable {
     var onSubmit: () -> Void
     var onCancel: () -> Void
     var accessibilityLabel = "Search apps and files"
-    var accessibilityHelp = "Up and down arrows choose a result. Return opens it. Command-Return shows it in Finder. Escape closes launcha."
+    /// What the keys do now; it changes with the selected result.
+    var accessibilityHelp: String
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -42,6 +43,7 @@ struct LaunchaSearchField: NSViewRepresentable {
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.parent = self
         applyFont(field, context: context)
+        if field.accessibilityHelp() != accessibilityHelp { field.setAccessibilityHelp(accessibilityHelp) }
         let composing = (field.currentEditor() as? NSTextView)?.hasMarkedText() == true
         if !composing, field.stringValue != text { field.stringValue = text }
         if context.coordinator.focusToken != focusToken {

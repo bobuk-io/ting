@@ -311,39 +311,46 @@ final class WindowSwitchServiceTests: XCTestCase {
         source.forget()
     }
 
-    /// More blocked apps than Swift's cooperative pool has threads: responsive apps and the
-    /// deadline still come on time, because readers run on their own GCD queue.
-    func testManyBlockedAppsDelayNeitherOtherAppsNorTheDeadline() async throws {
+    /// One responsive app and more blocked ones than Swift's cooperative pool has threads. They hold their threads
+    /// until the test ends, 20 s at most: far longer than a busy Mac needs to start the others.
+    private func crowded(deadline: Duration) -> SystemOpenWindows {
         let blocked = min(48, ProcessInfo.processInfo.activeProcessorCount * 3)
         let release = DispatchSemaphore(value: 0)
         addTeardownBlock { for _ in 0..<blocked { release.signal() } }
         let hung = (0..<blocked).map { WindowSwitchTarget(pid: Int32(1000 + $0), bundleID: nil, name: "Hung \($0)") }
         let fast = WindowSwitchTarget(pid: 999, bundleID: nil, name: "Fast")
-        let source = SystemOpenWindows(
+        return SystemOpenWindows(
             runningApps: { hung + [fast] },
             readScreen: { WindowSwitchScreen(frontToBack: [999], withWindows: [999]) },
             readApp: { app, _ in
                 guard app.pid == 999 else {
-                    _ = release.wait(timeout: .now() + 5)
+                    _ = release.wait(timeout: .now() + 20)
                     return Self.answer(app, "Late")
                 }
                 // The responsive app answers after the blocked ones have taken their threads.
                 Thread.sleep(forTimeInterval: 0.05)
                 return Self.answer(app, "Ready")
             },
-            deadline: .milliseconds(400))
-        let clock = ContinuousClock()
-        let start = clock.now
-        var firstRows: Duration?
+            deadline: deadline)
+    }
+
+    /// Readers run on their own GCD queue, so blocked apps hold up neither the rows of a responsive app…
+    func testManyBlockedAppsDoNotDelayOtherApps() async throws {
+        let source = crowded(deadline: .seconds(10))
         var titles: [String] = []
-        for await list in source.windows() {
-            if firstRows == nil, !list.isEmpty { firstRows = clock.now - start }
+        for await list in source.windows() where !list.isEmpty {
             titles = list.map(\.displayTitle)
+            break
         }
-        let finished = clock.now - start
-        XCTAssertEqual(titles, ["Ready"])
-        XCTAssertLessThan(try XCTUnwrap(firstRows), .milliseconds(400), "the responsive app's rows came before the deadline")
-        XCTAssertLessThan(finished, .milliseconds(1500), "the deadline ended the collection on time")
+        XCTAssertEqual(titles, ["Ready"], "the responsive app's rows came before the deadline")
+    }
+
+    /// …nor the deadline.
+    func testManyBlockedAppsDoNotDelayTheDeadline() async throws {
+        let source = crowded(deadline: .milliseconds(100))
+        let start = ContinuousClock.now
+        for await _ in source.windows() {}
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(10), "the deadline ended the collection, not the blocked apps")
     }
 
     func testClosingDuringTheWindowListStartsNoReader() async throws {

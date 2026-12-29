@@ -337,21 +337,30 @@ final class LaunchaServiceTests: XCTestCase {
         let second = home.appendingPathComponent("second.txt")
         try Data().write(to: first)
         try Data().write(to: second)
+        let texts = SpotlightTexts()
+        let (held, release) = AsyncStream<Void>.makeStream()
+        defer { release.finish() }
+        let gate = Task { for await _ in held {} }
         let service = LaunchaSpotlight(home: home, protectedFolders: .allowed, debounce: .milliseconds(10), cap: 1) { text in
-            // Deliberately ignore cancellation to exercise the generation guard.
-            try? await Task.sleep(for: text == "old" ? .milliseconds(180) : .milliseconds(20))
+            texts.add(text)
+            // Deliberately ignore cancellation to exercise the generation guard: "old" answers after "new".
+            if text == "old" { await gate.value }
             return text == "old" ? [first] : [second, first]
         }
         service.search("old")
-        try await Task.sleep(for: .milliseconds(30))
+        for _ in 0..<300 where texts.all.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         service.search("new")
-        try await Task.sleep(for: .milliseconds(250))
+        try await finished(service)
         XCTAssertEqual(service.state.status, .results)
         XCTAssertEqual(service.state.files.map(\.url), [second])
+        release.finish()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(service.state.files.map(\.url), [second], "the stale answer stays out")
         service.search("old")
         service.cancel()
         try await Task.sleep(for: .milliseconds(250))
         XCTAssertEqual(service.state.status, .idle)
+        XCTAssertEqual(texts.all, ["old", "new"], "cancelled before the debounce ended: never asked")
         service.search("   ")
         XCTAssertEqual(service.state.status, .idle)
     }
@@ -684,7 +693,7 @@ final class LaunchaServiceTests: XCTestCase {
         }
         // Spotlight gets `img`; only names that contain `img_` are kept.
         service.search("img_")
-        try await Task.sleep(for: .milliseconds(100))
+        try await finished(service)
         XCTAssertEqual(service.state.status, .results)
         XCTAssertEqual(service.state.files.map(\.url.lastPathComponent), ["k_IMG_0548.png"])
         XCTAssertEqual(texts.all, ["img"])
@@ -781,20 +790,22 @@ final class LaunchaServiceTests: XCTestCase {
         let service = LaunchaSpotlight(home: home, debounce: .zero) { _ in [] }
         service.search("missing")
         XCTAssertEqual(service.state.status, .searching)
-        try await Task.sleep(for: .milliseconds(50))
+        try await finished(service)
         XCTAssertEqual(service.state.status, .empty)
         XCTAssertEqual(service.state.issues.map(\.kind), [.needsConsent, .needsConsent, .needsConsent])
         let failure = LaunchaSpotlight(home: home, debounce: .zero) { _ in throw CocoaError(.fileReadNoPermission) }
         failure.search("failure")
-        try await Task.sleep(for: .milliseconds(50))
+        try await finished(failure)
         guard case .error = failure.state.status else { return XCTFail("Expected search error") }
         XCTAssertEqual(failure.state.issues.last?.kind, .denied)
         let timeout = LaunchaSpotlight(home: home, debounce: .zero, timeout: .milliseconds(10)) { _ in
-            try? await Task.sleep(for: .milliseconds(100))
+            // The timeout cancels this, so the stale answer comes right after it.
+            try? await Task.sleep(for: .seconds(10))
             return []
         }
         timeout.search("slow")
-        try await Task.sleep(for: .milliseconds(150))
+        try await finished(timeout)
+        try await Task.sleep(for: .milliseconds(50))
         guard case .error = timeout.state.status else { return XCTFail("Expected timeout, not stale empty") }
     }
 }

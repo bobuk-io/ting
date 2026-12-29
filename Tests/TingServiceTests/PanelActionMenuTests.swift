@@ -141,6 +141,8 @@ final class PanelActionMenuTests: XCTestCase {
             model.clipbawdPanel.open()
             return model.clipbawdPanel.makePanel()
         case .schedule:
+            // Left open, its clock would build the views again on every minute, into the counts of a later test.
+            addTeardownBlock { @MainActor in model.schedule.close() }
             model.schedule.open()
             return model.schedule.makePanel()
         case .emojja:

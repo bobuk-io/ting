@@ -32,7 +32,7 @@ import Testing
     }
 
     @Test func theFooterKeepsTheMainKeyAndEscAndTheMenuTheRestSelectionFirst() {
-        let actions = PanelActions.launcha(.init(hasSelection: true, canReveal: true, canJumpToFiles: true, canEditShortcut: true))
+        let actions = PanelActions.launcha(.init(returnAction: .init(.open, "the app"), canReveal: true, canJumpToFiles: true, canEditShortcut: true))
         #expect(keys(PanelActions.footer(actions)) == ["↩ open", "esc pull up"])
         #expect(ids(PanelActions.menu(actions)) == [.open, .reveal, .editShortcut, .jumpToFiles])
         #expect(!PanelActions.menu(actions).contains { $0.keys == "esc" }, "Esc closes the menu, not the panel")
@@ -57,7 +57,7 @@ import Testing
     private static func sample(_ kind: PanelKind) -> [PanelAction] {
         switch kind {
         case .selecta: PanelActions.selecta(.init(selected: .binding, section: "calendar", inGroup: false))
-        case .launcha: PanelActions.launcha(.init(hasSelection: true, canReveal: true, canJumpToFiles: true, canEditShortcut: true))
+        case .launcha: PanelActions.launcha(.init(returnAction: .init(.open, "the app"), canReveal: true, canJumpToFiles: true, canEditShortcut: true))
         case .clipbawd: PanelActions.clipbawd(.init(hasSelection: true))
         case .schedule: PanelActions.schedule(.init(canJoin: true))
         case .chatta: PanelActions.chatta(.init(canSend: true, hasHistory: true))
@@ -108,13 +108,34 @@ import Testing
 
     @Test func launchaDimsWhatTheSelectedRowCannotDo() {
         #expect(enabled(PanelActions.launcha(.init())) == [.close])
-        let file = PanelActions.launcha(.init(hasSelection: true, canReveal: true, canJumpToFiles: true))
+        let file = PanelActions.launcha(.init(returnAction: .init(.open, "the app"), canReveal: true, canJumpToFiles: true))
         #expect(enabled(file) == [.open, .reveal, .jumpToFiles, .close])
-        let app = PanelActions.launcha(.init(hasSelection: true, canJumpToFiles: false, canEditShortcut: true))
+        let app = PanelActions.launcha(.init(returnAction: .init(.open, "the app"), canJumpToFiles: false, canEditShortcut: true))
         #expect(enabled(app) == [.open, .editShortcut, .close])
         #expect(keys(PanelActions.menu(file)) == ["↩ open", "⌘↩ reveal", "⌘⇧K shortcut", "⌘↓ files"])
         #expect(PanelActions.menu(file).map(\.title) == ["Open", "Show in Finder", "Set Global Shortcut…", "Jump to Files"])
         #expect(keys(PanelActions.footer(file)) == ["↩ open", "esc pull up"])
+    }
+
+    @Test func launchaNamesWhatReturnDoesOnceAndNothingWithoutAResult() {
+        let words = LaunchaReturnAction.Verb.allCases.map { verb -> [String] in
+            let action = LaunchaReturnAction(verb, "the demo")
+            let open = PanelActions.launcha(.init(returnAction: action)).first { $0.id == .open }
+            #expect(open?.keys == "↩" && open?.role == .primary && open?.isEnabled == true)
+            #expect(open?.title == action.title && open?.label == action.label && open?.spoken == action.spoken)
+            return [action.title, action.spoken, action.statement]
+        }
+        #expect(words == [["Open", "open the demo", "Opens the demo"], ["Run", "run the demo", "Runs the demo"],
+                          ["Switch to", "switch to the demo", "Switches to the demo"], ["Copy", "copy the demo", "Copies the demo"],
+                          ["Toggle", "toggle the demo", "Toggles the demo"], ["Show error", "show the demo", "Shows the demo"],
+                          ["Fire", "fire the demo", "Fires the demo"]])
+        let none = PanelActions.launcha(.init(canJumpToFiles: true))
+        #expect(ids(none) == [.reveal, .editShortcut, .jumpToFiles, .close])
+        #expect(keys(PanelActions.footer(none)) == ["esc pull up"])
+        #expect(LaunchaReturnAction.searchHelp(.init(.copy, "the result"), canReveal: false)
+            == "Up and down arrows choose a result. Return copies the result. Escape closes launcha.")
+        #expect(LaunchaReturnAction.searchHelp(.init(.open, "the app"), canReveal: true).contains("Command-Return shows it in Finder."))
+        #expect(!LaunchaReturnAction.searchHelp(nil, canReveal: false).contains("Return"))
     }
 
     // MARK: Clipbawd

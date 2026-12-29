@@ -201,21 +201,26 @@ public enum PanelActions {
     // MARK: launcha
 
     public struct LaunchaState: Equatable, Sendable {
-        public var hasSelection: Bool
+        /// What ↩ does to the selected result; nil without one.
+        public var returnAction: LaunchaReturnAction?
         public var canReveal: Bool
         public var canJumpToFiles: Bool
         public var canEditShortcut: Bool
 
-        public init(hasSelection: Bool = false, canReveal: Bool = false, canJumpToFiles: Bool = false, canEditShortcut: Bool = false) {
-            self.hasSelection = hasSelection
+        public init(returnAction: LaunchaReturnAction? = nil, canReveal: Bool = false, canJumpToFiles: Bool = false, canEditShortcut: Bool = false) {
+            self.returnAction = returnAction
             self.canReveal = canReveal
             self.canJumpToFiles = canJumpToFiles
             self.canEditShortcut = canEditShortcut
         }
     }
 
+    /// Without a selected result there is no ↩ at all: a dimmed one would still have to name an action.
     public static func launcha(_ state: LaunchaState) -> [PanelAction] {
-        [.init(.open, title: "Open", keys: "↩", label: "open", role: .primary, isEnabled: state.hasSelection),
+        let primary = state.returnAction.map {
+            PanelAction(.open, title: $0.title, keys: LaunchaReturnAction.keys, label: $0.label, spoken: $0.spoken, role: .primary)
+        }
+        return (primary.map { [$0] } ?? []) + [
          .init(.reveal, title: "Show in Finder", keys: "⌘↩", label: "reveal", spoken: "show in Finder",
                isEnabled: state.canReveal),
          .init(.editShortcut, title: "Set Global Shortcut…", keys: "⌘⇧K", label: "shortcut", spoken: "set global shortcut",

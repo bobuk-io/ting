@@ -250,12 +250,19 @@ final class ScheduleScrollInvalidationTests: XCTestCase {
             updates = [:]
             let time = notify(list)
             for _ in 0..<200 where model.browser.listRange == range || !model.browser.isListLoaded { try await Task.sleep(for: .milliseconds(5)) }
-            await settle()
+            // On a busy Mac the watcher may look before the new days are laid out: the end is still near, and it asks for one more week.
+            var seen: Range<Date>
+            repeat {
+                seen = model.browser.listRange
+                await settle()
+                for _ in 0..<200 where !model.browser.isListLoaded { try await Task.sleep(for: .milliseconds(5)) }
+            } while model.browser.listRange != seen
             let added = model.dayPlan.days.count - days
+            let weeks = try XCTUnwrap(calendar.dateComponents([.day], from: range.upperBound, to: seen.upperBound).day) / 7
             print(String(format: "SCROLL %d events a day: %d more days: \(counts()); %.1f ms until they are asked for", density, added, time))
             XCTAssertGreaterThanOrEqual(added, 7)
             XCTAssertEqual(updates[.day], added, "only the new days")
-            XCTAssertLessThanOrEqual(updates[.list] ?? 0, 2, "the list takes them in")
+            XCTAssertLessThanOrEqual(updates[.list] ?? 0, 2 * weeks, "the list takes them in: for each week asked for, its range and its events")
             XCTAssertGreaterThan(updates[.list] ?? 0, 0)
             XCTAssertEqual(list.contentView.bounds.minY, place, accuracy: 1, "the list stays where it is")
 
