@@ -19,13 +19,15 @@ final class BindingChoicesMenuTests: XCTestCase {
         model.reload()
         XCTAssertEqual(model.config.items, [.open("l", "My translator", .lingva)])
 
-        let hosting = ChromeWindow.hosting(SettingsRoot(page: .bindings).environment(model))
+        // macOS 27 draws a bordered menu picker without an `NSPopUpButton`, so there is no menu to read. A
+        // borderless one still has it, with the same items: the style is only for this test.
+        let hosting = ChromeWindow.hosting(SettingsRoot(page: .bindings).environment(model).buttonStyle(.borderless))
         let window = SettingsWindow.make(contentSize: NSSize(width: 1040, height: 600))
         window.isReleasedWhenClosed = false
         window.setContent(hosting)
         defer { window.close() }
 
-        let titles = TingPanel.bindingChoices.map(\.title)
+        let titles = BuiltinAction.bindingChoices.map(\.title)
         var menus: [[NSMenuItem]] = []
         // The limit only bounds a failure: a busy machine lays the page out slowly.
         let deadline = Date().addingTimeInterval(20)

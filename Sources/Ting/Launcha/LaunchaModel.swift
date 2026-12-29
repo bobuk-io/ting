@@ -15,22 +15,8 @@ struct LaunchaRow: Identifiable, Equatable {
         /// An indexed app. `candidateID` is the launch-history identity.
         case app(URL)
         case file(URL)
-        case clipbawd
-        case schedule
-        case chatta
-        /// The chat that Ting never saves.
-        case chattaWithoutHistory
-        case emojja
-        /// Lingva, the translator.
-        case lingva
-        /// Scratchpad, the one note of Ting.
-        case scratchpad
-        /// Confetti over the screen; opens no panel.
-        case poppa
-        /// The Switch Window panel.
-        case windowSwitch
-        /// The App Gallery panel: micro-apps to install.
-        case gallery
+        /// An action of Ting itself: a panel to open, or Poppa's confetti.
+        case builtin(BuiltinAction)
         /// An open window of another app (`launcha.windows`). Return switches to it; it never
         /// goes into the launch history.
         case window(OpenWindow)
@@ -59,7 +45,7 @@ struct LaunchaRow: Identifiable, Equatable {
     var url: URL? {
         switch kind {
         case .app(let url), .file(let url), .lowkeySite(let url), .micro(let url, _, _): url
-        case .widget, .clipbawd, .schedule, .chatta, .chattaWithoutHistory, .emojja, .lingva, .scratchpad, .poppa, .windowSwitch, .gallery, .window, .calculation, .settingsPane, .shortcut, .quicklink: nil
+        case .widget, .builtin, .window, .calculation, .settingsPane, .shortcut, .quicklink: nil
         }
     }
     /// Only local apps, files and micro-apps can be revealed in Finder.
@@ -67,7 +53,7 @@ struct LaunchaRow: Identifiable, Equatable {
         switch kind {
         case .app(let url), .file(let url), .micro(let url, _, _): url
         case .quicklink(let link, _): link.url.flatMap { $0.isFileURL ? $0 : nil }
-        case .widget, .clipbawd, .schedule, .chatta, .chattaWithoutHistory, .emojja, .lingva, .scratchpad, .poppa, .windowSwitch, .gallery, .window, .lowkeySite, .calculation, .settingsPane, .shortcut: nil
+        case .widget, .builtin, .window, .lowkeySite, .calculation, .settingsPane, .shortcut: nil
         }
     }
 
@@ -119,17 +105,9 @@ struct LaunchaRow: Identifiable, Equatable {
         switch kind {
         case .app: .app(id: id)
         case .micro(_, .id(let micro), true): .micro(micro)
-        case .clipbawd: .launcher(.clipbawd)
-        case .chatta: .launcher(.chatta)
-        case .chattaWithoutHistory: .launcher(.chattaWithoutHistory)
-        case .emojja: .launcher(.emojja)
-        case .lingva: .launcher(.lingva)
-        case .scratchpad: .launcher(.scratchpad)
-        case .poppa: .launcher(.poppa)
-        case .windowSwitch: .launcher(.windowSwitch)
-        case .schedule: .launcher(.schedule)
+        case .builtin(let action): action.launcherHotkey.map(LaunchaShortcutTarget.launcher)
         case .quicklink(_, let index): .quicklink(index)
-        case .widget, .file, .gallery, .window, .lowkeySite, .micro, .calculation, .settingsPane, .shortcut: nil
+        case .widget, .file, .window, .lowkeySite, .micro, .calculation, .settingsPane, .shortcut: nil
         }
     }
 
@@ -147,17 +125,7 @@ extension LaunchaRow.Kind {
         switch self {
         case .app: .init(.open, "the app")
         case .file: .init(.open, "the file with its usual app")
-        case .clipbawd: .init(.open, "clipboard history")
-        case .schedule: .init(.open, "upcoming calendar events and availability")
-        case .chatta: .init(.open, "Chatta agent chat")
-        case .chattaWithoutHistory: .init(.open, "an agent chat that Ting does not save")
-        case .emojja: .init(.open, "the emoji and symbols picker")
-        case .lingva: .init(.open, "the translator")
-        case .scratchpad: .init(.open, "your notes")
-        case .poppa: .init(.fire, "confetti over the screen")
-        // The panel that lists the windows; `.window` is one of them.
-        case .windowSwitch: .init(.open, "the list of open windows to switch to")
-        case .gallery: .init(.open, "the list of micro-apps you can install")
+        case .builtin(let action): action.returnAction
         case .window(let window): .init(.switchTo, window.isOnOtherSpace ? "the app on another Space" : "the window")
         case .lowkeySite: .init(.open, "the site in its lowkey profile")
         case .settingsPane: .init(.open, "the pane in System Settings")
@@ -179,16 +147,7 @@ private enum LaunchaEntry {
     case settingsPane(SystemSettingsPane)
     case shortcut(AppleShortcut)
     case quicklink(Quicklink, index: Int)
-    case clipbawd
-    case schedule
-    case chatta
-    case chattaWithoutHistory
-    case emojja
-    case lingva
-    case scratchpad
-    case poppa
-    case windowSwitch
-    case gallery
+    case builtin(BuiltinAction)
 
     var candidate: LaunchaCandidate {
         switch self {
@@ -201,27 +160,7 @@ private enum LaunchaEntry {
         case .settingsPane(let pane): pane.candidate
         case .shortcut(let shortcut): shortcut.candidate
         case .quicklink(let link, _): link.candidate
-        case .clipbawd: LaunchaCandidate(id: "ting:clipbawd", name: "Clipbawd", target: .url("ting:clipbawd"))
-        case .schedule: LaunchaCandidate(id: "ting:schedule", name: "My Schedule", target: .url("ting:schedule"),
-                                         searchNames: ["calendar", "events", "agenda", "availability", "daily plan", "today"])
-        case .chatta: LaunchaCandidate(id: "ting:chatta", name: "Chatta", target: .url("ting:chatta"),
-                                       searchNames: ["chat", "agent", "ai"])
-        case .chattaWithoutHistory:
-            LaunchaCandidate(id: "ting:chatta-without-history", name: TingPanel.chattaWithoutHistory.title,
-                             target: .url("ting:chatta-without-history"),
-                             searchNames: ["private chat", "temporary chat", "incognito chat", "chat without history"])
-        case .emojja: LaunchaCandidate(id: "ting:emojja", name: "Emojja", target: .url("ting:emojja"),
-                                       searchNames: ["emoji", "symbols", "smiley", "characters"])
-        case .lingva: LaunchaCandidate(id: "ting:lingva", name: "Lingva", target: .url("ting:lingva"),
-                                       searchNames: ["translate", "translator", "translation", "dictionary"])
-        case .scratchpad: LaunchaCandidate(id: "ting:scratchpad", name: "Scratchpad", target: .url("ting:scratchpad"),
-                                           searchNames: ["notes", "quick note", "text editor", "memo"])
-        case .poppa: LaunchaCandidate(id: "ting:poppa", name: "Poppa", target: .url("ting:poppa"),
-                                      searchNames: ["confetti", "party popper", "celebrate"])
-        case .windowSwitch: LaunchaCandidate(id: "ting:windows", name: "Switch Window", target: .url("ting:windows"),
-                                             searchNames: ["windows", "open windows", "window list"])
-        case .gallery: LaunchaCandidate(id: "ting:gallery", name: "App Gallery", target: .url("ting:gallery"),
-                                        searchNames: ["micro-app gallery", "browse gallery", "install micro-apps"])
+        case .builtin(let action): action.candidate
         }
     }
 
@@ -253,36 +192,9 @@ private enum LaunchaEntry {
             let alias = link.alias.trimmingCharacters(in: .whitespacesAndNewlines)
             let target = link.url.map { $0.isFileURL ? ($0.path as NSString).abbreviatingWithTildeInPath : link.link } ?? link.link
             detail = alias.isEmpty ? "Quicklink · \(target)" : "Quicklink · \(alias) · \(target)"
-        case .clipbawd:
-            kind = .clipbawd
-            detail = "Clipboard history"
-        case .schedule:
-            kind = .schedule
-            detail = "Calendar and upcoming events"
-        case .chatta:
-            kind = .chatta
-            detail = "AI agent chat"
-        case .chattaWithoutHistory:
-            kind = .chattaWithoutHistory
-            detail = "AI agent chat that Ting does not save"
-        case .emojja:
-            kind = .emojja
-            detail = "Emoji and symbols"
-        case .lingva:
-            kind = .lingva
-            detail = "Translate while you type"
-        case .scratchpad:
-            kind = .scratchpad
-            detail = "Quick notes"
-        case .poppa:
-            kind = .poppa
-            detail = "Confetti"
-        case .windowSwitch:
-            kind = .windowSwitch
-            detail = "Search and switch open windows"
-        case .gallery:
-            kind = .gallery
-            detail = "Browse and install micro-apps"
+        case .builtin(let action):
+            kind = .builtin(action)
+            detail = action.detail
         }
         let match = candidate
         var row = LaunchaRow(id: match.id, kind: kind, name: match.name, detail: detail)
@@ -342,42 +254,11 @@ final class LaunchaModel {
     /// Copies the value of a calculation, after the panel closed. `expression` is the query it came from.
     @ObservationIgnored var onCopyValue: ((_ value: String, _ expression: String) -> Void)?
     @ObservationIgnored var onToggleWidget: ((String) -> Void)?
-    @ObservationIgnored var onOpenClipbawd: (() -> Void)?
-    @ObservationIgnored var onOpenSchedule: (() -> Void)?
-    @ObservationIgnored var onOpenChatta: (() -> Void)?
-    @ObservationIgnored var onOpenChattaWithoutHistory: (() -> Void)?
-    @ObservationIgnored var onOpenEmojja: (() -> Void)?
-    @ObservationIgnored var onOpenLingva: (() -> Void)?
-    @ObservationIgnored var onOpenScratchpad: (() -> Void)?
-    @ObservationIgnored var onFirePoppa: (() -> Void)?
-    @ObservationIgnored var onOpenWindowSwitch: (() -> Void)?
-    @ObservationIgnored var onOpenGallery: (() -> Void)?
-    var clipbawdEnabled = false {
-        didSet { if clipbawdEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var scheduleEnabled = false {
-        didSet { if scheduleEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var chattaEnabled = false {
-        didSet { if chattaEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var poppaEnabled = false {
-        didSet { if poppaEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var emojjaEnabled = false {
-        didSet { if emojjaEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var lingvaEnabled = false {
-        didSet { if lingvaEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var scratchpadEnabled = false {
-        didSet { if scratchpadEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var galleryEnabled = false {
-        didSet { if galleryEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
-    }
-    var windowSwitchEnabled = false {
-        didSet { if windowSwitchEnabled != oldValue, isOpen { recompute(keepSelection: true) } }
+    /// Runs a built-in action, after the panel closed.
+    @ObservationIgnored var onRunBuiltin: ((BuiltinAction) -> Void)?
+    /// The built-in actions to list (`BuiltinAction.launchaChoices`).
+    var builtinActions: [BuiltinAction] = [] {
+        didSet { if builtinActions != oldValue, isOpen { recompute(keepSelection: true) } }
     }
     /// Open windows matching the query are listed below the apps (`launcha.windows`). Only with
     /// Accessibility: without it launcha never asks the window source, nor for the permission.
@@ -700,35 +581,8 @@ final class LaunchaModel {
         case .widget(let id):
             onToggleWidget?(id)
             return nil
-        case .clipbawd:
-            onOpenClipbawd?()
-            return nil
-        case .schedule:
-            onOpenSchedule?()
-            return nil
-        case .chatta:
-            onOpenChatta?()
-            return nil
-        case .chattaWithoutHistory:
-            onOpenChattaWithoutHistory?()
-            return nil
-        case .emojja:
-            onOpenEmojja?()
-            return nil
-        case .lingva:
-            onOpenLingva?()
-            return nil
-        case .scratchpad:
-            onOpenScratchpad?()
-            return nil
-        case .poppa:
-            onFirePoppa?()
-            return nil
-        case .windowSwitch:
-            onOpenWindowSwitch?()
-            return nil
-        case .gallery:
-            onOpenGallery?()
+        case .builtin(let action):
+            onRunBuiltin?(action)
             return nil
         case .window:
             // A switch is no launch: no history, no ranking.
@@ -901,16 +755,7 @@ final class LaunchaModel {
         // Read here: starting Spotlight below reports back at once and recomputes inside this call.
         let restoring = restoringSelectionID
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        var entries: [LaunchaEntry] = []
-        if clipbawdEnabled { entries.append(.clipbawd) }
-        if scheduleEnabled { entries.append(.schedule) }
-        if chattaEnabled { entries += [.chatta, .chattaWithoutHistory] }
-        if emojjaEnabled { entries.append(.emojja) }
-        if lingvaEnabled { entries.append(.lingva) }
-        if scratchpadEnabled { entries.append(.scratchpad) }
-        if poppaEnabled { entries.append(.poppa) }
-        if windowSwitchEnabled { entries.append(.windowSwitch) }
-        if galleryEnabled { entries.append(.gallery) }
+        var entries = builtinActions.map(LaunchaEntry.builtin)
         entries.append(contentsOf: quicklinks.enumerated().map { LaunchaEntry.quicklink($1, index: $0) })
         entries.append(contentsOf: widgetIDs.map(LaunchaEntry.widget))
         entries.append(contentsOf: microApps.map(LaunchaEntry.micro))

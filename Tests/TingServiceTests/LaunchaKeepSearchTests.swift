@@ -220,13 +220,13 @@ final class LaunchaKeepSearchTests: XCTestCase {
             wasOpen.append(launcha?.isOpen == true)
             panel?.dismiss(.resignedKey)
         }
-        launcha.model.clipbawdEnabled = true
-        var opened = 0
-        launcha.model.onOpenClipbawd = { opened += 1 }
+        launcha.model.builtinActions = [.clipbawd]
+        var opened: [BuiltinAction] = []
+        launcha.model.onRunBuiltin = { opened.append($0) }
         launcha.open()
         launcha.model.query = "clipbawd"
         await launcha.model.activateSelection()
-        XCTAssertEqual(opened, 1)
+        XCTAssertEqual(opened, [.clipbawd])
         XCTAssertEqual(wasOpen, [false])
         assertEmpty(launcha, "opening a result")
     }
@@ -331,7 +331,7 @@ final class LaunchaKeepSearchTests: XCTestCase {
         let (model, _) = try app()
         model.launcha.open()
         model.launchaModel.query = "clipbawd"
-        XCTAssertEqual(model.launchaModel.selectedRow?.kind, .clipbawd)
+        XCTAssertEqual(model.launchaModel.selectedRow?.kind, .builtin(.clipbawd))
         await model.launchaModel.activateSelection()
         XCTAssertTrue(model.clipbawdPanel.isOpen)
         assertEmpty(model.launcha, "a result that opens Clipbawd")

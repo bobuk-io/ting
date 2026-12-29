@@ -1,18 +1,29 @@
 import Foundation
 
-/// A Ting window a binding can open.
-public enum TingPanel: String, Equatable, Sendable, Codable, CaseIterable {
-    case launcha, clipbawd, schedule, chatta, emojja
-    /// Switch Window: search and switch the open windows. An older Ting keeps it as unsupported.
-    case windows
-    /// Poppa: not a window, a burst of confetti over the screens. An older Ting keeps it as unsupported.
-    case poppa
+/// An action built into Ting: a window to open, or Poppa's confetti. One catalog for selecta, launcha and
+/// Settings; what they show of each action is in `BuiltinActionMetadata.swift`. The raw value is the ID in
+/// `"open"` bindings and, after `ting:`, in launch history: never change one.
+/// The order is that of the "+" menu, the binding picker and launcha.
+public enum BuiltinAction: String, Equatable, Sendable, CaseIterable {
+    case clipbawd
+    case schedule
+    case chatta
+    /// Chatta Without History: a chat that Ting never saves. An older Ting keeps it as unsupported.
+    case chattaWithoutHistory = "chatta-without-history"
+    case emojja
     /// Lingva: the translator. An older Ting keeps it as unsupported.
     case lingva
     /// Scratchpad: the one note of Ting. An older Ting keeps it as unsupported.
     case scratchpad
-    /// Chatta Without History: a chat that Ting never saves. An older Ting keeps it as unsupported.
-    case chattaWithoutHistory = "chatta-without-history"
+    /// Poppa: not a window, a burst of confetti over the screens. An older Ting keeps it as unsupported.
+    case poppa
+    /// Switch Window: search and switch the open windows. An older Ting keeps it as unsupported.
+    case windows
+    /// Only for bindings: launcha does not list itself.
+    case launcha
+    /// App Gallery: micro-apps to install. Only in launcha: no binding can hold it, and `"open": "gallery"`
+    /// stays unsupported.
+    case gallery
 
     /// The name in Settings and launcha.
     public var title: String {
@@ -27,6 +38,7 @@ public enum TingPanel: String, Equatable, Sendable, Codable, CaseIterable {
         case .scratchpad: "Scratchpad"
         case .windows: "Switch Window"
         case .poppa: "Poppa"
+        case .gallery: "App Gallery"
         }
     }
 }
@@ -42,8 +54,8 @@ public struct Item: Equatable, Sendable, Codable {
         case url(String)
         /// A micro-app id, e.g. "format-json". The micro-app does not have to be loaded.
         case micro(String)
-        /// A Ting window: launcha, clipbawd, schedule, chatta, chatta-without-history, emojja, lingva, scratchpad or windows (Switch Window), or poppa (confetti).
-        case open(TingPanel)
+        /// A built-in action of `BuiltinAction.bindingChoices`, `"open"` in JSON: launcha, clipbawd, schedule, chatta, chatta-without-history, emojja, lingva, scratchpad or windows (Switch Window), or poppa (confetti).
+        case builtin(BuiltinAction)
         /// Move or resize the focused macOS window.
         case window(WindowCommand)
         /// Restore the saved window layout with this name (`WindowLayout`). An older Ting keeps
@@ -79,7 +91,7 @@ public struct Item: Equatable, Sendable, Codable {
     }
     public static func url(_ key: String, _ label: String, _ url: String) -> Item { Item(key: key, label: label, action: .url(url)) }
     public static func micro(_ key: String, _ label: String, _ id: String) -> Item { Item(key: key, label: label, action: .micro(id)) }
-    public static func open(_ key: String, _ label: String, _ panel: TingPanel) -> Item { Item(key: key, label: label, action: .open(panel)) }
+    public static func open(_ key: String, _ label: String, _ action: BuiltinAction) -> Item { Item(key: key, label: label, action: .builtin(action)) }
     public static func window(_ key: String, _ label: String, _ command: WindowCommand) -> Item {
         Item(key: key, label: label, action: .window(command))
     }
@@ -123,7 +135,7 @@ public struct Item: Equatable, Sendable, Codable {
         let url = try container.decodeIfPresent(String.self, forKey: .url)
         let micro = try container.decodeIfPresent(String.self, forKey: .micro)
         let open = try container.decodeIfPresent(String.self, forKey: .open).map { value in
-            TingPanel(rawValue: value).map(Action.open) ?? .unsupported(field: "open", value: value)
+            BuiltinAction.bindingChoices.first { $0.rawValue == value }.map(Action.builtin) ?? .unsupported(field: "open", value: value)
         }
         let window = try container.decodeIfPresent(String.self, forKey: .window).map { value in
             WindowCommand(rawValue: value).map(Action.window) ?? .unsupported(field: "window", value: value)
@@ -153,7 +165,7 @@ public struct Item: Equatable, Sendable, Codable {
         case .app(let bundleID): try container.encode(bundleID, forKey: .app)
         case .url(let url): try container.encode(url, forKey: .url)
         case .micro(let id): try container.encode(id, forKey: .micro)
-        case .open(let panel): try container.encode(panel, forKey: .open)
+        case .builtin(let action): try container.encode(action.rawValue, forKey: .open)
         case .window(let command): try container.encode(command, forKey: .window)
         case .layout(let name): try container.encode(name, forKey: .layout)
         case .widget(let id): try container.encode(id, forKey: .widget)
@@ -1312,7 +1324,7 @@ public enum ConfigValidator {
                 } else if URL(string: url)?.scheme?.isEmpty ?? true {
                     issues.append(ConfigIssue(kind: .invalidURL, sequence: sequence, message: "\(name) has an invalid URL: \(url)"))
                 }
-            case .open, .window:
+            case .builtin, .window:
                 break
             case .widget(let id):
                 if !WidgaSettings.isTarget(id) {

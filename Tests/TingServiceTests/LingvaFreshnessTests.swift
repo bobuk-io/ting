@@ -378,6 +378,6 @@ final class LingvaFreshnessTests: XCTestCase {
         XCTAssertFalse(model.lingva.isOpen)
         XCTAssertEqual(model.lingva.model.text, "")
         XCTAssertNil(model.lingva.model.task, "nothing is translated")
-        XCTAssertFalse(model.launchaModel.lingvaEnabled, "launcha does not list it")
+        XCTAssertFalse(model.launchaModel.builtinActions.contains(.lingva), "launcha does not list it")
     }
 }

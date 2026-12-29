@@ -261,8 +261,8 @@ struct ItemIcon: View {
                 Image(systemName: "folder").resizable().foregroundStyle(.secondary)
             case .micro:
                 MicroIconView(icon: microIcon, size: size).foregroundStyle(.secondary)
-            case .open(let panel):
-                Image(systemName: panel.symbol).resizable().foregroundStyle(.secondary)
+            case .builtin(let action):
+                Image(systemName: action.symbol).resizable().foregroundStyle(.secondary)
             case .window:
                 Image(systemName: "rectangle.inset.filled").resizable().foregroundStyle(.secondary)
             case .layout, .widget:

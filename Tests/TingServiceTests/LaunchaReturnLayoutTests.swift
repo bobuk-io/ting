@@ -56,7 +56,7 @@ final class LaunchaReturnLayoutTests: XCTestCase {
                 .init(index: LaunchaAppIndex(home: home, protectedFolders: policy, roots: []),
                       spotlight: LaunchaSpotlight(home: home, protectedFolders: policy, debounce: .zero) { _ in [] })
             }, requestFolderAccess: { _ in })
-        model.poppaEnabled = true
+        model.builtinActions = [.poppa]
         model.shortcutsEnabled = true
         model.widgetIDs = ["demo-dashboard"]
         model.quicklinks = [Quicklink(name: longName, link: "https://example.com/long"),

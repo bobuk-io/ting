@@ -362,17 +362,16 @@ final class PoppaServiceTests: XCTestCase {
                 LaunchaModel.Services(index: LaunchaAppIndex(roots: []), spotlight: LaunchaSpotlight())
             }
         )
-        var fired = false
-        model.emojjaEnabled = true
-        model.poppaEnabled = true
-        model.onFirePoppa = { fired = true }
+        var ran: [BuiltinAction] = []
+        model.builtinActions = [.emojja, .poppa]
+        model.onRunBuiltin = { ran.append($0) }
         model.open()
         for query in ["poppa", "confetti"] {
             model.query = query
-            XCTAssertEqual(model.rows.first?.kind, .poppa, query)
+            XCTAssertEqual(model.rows.first?.kind, .builtin(.poppa), query)
         }
         _ = await model.activateSelection()
-        XCTAssertTrue(fired)
+        XCTAssertEqual(ran, [.poppa])
         XCTAssertFalse(model.isOpen)
     }
 }

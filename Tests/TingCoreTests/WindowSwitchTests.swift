@@ -148,7 +148,7 @@ import Testing
         config.items = [.open("w", "Windows", .windows)]
         let decoded = try ConfigCodec.decode(ConfigCodec.encode(config))
         #expect(decoded == config)
-        #expect(decoded.items.first?.action == .open(.windows))
+        #expect(decoded.items.first?.action == .builtin(.windows))
         // A file from before Switch Window gets the defaults.
         let old = try ConfigCodec.decode(Data(#"{"launcha": {"calculator": false}}"#.utf8))
         #expect(old.launcha.windows)

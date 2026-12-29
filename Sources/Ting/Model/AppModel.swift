@@ -284,8 +284,7 @@ final class AppModel {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.syncConfigFromTheme() }
         }
-        launchaModel.onOpenWindowSwitch = { [weak self] in self?.openWindowSwitch() }
-        launchaModel.onOpenGallery = { [weak self] in self?.openGallery() }
+        launchaModel.onRunBuiltin = { [weak self] in self?.runBuiltin($0) }
         gallery.isLocal = { [weak self] in self?.localMicroApp(for: $0) != nil }
         gallery.onInstall = { [weak self] in try self?.installGalleryMicroApp($0.data, listing: $0.listing) }
         gallery.onRun = { [weak self] in self?.runGalleryMicroApp($0) }
@@ -562,9 +561,7 @@ final class AppModel {
             if error.needsAccessibility { self?.accessibility.show() }
             self?.toast.show("Copied, not pasted: \(error.localizedDescription)", kind: .warning)
         }
-        launchaModel.onOpenLingva = { [weak self] in self?.openLingva() }
         scratchpad.onSaveFailed = { [weak self] message in self?.toast.show(message, kind: .error) }
-        launchaModel.onOpenScratchpad = { [weak self] in self?.openScratchpad() }
         lingva.store.onUpdate = { [weak self] change in self?.update { change(&$0.lingva) } }
         schedule.onOpenSettings = { [weak self] in self?.openSettingsFromLauncher(page: .schedule) }
         schedule.onToast = { [weak self] message, kind in self?.toast.show(message, kind: kind) }
@@ -587,12 +584,6 @@ final class AppModel {
             self?.update { _ = $0.clipbawd.exclude(app: id) }
             self?.toast.show("clipbawd will never keep copies from \(source.name).", kind: .confirmation)
         }
-        launchaModel.onOpenClipbawd = { [weak self] in self?.openClipbawd() }
-        launchaModel.onOpenSchedule = { [weak self] in self?.openSchedule() }
-        launchaModel.onOpenChatta = { [weak self] in self?.openChatta() }
-        launchaModel.onOpenChattaWithoutHistory = { [weak self] in self?.openChattaWithoutHistory() }
-        launchaModel.onOpenEmojja = { [weak self] in self?.openEmojja() }
-        launchaModel.onFirePoppa = { [weak self] in self?.firePoppa() }
         microFlow.widga = { [weak self] id, action in
             try Task.checkCancellation()
             guard let self else { throw CancellationError() }
@@ -1788,15 +1779,7 @@ final class AppModel {
         runner.prepare(next.items)
         leader.configure(next)
         launcha.configure(next)
-        launchaModel.clipbawdEnabled = next.clipbawd.enabled
-        launchaModel.scheduleEnabled = true
-        launchaModel.chattaEnabled = true
-        launchaModel.emojjaEnabled = true
-        launchaModel.lingvaEnabled = next.lingva.enabled
-        launchaModel.scratchpadEnabled = true
-        launchaModel.poppaEnabled = true
-        launchaModel.windowSwitchEnabled = true
-        launchaModel.galleryEnabled = true
+        launchaModel.builtinActions = BuiltinAction.launchaChoices(in: next)
         windowSwitch.configure(next)
         gallery.configure(next)
         clipbawd.configure(next.clipbawd)
@@ -2120,6 +2103,24 @@ final class AppModel {
         sound.warmUp()
     }
 
+    /// Runs a built-in action from selecta or launcha. A global shortcut toggles its panel instead,
+    /// see `hotkeyPressed`.
+    func runBuiltin(_ action: BuiltinAction) {
+        switch action {
+        case .launcha: openLauncha()
+        case .clipbawd: openClipbawd()
+        case .schedule: openSchedule()
+        case .chatta: openChatta()
+        case .chattaWithoutHistory: openChattaWithoutHistory()
+        case .emojja: openEmojja()
+        case .lingva: openLingva()
+        case .scratchpad: openScratchpad()
+        case .poppa: firePoppa()
+        case .windows: openWindowSwitch()
+        case .gallery: openGallery()
+        }
+    }
+
     /// Opens a selecta binding and counts a successful launch once. A micro-app binding starts
     /// its flow; a missing or broken micro-app only shows its error.
     private func run(_ item: Item) {
@@ -2127,22 +2128,9 @@ final class AppModel {
             microFlow.start(id: id)
             return
         }
-        if case .open(let panel) = item.action {
+        if case .builtin(let action) = item.action {
             // The leader panel is closing: open once it has handed the keyboard back.
-            DispatchQueue.main.async { [weak self] in
-                switch panel {
-                case .launcha: self?.openLauncha()
-                case .clipbawd: self?.openClipbawd()
-                case .schedule: self?.openSchedule()
-                case .chatta: self?.openChatta()
-                case .chattaWithoutHistory: self?.openChattaWithoutHistory()
-                case .emojja: self?.openEmojja()
-                case .lingva: self?.openLingva()
-                case .scratchpad: self?.openScratchpad()
-                case .poppa: self?.firePoppa()
-                case .windows: self?.openWindowSwitch()
-                }
-            }
+            DispatchQueue.main.async { [weak self] in self?.runBuiltin(action) }
             return
         }
         if case .window(let command) = item.action {
@@ -2165,7 +2153,7 @@ final class AppModel {
         // A path is how launcha's index names an app without a bundle ID too.
         case .app(let target): Item.appPath(target).map { "app-path:" + $0 } ?? LaunchaCandidate.app(bundleID: target, name: "").id
         case .url(let url): LaunchaCandidate.url(url, name: "").id
-        case .group, .micro, .open, .window, .layout, .widget, .unsupported: nil
+        case .group, .micro, .builtin, .window, .layout, .widget, .unsupported: nil
         }
         let activated = runner.activateRunning(item)
         Task {

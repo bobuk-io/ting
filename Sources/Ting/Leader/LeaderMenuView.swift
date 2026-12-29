@@ -234,7 +234,7 @@ private struct Row: View {
             return Item.appPath(target).map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent } ?? target
         case .url(let url): return url
         case .micro(let id): return id
-        case .open(let panel): return panel.rawValue
+        case .builtin(let action): return action.rawValue
         case .window(let command): return command.title
         case .layout(let name): return name
         case .widget(let id): return id == WidgaSettings.allWidgets ? "All widgets" : id
@@ -259,7 +259,7 @@ private struct Row: View {
         case .url: "arrow.up.right"
         case .app: "arrow.right"
         case .micro: "play"
-        case .open: "arrow.right"
+        case .builtin: "arrow.right"
         case .window: "rectangle.inset.filled"
         case .layout, .widget: "rectangle.3.group"
         case .unsupported: "exclamationmark.triangle"

@@ -249,14 +249,14 @@ final class EmojjaServiceTests: XCTestCase {
                 LaunchaModel.Services(index: LaunchaAppIndex(roots: []), spotlight: LaunchaSpotlight())
             }
         )
-        var opened = false
-        model.emojjaEnabled = true
-        model.onOpenEmojja = { opened = true }
+        var ran: [BuiltinAction] = []
+        model.builtinActions = [.emojja]
+        model.onRunBuiltin = { ran.append($0) }
         model.open()
         model.query = "emoji"
         XCTAssertEqual(model.rows.first?.name, "Emojja")
         _ = await model.activateSelection()
-        XCTAssertTrue(opened)
+        XCTAssertEqual(ran, [.emojja])
     }
 
     func testOpeningAnotherLauncherClosesEmojja() throws {
