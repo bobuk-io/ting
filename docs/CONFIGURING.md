@@ -200,7 +200,7 @@ and approval to the user.
   leader menu. `hideEventTitles` keeps timing and Join actions without showing names. `selectaPosition`
   is `top` or `bottom`. `selectaCurrentPercent` is `25`, `50`, `75` or `100` percent of the event duration.
   `openTarget` is `ting` (open the event in My Schedule) or `calendar` (open it in
-  Calendar; a repeating event opens its series). `openShortcut` and `joinShortcut` are distinct local Selecta shortcuts: Return or Enter, or a key with ⌘ or ⌃, since Selecta reads other keys as binding keys; anything else falls back to the default. `hotkey` is a global hotkey that opens My Schedule, and a second press closes it.
+  Calendar; a repeating event opens on its own date on macOS 27 and newer, and on the first one before). `openShortcut` and `joinShortcut` are distinct local Selecta shortcuts: Return or Enter, or a key with ⌘ or ⌃, since Selecta reads other keys as binding keys; anything else falls back to the default. `hotkey` is a global hotkey that opens My Schedule, and a second press closes it.
   `showsFreeTime` shows the free time between events in the Schedule view (the box above the list, with what you are in or how long you are free, always shows); `minFreeTime` (minutes, 1–240) is the shortest gap that counts.
   With `showsPeople` off, event details show only how many invited people accepted, declined or did not answer, and a click shows the names.
   `doubleClick` (**Settings › My Schedule › Double-click on an event**) is what a double-click on an event in My Schedule does: `calendar` (default) opens it in Calendar, `join` joins its meeting. Up to 0.12.0 it opened the details; `Space` does that. While titles are hidden with `H`, `calendar` does nothing, just like ⌘O, and `join` still joins.
