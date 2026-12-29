@@ -19,4 +19,22 @@ import Testing
         #expect(Contributors.all.first?.login == "bobuk")
         #expect(Set(Contributors.all.map(\.login)).count == Contributors.all.count)
     }
+
+    /// Pull requests #149 and #150 came with a `- @login` line at the end of the file, a second record of their author.
+    @Test func newPullRequestsAreCreditedInTheRowOfTheirAuthor() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let lines = try String(contentsOf: root.appendingPathComponent("CONTRIBUTORS.md"), encoding: .utf8)
+            .components(separatedBy: "\n")
+        #expect(lines.filter { $0.hasPrefix("- @") } == [])
+        let row = try #require(lines.first { $0.contains("](https://github.com/pavel-alay) |") })
+        let entry = try #require(Contributors.all.first { $0.login == "pavel-alay" })
+        let source = try String(contentsOf: root.appendingPathComponent("Sources/TingCore/Contributors.swift"), encoding: .utf8)
+        for (contribution, number) in [("a repeating event that opens in Calendar on its own date", "#149"),
+                                       ("the caret on an empty line in Scratchpad as tall as on other lines", "#150")] {
+            #expect(row.contains("\(contribution) (\(number))"))
+            #expect(entry.contributions.contains(contribution))
+            #expect(source.contains(number))
+        }
+    }
 }
