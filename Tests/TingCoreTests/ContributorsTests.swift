@@ -34,6 +34,7 @@ import Testing
             ("pavel-alay", "the caret on an empty line in Scratchpad as tall as on other lines", "#150"),
             ("pavel-alay", "no lost typing and no needless \"other version\" files in Scratchpad", "#151"),
             ("quetz", "micro-apps that translate with Lingva and reshape JSON into lists to choose from", "#152"),
+            ("quetz", "a console command that lists what a micro-app can call", "#153"),
         ] {
             let row = try #require(lines.first { $0.contains("](https://github.com/\(login)) |") })
             let entry = try #require(Contributors.all.first { $0.login == login })

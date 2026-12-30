@@ -47,10 +47,10 @@ public enum MicroAppBuiltinCall: String, CaseIterable, Sendable {
                 description: "Translates text with Lingva's engine.",
                 params: [
                     Param(name: "text", kind: .text, summary: "Text to translate. Defaults to the step input."),
-                    Param(name: "from", kind: .language, summary: "Source language code. Detected when omitted."),
+                    Param(name: "from", kind: .language, summary: "Source language code. When omitted, Ting tries to detect it; Apple's engine may ask for `from` when a short text is ambiguous."),
                     Param(name: "to", kind: .language, summary: "Target language code. All Lingva languages when omitted."),
                 ],
-                returns: #"With `to`, the translation as text. Without it, a JSON object by language code: {"en": "Hello", …}"#,
+                returns: #"With `to`, the translation as text. Without it, a JSON object keyed by language code: {"en": "Hello", …}"#,
                 // Not "uses the network": Apple's engine translates on this Mac.
                 access: [needsLingva,
                          "Sends the text to the engine chosen in Settings › Lingva. Approval holds for that engine only."])
@@ -93,7 +93,7 @@ public enum MicroAppBuiltinCall: String, CaseIterable, Sendable {
 /// A checked built-in call, ready for the app.
 public enum MicroAppBuiltinRequest: Equatable, Sendable {
     case lingvaLanguages
-    /// `from` nil: the engine detects it. `to` nil: every language of Lingva, as a JSON object.
+    /// `from` nil: DeepL and Google detect it, and for Apple Ting guesses. `to` nil: every language of Lingva, as a JSON object.
     case lingvaTranslate(text: String, from: LingvaLanguage?, to: LingvaLanguage?)
 }
 
