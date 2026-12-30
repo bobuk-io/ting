@@ -418,6 +418,211 @@ final class ScratchpadServiceTests: XCTestCase {
         pad.close()
     }
 
+    // MARK: Lists
+
+    private func controllerWithListIndents() -> ScratchpadController {
+        let pad = controller()
+        var settings = ScratchpadSettings()
+        settings.listIndents = true
+        pad.configure(settings)
+        return pad
+    }
+
+    private func headIndent(_ view: NSTextView, at location: Int) -> CGFloat {
+        (view.textStorage?.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle)?.headIndent ?? -1
+    }
+    /// Ends the undo group of the event, as between two keys.
+    private func nextEvent() { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02)) }
+
+    func testListKeysAreSavedAndUndoneOneByOne() throws {
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        try type("1. one", in: pad)
+        nextEvent()
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, "1. one\n2. ")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 10, length: 0))
+        nextEvent()
+        try type("two", in: pad)
+        nextEvent()
+        view.insertTab(nil)
+        XCTAssertEqual(view.string, "1. one\n   1. two")
+        nextEvent()
+        view.insertBacktab(nil)
+        XCTAssertEqual(view.string, "1. one\n2. two")
+        nextEvent()
+        for expected in ["1. one\n   1. two", "1. one\n2. two", "1. one\n2. ", "1. one", ""] {
+            view.undoManager?.undo()
+            nextEvent()
+            XCTAssertEqual(view.string, expected)
+        }
+        view.undoManager?.redo()
+        XCTAssertEqual(view.string, "1. one")
+        pad.close()
+        XCTAssertEqual(disk(), "1. one")
+    }
+
+    func testReturnAndDeleteKeepTheNumbersThatAreThere() throws {
+        try put("1. a\n2. b\n1. c\n7. d")
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        view.setSelectedRange(NSRange(location: 5, length: 5))
+        view.deleteBackward(nil)
+        XCTAssertEqual(view.string, "1. a\n1. c\n7. d")
+        view.setSelectedRange(NSRange(location: 4, length: 0))
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, "1. a\n2. \n1. c\n7. d")
+        // Away and back: still an empty item, wherever the caret comes to it.
+        view.moveUp(nil)
+        view.moveToBeginningOfLine(nil)
+        view.moveDown(nil)
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, "1. a\n\n1. c\n7. d")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 5, length: 0))
+        pad.close()
+    }
+
+    func testOutsideListsTheKeysAreTheUsualOnes() throws {
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        try type("a", in: pad)
+        view.insertBacktab(nil)
+        // ⌥⇥ puts a tab at the caret.
+        view.insertTabIgnoringFieldEditor(nil)
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, "a\t\n")
+        // ⌥↩ is a plain new line in a list too.
+        try type("- b", in: pad)
+        view.insertNewlineIgnoringFieldEditor(nil)
+        XCTAssertEqual(view.string, "a\t\n- b\n")
+        pad.close()
+    }
+
+    /// Where the character at `location` is drawn, from the left edge of the text.
+    private func x(_ view: NSTextView, _ location: Int) throws -> CGFloat {
+        let window = try XCTUnwrap(view.window)
+        try XCTUnwrap(window.contentView).layoutSubtreeIfNeeded()
+        let rect = window.convertFromScreen(view.firstRect(forCharacterRange: NSRange(location: location, length: 0), actualRange: nil))
+        return view.convert(rect.origin, from: nil).x - view.textContainerOrigin.x
+    }
+    private func x(_ view: NSTextView, of text: String) throws -> CGFloat {
+        let range = (view.string as NSString).range(of: text)
+        XCTAssertNotEqual(range.location, NSNotFound, text)
+        return try x(view, range.location)
+    }
+
+    /// Characters are drawn as they are, so the caret reaches every place; ⇥ puts a sublist near the text above.
+    func testIndentsAndWrappedLines() throws {
+        try put("- one\n- two\n1. three\n2. four\n\tcode")
+        let pad = controllerWithListIndents()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView), font = try XCTUnwrap(view.font)
+        func width(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+        for item in ["two", "four"] {
+            view.setSelectedRange((view.string as NSString).range(of: item))
+            view.insertTab(nil)
+        }
+        XCTAssertEqual(view.string, "- one\n  - two\n1. three\n   1. four\n\tcode")
+        for (line, spaces) in [("  - two", 2), ("   1. four", 3)] {
+            let start = (view.string as NSString).range(of: line).location
+            for count in 0...spaces {
+                XCTAssertEqual(try x(view, start + count), width(String(repeating: " ", count: count)), accuracy: 0.5, line)
+            }
+        }
+        for (text, start) in [("one", "- "), ("two", "  - "), ("three", "1. "), ("four", "   1. ")] {
+            XCTAssertEqual(headIndent(view, at: (view.string as NSString).range(of: text).location), width(start), accuracy: 0.5, text)
+        }
+        XCTAssertEqual(headIndent(view, at: (view.string as NSString).range(of: "code").location), try x(view, of: "code"), accuracy: 0.5)
+        pad.close()
+    }
+
+    func testListIndentsAreOffUntilTurnedOn() throws {
+        try put("- one\n\n   1. two\n\tcode")
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        func indents() -> [CGFloat] { (0..<(view.string as NSString).length).map { headIndent(view, at: $0) } }
+        XCTAssertEqual(Set(indents()), [0])
+        // Edits keep it, and the list keys still work.
+        view.setSelectedRange(NSRange(location: 5, length: 0))
+        view.insertNewline(nil)
+        try type("new", in: pad)
+        XCTAssertEqual(view.string, "- one\n- new\n\n   1. two\n\tcode")
+        XCTAssertEqual(Set(indents()), [0])
+
+        var settings = ScratchpadSettings()
+        settings.listIndents = true
+        pad.configure(settings)
+        for item in ["one", "new", "two", "code"] {
+            XCTAssertGreaterThan(headIndent(view, at: (view.string as NSString).range(of: item).location), 0, item)
+        }
+        settings.listIndents = false
+        pad.configure(settings)
+        XCTAssertEqual(Set(indents()), [0])
+        pad.close()
+    }
+
+    func testTheCaretOfAnEmptyLastLineIsAtTheLeft() throws {
+        try put("- a\n")
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        func caretIndent() -> CGFloat { (view.typingAttributes[.paragraphStyle] as? NSParagraphStyle)?.firstLineHeadIndent ?? -1 }
+        XCTAssertEqual(caretIndent(), 0)
+        try type("- b", in: pad)
+        view.insertNewline(nil)
+        view.insertNewline(nil)
+        XCTAssertEqual(view.string, "- a\n- b\n")
+        XCTAssertEqual(caretIndent(), 0)
+        pad.close()
+    }
+
+    /// Only the lines around an edit are styled again; they must look like after styling the whole text.
+    func testAnEditStylesEveryLineThatChanged() throws {
+        let edits: [(name: String, text: String, range: NSRange, new: String)] = [
+            ("return at the end of a line", "one\ntwo\n", NSRange(location: 3, length: 0), "\n"),
+            ("return at the start of a line", "one\ntwo\n", NSRange(location: 4, length: 0), "\n"),
+            ("return on an empty line", "one\n\ntwo\n", NSRange(location: 4, length: 0), "\n"),
+            ("paste ending in a line break", "one\ntwo\n", NSRange(location: 3, length: 0), " more\nlines\n"),
+            ("typed after an indent", "- a\n  \n", NSRange(location: 6, length: 0), "- b c"),
+            ("paste before an item", "one\n- a\n\t- b\n", NSRange(location: 3, length: 0), "\n- x\n"),
+            ("a line emptied", "one\ntwo\nthree\n", NSRange(location: 4, length: 3), ""),
+            ("an empty line filled", "one\n\ntwo\n", NSRange(location: 4, length: 0), "x"),
+            ("a line break deleted", "one\n\ntwo\n", NSRange(location: 3, length: 1), ""),
+            ("lines joined", "one\n\ntwo\n", NSRange(location: 4, length: 1), ""),
+        ]
+        for edit in edits {
+            try put(edit.text)
+            let pad = controllerWithListIndents()
+            pad.open()
+            let view = try XCTUnwrap(pad.page?.textView), storage = try XCTUnwrap(view.textStorage)
+            func check(_ step: String) throws {
+                let font = try XCTUnwrap(view.font), plain = try XCTUnwrap(view.defaultParagraphStyle)
+                let whole = NSTextStorage(attributedString: storage)
+                whole.addAttributes([.paragraphStyle: plain], range: NSRange(location: 0, length: whole.length))
+                ListAlignment(font: font, plain: plain, indents: true).align(whole, in: NSRange(location: 0, length: whole.length))
+                for at in 0..<storage.length {
+                    XCTAssertEqual(storage.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle,
+                                   whole.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle,
+                                   "\(edit.name), \(step), at \(at) of \(storage.string.debugDescription)")
+                }
+            }
+            view.insertText(edit.new, replacementRange: edit.range)
+            try check("edited")
+            view.undoManager?.undo()
+            XCTAssertEqual(view.string, edit.text, edit.name)
+            // After an undo the lines are styled in the next pass of the run loop.
+            let styled = expectation(description: "styled")
+            DispatchQueue.main.async { styled.fulfill() }
+            wait(for: [styled], timeout: 2)
+            try check("undone")
+            pad.close()
+        }
+    }
+
     func testTheCaretIsNotTallerOnAnEmptyLine() throws {
         try put("one\n\ntwo\n\n")
         let pad = controller()
@@ -489,6 +694,15 @@ final class ScratchpadServiceTests: XCTestCase {
         XCTAssertEqual(size, 18)
         pad.run(.standardSize)
         XCTAssertEqual(size, 17)
+    }
+
+    func testQuotesAndDashesStayAsTyped() throws {
+        let pad = controller()
+        pad.open()
+        let view = try XCTUnwrap(pad.page?.textView)
+        XCTAssertFalse(view.isAutomaticQuoteSubstitutionEnabled)
+        XCTAssertFalse(view.isAutomaticDashSubstitutionEnabled)
+        pad.close()
     }
 
     // MARK: Ting

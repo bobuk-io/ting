@@ -18,6 +18,7 @@ import Testing
         config.scratchpad.fontSize = 22.5
         config.scratchpad.padding = 24
         config.scratchpad.scheme = .reverse
+        config.scratchpad.listIndents = true
         config.scratchpad.hotkey = Hotkey(string: "f13")
         #expect(config.scratchpad.hotkey != nil)
         #expect(try ConfigCodec.decode(ConfigCodec.encode(config)) == config)
@@ -26,6 +27,13 @@ import Testing
     @Test func badValuesKeepTheDefaults() throws {
         let settings = try decode(#"{"scratchpad": {"fontFamily": "  ", "fontSize": -3, "scheme": "dusk"}}"#).scratchpad
         #expect(settings == ScratchpadSettings())
+    }
+
+    @Test func onlyTrueTurnsListIndentsOn() throws {
+        for (value, isOn) in [("false", false), ("true", true), ("null", false), (#""yes""#, false)] {
+            let settings = try decode(#"{"scratchpad": {"fontSize": 20, "listIndents": \#(value)}}"#).scratchpad
+            #expect(settings.listIndents == isOn && settings.fontSize == 20, "\(value)")
+        }
     }
 
     @Test func aBadPaddingNeverRejectsTheFile() throws {
