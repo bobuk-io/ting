@@ -12,12 +12,15 @@ struct MicroAppAccess: View {
         let entry: MicroAppEntry
         let app: MicroApp
         let warning: MicroAppApprovalWarning
+        /// Lingva's engine that the sheet names; the approval is refused when it is another one by then.
+        let engine: LingvaSettings.Engine
     }
 
     /// What Review… opens: the entry as it is now, with the same warning decision as the launch flow.
     static func review(of entry: MicroAppEntry, model: AppModel) -> Review? {
         guard let app = entry.app, !entry.contentHash.isEmpty else { return nil }
-        return Review(entry: entry, app: app, warning: model.approvalWarning(forMicroAppID: app.id))
+        return Review(entry: entry, app: app, warning: model.approvalWarning(forMicroAppID: app.id),
+                      engine: model.config.lingva.engine)
     }
 
     var body: some View {
@@ -35,9 +38,10 @@ struct MicroAppAccess: View {
             .help(approved ? "Revoke approval throughout Ting and stop widgets using this micro-app."
                            : "Review the code and approve this version throughout Ting.")
             .sheet(item: $review) { snapshot in
-                ApprovalBody(app: snapshot.app, file: snapshot.entry.file, warning: snapshot.warning, onApprove: {
+                ApprovalBody(app: snapshot.app, file: snapshot.entry.file, warning: snapshot.warning,
+                             translationEngine: snapshot.engine, onApprove: {
                     review = nil
-                    model.setMicroAppApproval(snapshot.entry, approved: true)
+                    model.setMicroAppApproval(snapshot.entry, approved: true, reviewedEngine: snapshot.engine)
                 }, onCancel: { review = nil })
                 .padding(20)
                 .frame(width: 560)

@@ -18,6 +18,19 @@ public struct LingvaLanguage: Hashable, Codable, Sendable, CustomStringConvertib
         code = rest.contains("hant") || rest.contains("tw") || rest.contains("hk") || rest.contains("mo") ? "zh-Hant" : "zh-Hans"
     }
 
+    /// The language of a code exactly as Ting writes it ("en", "fil", "zh-Hant"), in any case; nil for all
+    /// else. `init(_:)` takes whatever macOS or an engine says and keeps the first part, so it would read
+    /// "en-garbage" as English and "hello" as a language.
+    public init?(validating text: String) {
+        let lowered = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard Self.knownCodes.contains(lowered) else { return nil }
+        self.init(lowered)
+    }
+
+    /// Lower-case ISO 639 codes. Chinese needs its script: "zh" alone would pick one silently.
+    private static let knownCodes: Set<String> =
+        Set(Locale.LanguageCode.isoLanguageCodes.map { $0.identifier.lowercased() }).subtracting(["zh", ""]).union(["zh-hans", "zh-hant"])
+
     public init(from decoder: Decoder) throws {
         self.init(try decoder.singleValueContainer().decode(String.self))
     }
@@ -119,6 +132,15 @@ public enum LingvaScript: Sendable, Equatable {
 }
 
 public enum LingvaGuess {
+    /// The language of the text among all that macOS knows, nil when it is not sure. For an engine that needs
+    /// the source: `guess` can only answer with one of the configured languages, also for a text in another.
+    public static func detect(_ text: String) -> LingvaLanguage? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        guard let best = recognizer.languageHypotheses(withMaximum: 1).first, best.value > 0.6 else { return nil }
+        return LingvaLanguage(validating: best.key.rawValue)
+    }
+
     /// Letters only one of a few Latin or Cyrillic languages uses.
     private static let distinctLetters: [String: String] = [
         "pl": "ąćęłńśźżĄĆĘŁŃŚŹŻ",

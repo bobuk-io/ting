@@ -679,6 +679,38 @@ Only micro-apps launched in Ting can use this step. Widga sources and
 | `preview: markdown` | Display the input in Ting and pause until Return or Esc. |
 | `notify: Done` | Shows a notification; `title:` optional. Passes its input on. |
 
+#### Lists from JSON: `entries` and `map`
+
+Two options of a `json` step turn the value at its path into a list, such as the
+options of `choose`. They need a Ting newer than 0.13.0; older versions refuse the file.
+
+| Key | Value |
+|---|---|
+| `entries` | `true`: an object becomes a list of `{"key": …, "value": …}`, sorted by key. |
+| `map` | A path: each item of the list becomes the value there. Or a map of `key: path` lines: each item becomes an object with those keys. |
+
+`entries` runs first, then `map`. Paths start at the item; `.` is the item itself.
+Values keep their JSON type, and the result is compact JSON. A value of the wrong
+kind, an item without the path, or a result over 1 MiB fails the step.
+
+```yaml
+format: ting.microapp/2
+description: Pick a size from a JSON object.
+input: none
+steps:
+  - text: |
+      {"small": "10 GB", "large": "100 GB"}
+  - json: .
+    entries: true
+    map:
+      title: key
+      subtitle: value
+      value: key
+  - choose: Which size?
+output:
+  to: [panel]
+```
+
 ### `keys` and `paste`
 
 ```yaml
@@ -808,6 +840,73 @@ micro-app that uses it.
 Runs the library's steps as one step: the step's input goes in, the library's
 last output comes out. `params` gives the library's params; required ones must be
 given. Inside, the library sees only its own params and steps.
+
+### Built-in calls: Lingva
+
+A `call` name with a `:` runs a function of Ting instead of a library. These use
+Lingva with the languages, engine and key of **Settings › Lingva**, which must be
+on. They need a Ting newer than 0.13.0.
+
+| Call | Params | Output |
+|---|---|---|
+| `lingva:languages` | none | Lingva's languages in their order: `[{"code": "en", "name": "English"}, …]`. |
+| `lingva:translate` | `text`, `from`, `to`, all optional | With `to`, the translation as text. Without it, one translation per language of Lingva: `{"en": "Hello", "ru": "Привет"}`. |
+
+- `text` is the step's input by default. It is translated as given, without Lingva's
+  layout and spelling fixes. Blank text fails.
+- `from` and `to` are codes such as `en`, `uk` or `zh-Hant`, not names or `en-US`.
+  `to` can be a language that Lingva does not list. A written `from` or `to` that is
+  empty when the step runs fails; it never means "all languages".
+- Without `from`, DeepL and Google detect the language. Apple needs it, so Ting
+  guesses, and asks for `from` when a short text is not clear.
+- Text already in a language comes back unchanged for that language.
+- Without `to`, each language is one more request, for at most 24 languages. When one
+  fails, the step fails.
+
+```yaml
+format: ting.microapp/2
+description: Translate the clipboard into a language picked from Lingva's.
+input: clipboard
+steps:
+  - text: ${input}
+    id: source
+  - call: lingva:languages
+  - json: .
+    map:
+      title: name
+      value: code
+  - choose: Translate to
+    id: to
+  - call: lingva:translate
+    params:
+      text: ${steps.source}
+      to: ${steps.to}
+output:
+  to: [clipboard, panel]
+  as: text
+```
+
+```yaml
+format: ting.microapp/2
+description: Translate the clipboard into all of Lingva's languages and pick one.
+input: clipboard
+steps:
+  - call: lingva:translate
+  - json: .
+    entries: true
+    map:
+      title: value
+      subtitle: key
+      value: value
+  - choose: Copy which translation?
+output:
+  to: [clipboard]
+```
+
+The approval names the engine that gets the text, and holds for that engine only:
+after a change in **Settings › Lingva** Ting asks again. A run that was waiting for
+an answer during the change stops without sending. `ting-micro check` checks these
+calls; `ting-micro run` and widgets refuse them.
 
 ### Inheriting a library
 

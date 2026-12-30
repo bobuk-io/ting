@@ -248,7 +248,7 @@ public enum MicroAppChecker {
         .url: ["method", "query", "headers", "body", "form", "proxy"],
         .ai: ["provider", "model", "key", "system", "base_url", "temperature", "max_tokens", "effort", "proxy"],
         .chatta: ["agent", "model", "effort", "system", "access", "cwd"],
-        .preview: [], .widga: [], .lowkey: ["action", "label", "file", "field", "value", "as"], .text: [], .json: [], .open: ["app"], .notify: ["title"], .call: [], .keys: [], .paste: [],
+        .preview: [], .widga: [], .lowkey: ["action", "label", "file", "field", "value", "as"], .text: [], .json: ["entries", "map"], .open: ["app"], .notify: ["title"], .call: [], .keys: [], .paste: [],
         .choose: ["details", "multiple", "sort"], .ask: ["default", "placeholder", "multiline", "required"],
     ]
     /// The most key presses of one `keys` step.
@@ -1021,11 +1021,16 @@ public enum MicroAppChecker {
             let action: MicroAppStep.Action?
             if kind == .call {
                 let value = kindEntry.value
-                guard let name = string(value, "\(what).call"), let library = library(name, line: value.line) else { return nil }
+                guard let name = string(value, "\(what).call") else { return nil }
                 let argumentLines = keys["params"].map { fieldLines($0.value) } ?? []
-                checkArguments(stepParams, lines: argumentLines, library: library, what: what, line: line)
-                usage.context.formUnion(library.context)
-                action = .call(library)
+                if MicroAppBuiltinCall.isBuiltinName(name) {
+                    action = builtinCall(name, arguments: stepParams, lines: argumentLines, what: what, line: value.line).map { .builtin($0) }
+                } else {
+                    guard let library = library(name, line: value.line) else { return nil }
+                    checkArguments(stepParams, lines: argumentLines, library: library, what: what, line: line)
+                    usage.context.formUnion(library.context)
+                    action = .call(library)
+                }
             } else {
                 action = checkAction(kind, value: kindEntry.value, keys: keys, line: line, ctx: &ctx, usage: &usage)
             }
@@ -1059,10 +1064,11 @@ public enum MicroAppChecker {
             case .text:
                 action = template(value, k, oneLine: false, nonEmpty: false, ctx: &ctx, usage: &usage).map { .text($0) }
             case .json:
-                if let raw = string(value, k) {
-                    if let path = MicroAppJSONPath(raw) { action = .json(path) } else {
-                        fail(value.line, "`\(k)` is `\(raw)`; write keys and list indexes joined by `.`, such as `items.0.name`, or `.` for the whole JSON")
-                    }
+                let path = jsonPath(value, k)
+                let entries = keys["entries"].flatMap { bool($0.value, "\(what).entries") } ?? false
+                let map = keys["map"].flatMap { jsonMap($0.value, "\(what).map") }
+                if let path {
+                    action = .json(path, shape: entries || map != nil ? MicroAppJSONShape(entries: entries, map: map) : nil)
                 }
             case .open:
                 let target = template(value, k, ctx: &ctx, usage: &usage)
@@ -1149,6 +1155,54 @@ public enum MicroAppChecker {
                 }
             }
             return action
+        }
+
+        /// The path of a `json` step or of its `map`.
+        mutating func jsonPath(_ node: YAMLNode, _ what: String) -> MicroAppJSONPath? {
+            guard let raw = string(node, what) else { return nil }
+            if let path = MicroAppJSONPath(raw) { return path }
+            fail(node.line, "`\(what)` is `\(raw)`; write keys and list indexes joined by `.`, such as `items.0.name`, or `.` for the whole JSON")
+            return nil
+        }
+
+        /// The `map` of a `json` step: one path, or a map of `key: path` lines.
+        mutating func jsonMap(_ node: YAMLNode, _ what: String) -> MicroAppJSONShape.Map? {
+            switch node {
+            case .scalar:
+                return jsonPath(node, what).map { .value($0) }
+            case .mapping(let entries, _) where !entries.isEmpty:
+                var fields: [MicroAppJSONShape.Field] = []
+                for entry in entries {
+                    guard let path = jsonPath(entry.value, "\(what).\(entry.key)") else { continue }
+                    fields.append(.init(name: entry.key, path: path))
+                }
+                return fields.count == entries.count ? .object(fields) : nil
+            default:
+                fail(node.line, "`\(what)` must be a path such as `name`, or a map of `key: path` lines")
+                return nil
+            }
+        }
+
+        /// A `call` of a function of Ting: a known name, known params, and valid codes where the
+        /// file writes a language itself. A code from a variable is checked when the step runs.
+        mutating func builtinCall(_ name: String, arguments: [MicroAppStep.Field], lines: [Int], what: String, line: Int) -> MicroAppBuiltinCall? {
+            guard let call = MicroAppBuiltinCall(rawValue: name) else {
+                let known = MicroAppBuiltinCall.allCases.map(\.rawValue).joined(separator: ", ")
+                fail(line, "\(what): Ting has no built-in call `\(name)`; it has: \(known)")
+                return nil
+            }
+            for (argument, argumentLine) in zip(arguments, lines) {
+                guard call.params.contains(argument.name) else {
+                    let known = call.params.isEmpty ? "it takes no params" : "its params: \(call.params.joined(separator: ", "))"
+                    fail(argumentLine, "\(what): `\(name)` has no param `\(argument.name)`; \(known)")
+                    continue
+                }
+                if call.languageParams.contains(argument.name), let literal = argument.value.literalText,
+                   LingvaLanguage(validating: literal) == nil {
+                    fail(argumentLine, "\(what): `\(argument.name)` is `\(literal)`, not \(MicroAppBuiltinCall.languageHint)")
+                }
+            }
+            return call
         }
 
         /// The key presses of a `keys` step: one `cmd+s`, or a one-line list such as `[cmd+a, delete]`.

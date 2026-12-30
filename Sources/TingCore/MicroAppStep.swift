@@ -166,7 +166,8 @@ public struct MicroAppStep: Equatable, Sendable {
         /// `sort`: the columns the list can be ordered by.
         case choose(MicroAppTemplate, details: Bool, multiple: Bool, sort: [String])
         case ask(AskStep)
-        case json(MicroAppJSONPath)
+        /// `shape`: the `entries` and `map` options; `nil` outputs the value at the path as it is.
+        case json(MicroAppJSONPath, shape: MicroAppJSONShape?)
         case open(target: MicroAppTemplate, app: MicroAppTemplate?)
         case notify(message: MicroAppTemplate, title: MicroAppTemplate?)
         case widga(widget: String, action: WidgaAction)
@@ -174,6 +175,8 @@ public struct MicroAppStep: Equatable, Sendable {
         case preview(MicroApp.OutputStyle)
         /// Runs the steps of a library; the step's `params` are the library's params.
         case call(MicroAppLibrary)
+        /// Runs a function of Ting, such as `lingva:translate`; the step's `params` are its arguments.
+        case builtin(MicroAppBuiltinCall)
         /// Presses keys in the app where the micro-app started, one after another.
         case keys([Hotkey])
         /// Pastes the text into the app where the micro-app started, then puts the clipboard back.
@@ -226,10 +229,16 @@ public struct MicroAppStep: Equatable, Sendable {
         case .widga: .widga
         case .lowkey: .lowkey
         case .preview: .preview
-        case .call: .call
+        case .call, .builtin: .call
         case .keys: .keys
         case .paste: .paste
         }
+    }
+
+    /// The function of Ting that a `call` step runs; `nil` for a library and every other step.
+    public var builtinCall: MicroAppBuiltinCall? {
+        if case .builtin(let call) = action { return call }
+        return nil
     }
 
     /// `keys` and `paste` steps send input to the app where the micro-app started.
@@ -256,7 +265,7 @@ public struct MicroAppStep: Equatable, Sendable {
         if let stdin { result.append(stdin) }
         result += env.map(\.value) + params.map(\.value)
         switch action {
-        case .command, .python, .swift, .json, .call, .keys, .widga:
+        case .command, .python, .swift, .json, .call, .builtin, .keys, .widga:
             break
         case .url(let u):
             result.append(u.url)
@@ -369,18 +378,26 @@ public struct MicroAppJSONPath: Equatable, Sendable, CustomStringConvertible {
     /// The value at the path: a string as its text, a number or `true`/`false` as written, `null` as
     /// empty text, a map or list as JSON with two-space indentation and sorted keys.
     public func pick(from data: Data) throws -> String {
-        let root: Any
+        try pick(in: Self.document(data))
+    }
+
+    /// The parsed JSON of a step's input.
+    static func document(_ data: Data) throws -> Any {
         do {
-            root = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+            return try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
         } catch {
             let detail = (error as NSError).userInfo[NSDebugDescriptionErrorKey] as? String ?? error.localizedDescription
             throw PickError.notJSON(detail)
         }
-        return try pick(in: root)
     }
 
     /// Reuse a decoded document when resolving several paths in one result.
     package func pick(in root: Any) throws -> String {
+        Self.text(of: try value(in: root))
+    }
+
+    /// The value at the path with its JSON type.
+    func value(in root: Any) throws -> Any {
         var value: Any = root
         for (i, segment) in segments.enumerated() {
             let path = segments[...i].joined(separator: ".")
@@ -392,7 +409,7 @@ public struct MicroAppJSONPath: Equatable, Sendable, CustomStringConvertible {
                 throw PickError.missing(path)
             }
         }
-        return Self.text(of: value)
+        return value
     }
 
     static func text(of value: Any) -> String {
