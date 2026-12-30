@@ -264,6 +264,33 @@ import XCTest
         }
     }
 
+    /// The resident refuses built-in calls, so a widget has nothing to approve there, and its approval must
+    /// not replace the one that is bound to Lingva's engine.
+    func testBuiltinCallSourcesAreLeftOutAndKeepTheirEngineGrant() async throws {
+        let f = try await fixture()
+        defer { f.remove() }
+        let libraries = f.model.microStore.librariesURL
+        try FileManager.default.createDirectory(at: libraries, withIntermediateDirectories: true)
+        try Data("format: ting.microlib/1\ndescription: d\nsteps:\n  - call: lingva:translate\n    params:\n      text: hi\n".utf8)
+            .write(to: libraries.appendingPathComponent("tr.yaml"))
+        try f.writeMicro("alpha", body: "steps:\n  - call: tr\n")
+        try f.writeMicro("beta", body: "steps:\n  - call: lingva:languages\n")
+        await f.reload()
+        let alpha = try f.entry("alpha")
+        let engine = f.model.config.lingva.engine
+        f.model.setMicroAppApproval(alpha, approved: true, reviewedEngine: engine)
+        let grant = alpha.approvalHash(translationEngine: engine)
+        XCTAssertTrue(f.grants().isApproved(id: "alpha", hash: grant))
+
+        try f.activate("bar")
+        XCTAssertEqual(f.approvals.reviews.last?.sources.map(\.id), ["eta"])
+        f.approvals.approve()
+        XCTAssertTrue(f.grants().isApproved(id: "eta", hash: try f.hash("eta")), "The rest of the batch is approved")
+        XCTAssertTrue(f.grants().isApproved(id: "alpha", hash: grant), "The engine's grant stays")
+        XCTAssertNil(f.grants().approvals["beta"])
+        XCTAssertTrue(f.model.isMicroAppApproved(alpha))
+    }
+
     // MARK: Confirmation
 
     func testConfirmationApprovesTheBatchForSettingsAndTheResident() async throws {

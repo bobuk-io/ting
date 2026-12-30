@@ -46,7 +46,7 @@ public enum Contributors {
         Contributor(name: "Oleh Lomaka", login: "olomix", contributions: "Two-thirds window commands"),
         // Pull request #117.
         Contributor(name: "DK", login: "Dimentium", contributions: "Widga desktop widgets"),
-        // Pull requests #147 and #148.
-        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings, built-in actions shared between selecta and launcha"),
+        // Pull requests #147, #148 and #152.
+        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings, built-in actions shared between selecta and launcha, micro-apps that translate with Lingva and reshape JSON into lists to choose from"),
     ]
 }

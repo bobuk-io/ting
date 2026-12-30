@@ -57,7 +57,7 @@ public enum LingvaGoogle {
              403 where message?.localizedCaseInsensitiveContains("API key") == true:
             return LingvaFailure("Google: the key was refused (\(status))")
         case 429: return LingvaFailure("Google: too many requests (429)")
-        default: return LingvaFailure("Google: \(message ?? "HTTP \(status)")")
+        default: return LingvaFailure("Google: \(message ?? "HTTP \(status)")", summary: "Google: HTTP \(status)")
         }
     }
 }

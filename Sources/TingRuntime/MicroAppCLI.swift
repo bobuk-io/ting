@@ -140,6 +140,9 @@ package enum MicroAppCLI {
         if app.allSteps.contains(where: { $0.kind == .widga }) {
             throw UsageError("widga steps require the Ting app; no steps were run")
         }
+        if let call = app.allSteps.lazy.compactMap(\.builtinCall).first {
+            throw UsageError("`\(call.rawValue)` requires the Ting app; no steps were run")
+        }
         if !options.allowEffects {
             if let step = app.allSteps.first(where: { [.open, .notify, .lowkey].contains($0.kind) }) {
                 throw UsageError("`\(step.kind.rawValue)` requires --allow-effects; no steps were run")

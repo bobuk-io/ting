@@ -29,7 +29,8 @@ struct MicroAppFlowView: View {
                 EmptyView()
             case .approval(let app, let file):
                 Card(title: app.shownName, showHeader: session.showHeader, footer: footer) {
-                    ApprovalBody(app: app, file: file, warning: session.approvalWarning, onApprove: onApprove)
+                    ApprovalBody(app: app, file: file, warning: session.approvalWarning,
+                                 translationEngine: session.approvalEngine, onApprove: onApprove)
                 }
                 .padding(.top, 8)
             case .form:
@@ -237,6 +238,7 @@ struct ApprovalBody: View {
     let file: String
     /// From `AppModel.approvalWarning(forMicroAppID:)`, for the launch flow and Settings alike.
     let warning: MicroAppApprovalWarning
+    var translationEngine: LingvaSettings.Engine?
     let onApprove: () -> Void
     var onCancel: (() -> Void)?
 
@@ -244,7 +246,7 @@ struct ApprovalBody: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(onCancel == nil ? "Run this micro-app?" : "Approve this micro-app?").font(.system(size: 15, weight: .semibold))
             ApprovalWarningText(warning: warning)
-            ApprovalDetails(app: app, file: file)
+            ApprovalDetails(app: app, file: file, translationEngine: translationEngine)
             HStack {
                 Spacer()
                 if let onCancel {

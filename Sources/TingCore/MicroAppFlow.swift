@@ -218,21 +218,25 @@ public enum MicroAppStartStep: Equatable, Sendable {
     /// Approved: run the command.
     case run(MicroApp)
 
-    /// The first step of a start of the micro-app bound as `id`.
-    public static func first(id: String, catalog: MicroAppCatalog, approvals: MicroAppApprovals, folder: String) -> MicroAppStartStep {
+    /// The first step of a start of the micro-app bound as `id`. `translationEngine`: Lingva's engine
+    /// now, which the approval of a translating micro-app is bound to.
+    public static func first(id: String, catalog: MicroAppCatalog, approvals: MicroAppApprovals, folder: String,
+                             translationEngine: LingvaSettings.Engine? = nil) -> MicroAppStartStep {
         let resolution = catalog.resolve(id)
         guard case .working(let app, let entry) = resolution else {
             return .error(resolution.problem(id: id, folder: folder) ?? "Micro-app `\(id)` cannot start")
         }
-        return approvals.isApproved(id: app.id, hash: entry.contentHash) ? .run(app) : .approve(app, hash: entry.contentHash)
+        let hash = entry.approvalHash(translationEngine: translationEngine)
+        return approvals.isApproved(id: app.id, hash: hash) ? .run(app) : .approve(app, hash: hash)
     }
 
     /// The first step of a start of the file `file` of the folder, as launcha starts a broken
     /// file: its own errors, or the normal start when the file works by now.
-    public static func first(file: String, catalog: MicroAppCatalog, approvals: MicroAppApprovals, folder: String) -> MicroAppStartStep {
+    public static func first(file: String, catalog: MicroAppCatalog, approvals: MicroAppApprovals, folder: String,
+                             translationEngine: LingvaSettings.Engine? = nil) -> MicroAppStartStep {
         switch catalog.resolve(file: file) {
         case .working(let app, _):
-            return first(id: app.id, catalog: catalog, approvals: approvals, folder: folder)
+            return first(id: app.id, catalog: catalog, approvals: approvals, folder: folder, translationEngine: translationEngine)
         case .broken(let entry):
             return .error(MicroAppResolution.broken(entry).problem(id: entry.bindingID, folder: folder) ?? "Micro-app \(file) has errors")
         case .missing:

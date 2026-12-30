@@ -52,7 +52,7 @@ import TingWidga
             rows = compute()
         } else {
             tracking = true
-            rows = withObservationTracking(compute) {
+            rows = withObservationTracking(compute) { [weak self] in
                 Task { @MainActor [weak self] in
                     self?.tracking = false
                     self?.refresh()

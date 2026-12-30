@@ -9,8 +9,8 @@ final class LingvaSpellingTests: XCTestCase {
 
     /// The recognizer reads "preciesldy" as Polish; only the English checker can fix it.
     func testATypoTheGuessCannotFixGoesToTheLanguageThatCan() async throws {
-        guard LingvaSpelling.code(for: polish) != nil, let english = LingvaSpelling.code(for: .en) else { throw XCTSkip("no checkers") }
-        try await waitForCorrection(of: "preciesldy", in: english)
+        guard let polishCode = LingvaSpelling.code(for: polish), let english = LingvaSpelling.code(for: .en) else { throw XCTSkip("no checkers") }
+        try await waitForCheckers(of: "preciesldy", misspelledIn: polishCode, correctedIn: english)
         let (source, correction) = LingvaSpelling.correct("preciesldy", guess: polish, among: [.en, polish])
         XCTAssertEqual(source, .en)
         XCTAssertEqual(correction.text, "precisely")
@@ -23,13 +23,17 @@ final class LingvaSpellingTests: XCTestCase {
         XCTAssertFalse(correction.isChanged)
     }
 
-    /// The spell service of macOS loads a language's model in the background, lets it go when it is not used, and has no
-    /// correction for a hard typo without it. Asked past Ting's own code, so that a fault there still fails the test.
-    private func waitForCorrection(of word: String, in language: String) async throws {
+    /// The spell service of macOS loads a language's model in the background and lets it go when it is not used. Without
+    /// it a checker has no correction for a hard typo, and some call every word correct for the first 0.1 s; then the
+    /// guess stands and no other language is asked. Asked past Ting's own code, so that a fault there still fails the test.
+    private func waitForCheckers(of word: String, misspelledIn guess: String, correctedIn language: String) async throws {
+        let checker = NSSpellChecker.shared
         let range = NSRange(location: 0, length: (word as NSString).length)
         let end = ContinuousClock.now + .seconds(15)
-        while NSSpellChecker.shared.correction(forWordRange: range, in: word, language: language, inSpellDocumentWithTag: 0) == nil {
-            try XCTSkipIf(ContinuousClock.now > end, "macOS has no correction for \(word)")
+        while checker.checkSpelling(of: word, startingAt: 0, language: guess, wrap: false,
+                                    inSpellDocumentWithTag: 0, wordCount: nil).location == NSNotFound
+            || checker.correction(forWordRange: range, in: word, language: language, inSpellDocumentWithTag: 0) == nil {
+            try XCTSkipIf(ContinuousClock.now > end, "macOS has no checkers ready for \(word)")
             try await Task.sleep(for: .milliseconds(20))
         }
     }

@@ -589,6 +589,11 @@ final class AppModel {
             guard let self else { throw CancellationError() }
             return try self.widgetVisibility(id, action)
         }
+        microFlow.translationEngine = { [weak self] in self?.config.lingva.engine }
+        microFlow.builtin = { [weak self] request, engine in
+            guard let self else { throw CancellationError() }
+            return try await self.lingva.microCalls.run(request, approvedEngine: engine)
+        }
         microFlow.clipboardSnapshot = { [weak self] in self?.clipbawd.microAppSnapshot() }
         microFlow.onApprovalSaved = { [weak self] grants in
             guard let self else { return }
@@ -752,7 +757,7 @@ final class AppModel {
 
     func isMicroAppApproved(_ entry: MicroAppEntry) -> Bool {
         guard let app = entry.app else { return false }
-        return microApprovals.isApproved(id: app.id, hash: entry.contentHash)
+        return microApprovals.isApproved(id: app.id, hash: entry.approvalHash(translationEngine: config.lingva.engine))
     }
 
     /// The warning of an approval in the launch flow and in Settings → Micro-apps → Review….
@@ -762,7 +767,8 @@ final class AppModel {
         return .decide(id: id, widgaEnabled: enabled, widgetSources: enabled ? [] : widgaStore.microSources())
     }
 
-    func setMicroAppApproval(_ entry: MicroAppEntry, approved: Bool, at url: URL? = nil) {
+    /// `reviewedEngine`: Lingva's engine that the review named. An approval of a translating micro-app needs it.
+    func setMicroAppApproval(_ entry: MicroAppEntry, approved: Bool, reviewedEngine: LingvaSettings.Engine? = nil, at url: URL? = nil) {
         guard let app = entry.app, !entry.contentHash.isEmpty else { return }
         let url = url ?? microApprovalsURL
         // A sheet may outlive the version of the file that the user reviewed.
@@ -770,9 +776,14 @@ final class AppModel {
             toast.show("The micro-app changed. Review the current version.", kind: .warning)
             return
         }
+        let engine = config.lingva.engine
+        if approved, app.translates, reviewedEngine != engine {
+            toast.show("Lingva's engine changed. Review the micro-app again.", kind: .warning)
+            return
+        }
         do {
             if approved {
-                microApprovals = try MicroAppApprovalFile.merge(at: url, grants: [app.id: entry.contentHash])
+                microApprovals = try MicroAppApprovalFile.merge(at: url, grants: [app.id: entry.approvalHash(translationEngine: engine)])
             } else {
                 microApprovals = try MicroAppApprovalFile.revoke(at: url, id: app.id)
             }
@@ -878,6 +889,8 @@ final class AppModel {
     }
 
     /// The working micro-apps that widget `id` and its enabled descendants name as their source.
+    /// One with a built-in call is left out: the resident refuses it, so there is nothing to approve for
+    /// the widget, and a grant from here would replace the one bound to Lingva's engine.
     private static func widgetSources(of id: String, catalog: WidgetCatalog, micro: [MicroAppEntry],
                                       disabled: Set<String>) -> [(entry: MicroAppEntry, app: MicroApp)] {
         var entries: [String: MicroAppEntry] = [:]
@@ -885,7 +898,7 @@ final class AppModel {
             if let app = entry.app, !entry.contentHash.isEmpty, entries[app.id] == nil { entries[app.id] = entry }
         }
         return catalog.microSources(ofWidget: id, disabled: disabled).compactMap { source in
-            guard let entry = entries[source], let app = entry.app else { return nil }
+            guard let entry = entries[source], let app = entry.app, !app.usesBuiltinCalls else { return nil }
             return (entry, app)
         }
     }

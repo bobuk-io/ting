@@ -79,6 +79,131 @@ final class MicroAppStepsRunnerTests: XCTestCase {
         XCTAssertEqual(stdout(result), "true")
     }
 
+    func testBuiltinCallGetsItsArgumentsAndFeedsThePipeline() async throws {
+        let flow = try app("""
+          - text: ${input}
+            id: source
+          - call: lingva:languages
+          - json: .
+            map: code
+          - json: 1
+            id: to
+          - call: lingva:translate
+            params:
+              text: ${steps.source}
+              to: ${steps.to}
+          - text: <${input}>
+
+        """)
+        let seen = Recorder()
+        var runtime = try runner()
+        runtime.builtin = { request in
+            switch request {
+            case .lingvaLanguages:
+                return #"[{"code":"en","name":"English"},{"code":"ru","name":"Russian"}]"#
+            case .lingvaTranslate(let text, let from, let to):
+                seen.add("\(text)|\(from?.code ?? "-")|\(to?.code ?? "-")")
+                return "Привет"
+            }
+        }
+        let result = await runtime.run(flow, stdin: "Hello\n")
+        XCTAssertEqual(stdout(result), "<Привет>")
+        XCTAssertEqual(seen.all, ["Hello|-|ru"])
+    }
+
+    /// The example of FORMAT.md through the real `choose`: only the panel and Lingva are fakes.
+    func testLanguagesMapChooseTranslate() async throws {
+        let flow = try app("""
+          - text: ${input}
+            id: source
+          - call: lingva:languages
+          - json: .
+            map:
+              title: name
+              value: code
+          - choose: Translate to
+            id: to
+          - call: lingva:translate
+            params:
+              text: ${steps.source}
+              to: ${steps.to}
+
+        """)
+        let seen = Recorder()
+        var runtime = try runner()
+        runtime.interact = { request in
+            guard case .choose(let prompt, let choices, _, _, _) = request, choices.count == 2 else {
+                XCTFail("unexpected question: \(request)")
+                throw CancellationError()
+            }
+            seen.add("\(prompt): " + choices.map { "\($0.title)=\($0.value)" }.joined(separator: ","))
+            return choices[1].value
+        }
+        runtime.builtin = { request in
+            switch request {
+            case .lingvaLanguages:
+                return #"[{"code":"en","name":"English"},{"code":"ru","name":"Russian"}]"#
+            case .lingvaTranslate(let text, let from, let to):
+                seen.add("\(text)|\(from?.code ?? "-")|\(to?.code ?? "-")")
+                return "Привет"
+            }
+        }
+        let result = await runtime.run(flow, stdin: "Hello")
+        XCTAssertEqual(stdout(result), "Привет")
+        XCTAssertEqual(seen.all, ["Translate to: English=en,Russian=ru", "Hello|-|ru"])
+    }
+
+    func testBuiltinCallRefusesBadRenderedValuesBeforeTheHandler() async throws {
+        var runtime = try runner()
+        let seen = Recorder()
+        runtime.builtin = { _ in seen.add("called"); return "" }
+        let flow = try app("  - call: lingva:translate\n    params:\n      text: hi\n      to: ${input}\n")
+        for value in ["", " ", "en-garbage", "my private words"] {
+            guard case .stepFailed(let failure) = await runtime.run(flow, stdin: value) else { return XCTFail("ran with `\(value)`") }
+            XCTAssertTrue(failure.output.stderr.contains("`to`"), failure.output.stderr)
+            XCTAssertFalse(failure.output.stderr.contains("private"), "The message must not quote the value")
+        }
+        let blank = try app("  - call: lingva:translate\n")
+        guard case .stepFailed = await runtime.run(blank, stdin: " \n") else {
+            return XCTFail("blank text ran")
+        }
+        XCTAssertEqual(seen.all, [])
+    }
+
+    func testBuiltinCallWithoutTheAppTimeoutAndCancellation() async throws {
+        let flow = try app("  - call: lingva:translate\n    timeout: 1\n")
+        let headless = try runner()
+        guard case .stepFailed(let missing) = await headless.run(flow, stdin: "hi") else { return XCTFail("ran without a handler") }
+        XCTAssertTrue(missing.output.stderr.contains("requires the Ting app"))
+
+        let started = expectation(description: "handler started")
+        started.expectedFulfillmentCount = 2
+        var runtime = try runner()
+        runtime.builtin = { _ in
+            started.fulfill()
+            try await Task.sleep(for: .seconds(30))
+            return "late"
+        }
+        guard case .stepFailed(let late) = await runtime.run(flow, stdin: "hi") else { return XCTFail("no timeout") }
+        XCTAssertEqual(late.note, MicroAppResultPlan.timeoutNote(seconds: 1))
+
+        let slow = try app("  - call: lingva:translate\n")
+        let task = Task { [runtime] in await runtime.run(slow, stdin: "hi") }
+        await fulfillment(of: [started], timeout: 10)
+        task.cancel()
+        guard case .cancelled = await task.value else { return XCTFail("not cancelled") }
+    }
+
+    func testJSONMapIsStoppedAtTheOutputLimit() async throws {
+        var runtime = try runner()
+        runtime.outputLimit = 1000
+        let flow = try app("  - json: .\n    map:\n      a: .\n      b: .\n      c: .\n")
+        guard case .stepFailed(let failure) = await runtime.run(flow, stdin: "[\"" + String(repeating: "x", count: 600) + "\"]") else {
+            return XCTFail("not stopped")
+        }
+        XCTAssertTrue(failure.output.stderr.contains("larger than 1000 bytes"), failure.output.stderr)
+    }
+
     func testOutputFlowsFromStepToStepAndNamedOutputsStay() async throws {
         let app = try app("""
           - command: tr a-z A-Z

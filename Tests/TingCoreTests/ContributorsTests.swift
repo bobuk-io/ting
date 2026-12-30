@@ -20,7 +20,7 @@ import Testing
         #expect(Set(Contributors.all.map(\.login)).count == Contributors.all.count)
     }
 
-    /// Pull requests #148 to #151 came with a `- @login` line at the end of the file, a second record of their author.
+    /// Pull requests #148 to #152 came with a `- @login` line at the end of the file, a second record of their author.
     @Test func newPullRequestsAreCreditedInTheRowOfTheirAuthor() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -33,6 +33,7 @@ import Testing
             ("pavel-alay", "a repeating event that opens in Calendar on its own date", "#149"),
             ("pavel-alay", "the caret on an empty line in Scratchpad as tall as on other lines", "#150"),
             ("pavel-alay", "no lost typing and no needless \"other version\" files in Scratchpad", "#151"),
+            ("quetz", "micro-apps that translate with Lingva and reshape JSON into lists to choose from", "#152"),
         ] {
             let row = try #require(lines.first { $0.contains("](https://github.com/\(login)) |") })
             let entry = try #require(Contributors.all.first { $0.login == login })

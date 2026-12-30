@@ -14,7 +14,14 @@ public struct LingvaResult: Equatable, Sendable {
 /// An engine's refusal, said for the row: "DeepL: quota used up (456)".
 public struct LingvaFailure: Error, Equatable, Sendable, CustomStringConvertible {
     public var description: String
-    public init(_ description: String) { self.description = description }
+    /// The same without words of the server, which can repeat the text it was sent. For places that keep or
+    /// pass on errors, such as a micro-app run.
+    public var summary: String
+
+    public init(_ description: String, summary: String? = nil) {
+        self.description = description
+        self.summary = summary ?? description
+    }
 }
 
 /// Requests and answers of DeepL's `/v2/translate`.
@@ -90,7 +97,7 @@ public enum LingvaDeepL {
         default:
             struct Message: Decodable { var message: String }
             let message = (try? JSONDecoder().decode(Message.self, from: body))?.message
-            return LingvaFailure("DeepL: \(message ?? "HTTP \(status)")")
+            return LingvaFailure("DeepL: \(message ?? "HTTP \(status)")", summary: "DeepL: HTTP \(status)")
         }
     }
 }

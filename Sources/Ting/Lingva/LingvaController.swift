@@ -11,6 +11,8 @@ import TingCore
 final class LingvaController {
     let store: LingvaStore
     let model: LingvaModel
+    /// Lingva for the `call` steps of micro-apps, with or without the panel.
+    let microCalls: LingvaMicroCalls
     private var panel: BobukPanel?
     private var hosting: NSHostingView<LingvaView>?
     private let presentsWindow: Bool
@@ -46,6 +48,7 @@ final class LingvaController {
         self.keyboard = keyboard ?? MicroAppKeyboard(pasteboard: pasteboard)
         store = LingvaStore(keys: presentsWindow ? LingvaKeychain() : LingvaMemoryKeys(), configFolder: configFolder)
         model = LingvaModel(settings: store, makeEngine: makeEngine)
+        microCalls = LingvaMicroCalls(store: store, makeEngine: makeEngine)
     }
 
     /// The window the actions menu opens over.
