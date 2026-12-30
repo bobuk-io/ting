@@ -11,19 +11,49 @@ public enum MicroAppBuiltinCall: String, CaseIterable, Sendable {
     /// `true` for a `call` value that can only mean a built-in call, known or not.
     public static func isBuiltinName(_ name: String) -> Bool { name.contains(":") }
 
-    /// The names a step can give in `params`; every one is optional.
-    public var params: [String] {
-        switch self {
-        case .lingvaLanguages: []
-        case .lingvaTranslate: ["text", "from", "to"]
+    /// A value a step can give in `params`; every one is optional.
+    public struct Param: Equatable, Sendable {
+        public enum Kind: String, Equatable, Sendable {
+            case text
+            /// A language code: a literal one is checked with the file.
+            case language
         }
+
+        public var name: String
+        public var kind: Kind
+        public var summary: String
     }
 
-    /// The params that hold a language code: a literal one is checked with the file.
-    public var languageParams: [String] {
+    /// What a call takes, gives back and needs. The checker validates `params` with it and
+    /// `ting-micro calls` prints it, so the listing cannot promise what a check refuses.
+    public struct Descriptor: Equatable, Sendable {
+        public var description: String
+        public var params: [Param]
+        public var returns: String
+        public var access: [String]
+    }
+
+    public var descriptor: Descriptor {
+        let needsLingva = "Needs the Ting app with Lingva on. `ting-micro run` and widgets refuse it."
         switch self {
-        case .lingvaLanguages: []
-        case .lingvaTranslate: ["from", "to"]
+        case .lingvaLanguages:
+            return Descriptor(
+                description: "Lists the languages set up in Lingva, in their order.",
+                params: [],
+                returns: #"JSON list: [{"code": "en", "name": "English"}, …]"#,
+                access: [needsLingva])
+        case .lingvaTranslate:
+            return Descriptor(
+                description: "Translates text with Lingva's engine.",
+                params: [
+                    Param(name: "text", kind: .text, summary: "Text to translate. Defaults to the step input."),
+                    Param(name: "from", kind: .language, summary: "Source language code. When omitted, Ting tries to detect it; Apple's engine may ask for `from` when a short text is ambiguous."),
+                    Param(name: "to", kind: .language, summary: "Target language code. All Lingva languages when omitted."),
+                ],
+                returns: #"With `to`, the translation as text. Without it, a JSON object keyed by language code: {"en": "Hello", …}"#,
+                // Not "uses the network": Apple's engine translates on this Mac.
+                access: [needsLingva,
+                         "Sends the text to the engine chosen in Settings › Lingva. Approval holds for that engine only."])
         }
     }
 
@@ -63,7 +93,7 @@ public enum MicroAppBuiltinCall: String, CaseIterable, Sendable {
 /// A checked built-in call, ready for the app.
 public enum MicroAppBuiltinRequest: Equatable, Sendable {
     case lingvaLanguages
-    /// `from` nil: the engine detects it. `to` nil: every language of Lingva, as a JSON object.
+    /// `from` nil: DeepL and Google detect it, and for Apple Ting guesses. `to` nil: every language of Lingva, as a JSON object.
     case lingvaTranslate(text: String, from: LingvaLanguage?, to: LingvaLanguage?)
 }
 

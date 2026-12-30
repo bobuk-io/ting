@@ -9,6 +9,7 @@ package enum MicroAppCLI {
     Usage:
       ting-micro check [--libs DIR] FILE.yaml [FILE.yaml ...]
       ting-micro check-config [CONFIG.json]
+      ting-micro calls [NAME] [--json] [--libs DIR]
       ting-micro run FILE.yaml [--param NAME=VALUE ...] [--context SOURCE.FIELD=VALUE ...] [--input TEXT] [--timeout SECONDS]
                      [--libs DIR] [--verbose] [--allow-effects]
 
@@ -16,6 +17,9 @@ package enum MicroAppCLI {
     reports format errors, binding problems, microIcons values that are not icons, and micro
     bindings, microHotkeys or microIcons to ids that the micro-apps folder next to it does not
     have. It changes nothing.
+    calls lists what a `call` step can name: Ting's built-in calls and the libraries of the active
+    profile, or of --libs DIR. With NAME it prints the params, output and access of that call.
+    It runs nothing. Libraries with problems are reported on stderr, with exit code 1.
     Libraries (call, inherit) come from libs/ next to FILE.yaml, or from --libs DIR.
     A file inside a folder named libs is checked as a library.
 
@@ -164,6 +168,12 @@ package enum MicroAppCLI {
         if args.first == "check-config" {
             return checkConfig(Array(args.dropFirst()))
         }
+        if args.first == "calls" {
+            let outcome = MicroAppCallsCommand.run(Array(args.dropFirst()))
+            outcome.output.forEach { out($0 + "\n") }
+            outcome.errors.forEach { err($0 + "\n") }
+            return outcome.exitCode
+        }
         if args.first == "check" || args.first == "--check" {
             var files = Array(args.dropFirst())
             var libs: String?
@@ -187,7 +197,7 @@ package enum MicroAppCLI {
             return report.exitCode
         }
         do {
-            guard args.first == "run" else { throw UsageError("expected `run` or `check`; use --help") }
+            guard args.first == "run" else { throw UsageError("expected `run`, `check`, `check-config` or `calls`; use --help") }
             let maxTimeLimit = configuredMaxTimeLimit()
             let options = try parse(Array(args.dropFirst()), maxTimeLimit: maxTimeLimit)
             let app = try load(options.file, libs: options.libs, maxTimeLimit: maxTimeLimit)

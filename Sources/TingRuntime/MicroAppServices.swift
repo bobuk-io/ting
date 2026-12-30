@@ -103,7 +103,12 @@ enum MicroAppHTTP {
 
 /// Reads `${keychain.SERVICE}`: the generic password with that service name in the login keychain.
 enum MicroAppKeychain {
-    static func password(service: String) throws -> String {
+    /// Every read goes through this, so a test can prove that code reads no credential.
+    @TaskLocal static var reader: @Sendable (String) throws -> String = { try loginPassword(service: $0) }
+
+    static func password(service: String) throws -> String { try reader(service) }
+
+    private static func loginPassword(service: String) throws -> String {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword,
             kSecAttrService: service,
