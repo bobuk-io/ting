@@ -243,7 +243,7 @@ and approval to the user.
   picker (both are in **Settings › Emojja & Poppa**); `skinTone` is `none`, `light`, `medium-light`, `medium`, `medium-dark` or `dark` and applies
   to emoji that have skin tones, in Emojja and in Poppa's emoji sets),
   `poppa` (`hotkey`, unset by default, fires confetti; the other keys are its look, see [Poppa](#poppa)),
-  `scratchpad` (`{"hotkey": null, "fontFamily": null, "fontSize": 17, "padding": null, "scheme": "auto"}`, see [Scratchpad](#scratchpad)),
+  `scratchpad` (`{"hotkey": null, "fontFamily": null, "fontSize": 17, "padding": null, "scheme": "auto", "listIndents": false}`, see [Scratchpad](#scratchpad)),
   `windowSwitch` (`{"hotkey": null}`; `hotkey` opens Switch Window, the list of open windows, see
   [Switch Window](#switch-window); it is in **Settings › Windows › Switch Window**),
   `windowManagement` (`{"gap": 0, "respectStageManager": false, "shortcuts": []}`; `gap` is 0–64 points
@@ -433,6 +433,19 @@ unsaved text, the window's text is saved and the other version stays beside it a
 `scratchpad (other version <date>).md`. A file that is not UTF-8 text is neither shown nor changed. A
 symlinked `scratchpad.md` is written through its link.
 
+The text is saved as typed: quotes and dashes are not replaced. A line that starts with `- `, `1. ` or
+`1) ` is a list item; `listIndents` starts its wrapped lines below its text. The numbers you typed stay, also those of
+the items after a moved one. Only when ⇥ or ⇧⇥ moves a single item whose number just counted on, or is the 1 a sublist
+starts with, the item takes the next number of the numbered list it moves to, or 1 as the first item of a sublist.
+Undo takes back each of these keys as a step of its own.
+
+| Key | Action |
+|---|---|
+| ↩ | The next item in a list, with the next number; elsewhere a line with the same indent |
+| ↩ or ⌫ on an empty item | Clears the line |
+| ⇥ ⇧⇥ | Indents an item to below the text of the item above, or by two spaces, other text by four; and back. Also for selected lines |
+| ⌥⇥ ⌥↩ | A tab; a plain new line |
+
 | Key | Default | Meaning |
 |---|---|---|
 | `hotkey` | `null` | Shows and hides Scratchpad |
@@ -440,6 +453,7 @@ symlinked `scratchpad.md` is written through its link.
 | `fontSize` | `17` | Points, any number above 0 |
 | `padding` | `null` | Points on all four sides of the text, 0–200, at any window size: lines fill the window. `null` is automatic: 28 points above and below, and sides that grow with the window, so a line stops at about 70 characters |
 | `scheme` | `"auto"` | `auto` follows Ting's appearance, `reverse` is its opposite, `night` and `day` never change. The colors come from Ting's theme |
+| `listIndents` | `false` | `true` starts wrapped lines below the text of their list item or indented line; `false` starts them at the left edge. The list keys work either way |
 
 ### Poppa
 
