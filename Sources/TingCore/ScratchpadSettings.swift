@@ -98,7 +98,7 @@ public enum ScratchpadLayout {
     /// The automatic margin above and below the text, and the least one beside it. Only the sides grow
     /// with the window: that keeps the lines readable, while more space above only moves the text down.
     static let margin = 28.0
-    /// Where the marker of a deep list item starts at most, so its text keeps room in a small window.
+    /// How far in the wrapped lines of a deep list item start at most, so they keep room in a small window.
     public static let maximumListIndent = 160.0
     /// What a fixed padding leaves for the text, in each direction, in a small window.
     static let minimumTextSide = 64.0

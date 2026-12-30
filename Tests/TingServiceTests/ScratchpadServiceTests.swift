@@ -580,6 +580,26 @@ final class ScratchpadServiceTests: XCTestCase {
         pad.close()
     }
 
+    /// The style of every character is the one it gets when the whole text is styled.
+    private func check(_ view: NSTextView, _ step: String) throws {
+        let storage = try XCTUnwrap(view.textStorage)
+        let font = try XCTUnwrap(view.font), plain = try XCTUnwrap(view.defaultParagraphStyle)
+        let whole = NSTextStorage(attributedString: storage)
+        whole.addAttributes([.paragraphStyle: plain], range: NSRange(location: 0, length: whole.length))
+        ListAlignment(font: font, plain: plain, indents: true).align(whole, in: NSRange(location: 0, length: whole.length))
+        for at in 0..<storage.length {
+            XCTAssertEqual(storage.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle,
+                           whole.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle,
+                           "\(step), at \(at) of \(storage.string.debugDescription)")
+        }
+    }
+    /// Without `didChangeText`, as after an undo, the lines are styled in the next pass of the run loop.
+    private func waitUntilStyled() {
+        let styled = expectation(description: "styled")
+        DispatchQueue.main.async { styled.fulfill() }
+        wait(for: [styled], timeout: 2)
+    }
+
     /// Only the lines around an edit are styled again; they must look like after styling the whole text.
     func testAnEditStylesEveryLineThatChanged() throws {
         let edits: [(name: String, text: String, range: NSRange, new: String)] = [
@@ -598,27 +618,44 @@ final class ScratchpadServiceTests: XCTestCase {
             try put(edit.text)
             let pad = controllerWithListIndents()
             pad.open()
-            let view = try XCTUnwrap(pad.page?.textView), storage = try XCTUnwrap(view.textStorage)
-            func check(_ step: String) throws {
-                let font = try XCTUnwrap(view.font), plain = try XCTUnwrap(view.defaultParagraphStyle)
-                let whole = NSTextStorage(attributedString: storage)
-                whole.addAttributes([.paragraphStyle: plain], range: NSRange(location: 0, length: whole.length))
-                ListAlignment(font: font, plain: plain, indents: true).align(whole, in: NSRange(location: 0, length: whole.length))
-                for at in 0..<storage.length {
-                    XCTAssertEqual(storage.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle,
-                                   whole.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle,
-                                   "\(edit.name), \(step), at \(at) of \(storage.string.debugDescription)")
-                }
-            }
+            let view = try XCTUnwrap(pad.page?.textView)
             view.insertText(edit.new, replacementRange: edit.range)
-            try check("edited")
+            try check(view, "\(edit.name), edited")
             view.undoManager?.undo()
             XCTAssertEqual(view.string, edit.text, edit.name)
-            // After an undo the lines are styled in the next pass of the run loop.
-            let styled = expectation(description: "styled")
-            DispatchQueue.main.async { styled.fulfill() }
-            wait(for: [styled], timeout: 2)
-            try check("undone")
+            waitUntilStyled()
+            try check(view, "\(edit.name), undone")
+            pad.close()
+        }
+
+        // Several edits before the lines are styled, as in one undo without focus: a later edit moves the lines
+        // that an earlier one changed. Each range is in the text as the edits before it left it.
+        let series: [(name: String, edits: [(range: NSRange, new: String)], result: String)] = [
+            ("insertion before a changed line",
+             [(NSRange(location: 8, length: 0), "- "), (NSRange(location: 0, length: 0), "a longer first line\n")],
+             "a longer first line\none\ntwo\n- three\nfour\n"),
+            ("deletion before a changed line",
+             [(NSRange(location: 8, length: 0), "- "), (NSRange(location: 0, length: 4), "")],
+             "two\n- three\nfour\n"),
+            ("insertion and deletion before a changed line",
+             [(NSRange(location: 8, length: 0), "- "), (NSRange(location: 0, length: 0), "more words\n"), (NSRange(location: 11, length: 4), "")],
+             "more words\ntwo\n- three\nfour\n"),
+            ("insertion inside the changed lines",
+             [(NSRange(location: 4, length: 14), "- two\n- three\n- four"), (NSRange(location: 10, length: 0), "- in the middle of the list\n")],
+             "one\n- two\n- in the middle of the list\n- three\n- four\n"),
+            ("overlap with the start of the changed lines",
+             [(NSRange(location: 4, length: 9), "- two\n- three"), (NSRange(location: 2, length: 5), " a much longer end of the line\n\t")],
+             "on a much longer end of the line\n\two\n- three\nfour\n"),
+        ]
+        for item in series {
+            try put("one\ntwo\nthree\nfour\n")
+            let pad = controllerWithListIndents()
+            pad.open()
+            let view = try XCTUnwrap(pad.page?.textView), storage = try XCTUnwrap(view.textStorage)
+            for edit in item.edits { storage.replaceCharacters(in: edit.range, with: edit.new) }
+            XCTAssertEqual(view.string, item.result, item.name)
+            waitUntilStyled()
+            try check(view, item.name)
             pad.close()
         }
     }

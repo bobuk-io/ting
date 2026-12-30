@@ -434,14 +434,17 @@ unsaved text, the window's text is saved and the other version stays beside it a
 symlinked `scratchpad.md` is written through its link.
 
 The text is saved as typed: quotes and dashes are not replaced. A line that starts with `- `, `1. ` or
-`1) ` is a list item; `listIndents` starts its wrapped lines below its text. A number you typed stays, unless it only
-counted on from the item above: then ⇥ and ⇧⇥ make it the next number of the list it moves to.
+`1) ` is a list item; `listIndents` starts its wrapped lines below its text. The numbers you typed stay, also those of
+the items after a moved one. Only when ⇥ or ⇧⇥ moves a single item whose number just counted on, or is the 1 a sublist
+starts with, the item takes the next number of the numbered list it moves to, or 1 as the first item of a sublist.
+Undo takes back each of these keys as a step of its own.
 
 | Key | Action |
 |---|---|
 | ↩ | The next item in a list, with the next number; elsewhere a line with the same indent |
 | ↩ or ⌫ on an empty item | Clears the line |
-| ⇥ ⇧⇥ | Indents an item to below the text of the item above, or by two spaces, other text by four; and back. Also for selected lines. ⌥⇥ types a tab |
+| ⇥ ⇧⇥ | Indents an item to below the text of the item above, or by two spaces, other text by four; and back. Also for selected lines |
+| ⌥⇥ ⌥↩ | A tab; a plain new line |
 
 | Key | Default | Meaning |
 |---|---|---|

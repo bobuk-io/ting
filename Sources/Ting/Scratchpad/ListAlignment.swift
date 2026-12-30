@@ -20,6 +20,17 @@ struct ListAlignment {
         return style
     }
 
+    /// `earlier` is from before an edit that made `edited` and changed the length by `delta`. Returns both in the
+    /// text after it: what stood behind the edit moves with it, what the edit replaced is part of `edited`.
+    static func union(_ earlier: NSRange, with edited: NSRange, changeInLength delta: Int) -> NSRange {
+        let replacedEnd = NSMaxRange(edited) - delta
+        func moved(_ position: Int) -> Int {
+            position <= edited.location ? position : max(position, replacedEnd) + delta
+        }
+        let start = min(moved(earlier.location), edited.location)
+        return NSRange(location: start, length: max(moved(NSMaxRange(earlier)), NSMaxRange(edited)) - start)
+    }
+
     func align(_ storage: NSTextStorage, in range: NSRange) {
         let text = storage.string as NSString
         // One more character: after a new line break, the rest of the old line is a line of its own.

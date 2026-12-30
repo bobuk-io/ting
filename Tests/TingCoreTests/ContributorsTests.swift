@@ -36,6 +36,7 @@ import Testing
             ("quetz", "micro-apps that translate with Lingva and reshape JSON into lists to choose from", "#152"),
             ("quetz", "a console command that lists what a micro-app can call", "#153"),
             ("pavel-alay", "rows that keep their height when selected", "#155"),
+            ("pavel-alay", "list keys and aligned wrapped lines in Scratchpad", "#156"),
         ] {
             let row = try #require(lines.first { $0.contains("](https://github.com/\(login)) |") })
             let entry = try #require(Contributors.all.first { $0.login == login })

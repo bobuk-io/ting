@@ -7,6 +7,9 @@ import XCTest
 
 /// Speed on 10,000 lines, and memory. Each test prints what it measured. The limits are far above that, so only
 /// a real slowdown or leak fails, not a busy Mac or a debug build.
+///
+/// The two benchmarks take seconds, so they are skipped unless asked for:
+/// `TING_SCRATCHPAD_PERFORMANCE=1 swift test --filter ScratchpadPerformanceTests`
 @MainActor
 final class ScratchpadPerformanceTests: XCTestCase {
     private var url: URL!
@@ -15,6 +18,12 @@ final class ScratchpadPerformanceTests: XCTestCase {
         url = FileManager.default.temporaryDirectory.appendingPathComponent("scratchpad-\(UUID().uuidString).md")
     }
     override func tearDown() async throws { try? FileManager.default.removeItem(at: url) }
+
+    /// First in each benchmark, before it makes any data.
+    private func skipUnlessAskedFor() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["TING_SCRATCHPAD_PERFORMANCE"] == "1",
+                          "A benchmark; set TING_SCRATCHPAD_PERFORMANCE=1 to run it")
+    }
 
     /// One frame at 60 Hz: a key that takes longer can be felt.
     private static let frame = 16.0
@@ -59,6 +68,7 @@ final class ScratchpadPerformanceTests: XCTestCase {
     private func runLoop(_ seconds: Double) { RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds)) }
 
     func testKeysStayFastInALongList() throws {
+        try skipUnlessAskedFor()
         let line = ". an item with some more words in it, about as long as notes are"
         let text = (0..<10_000).map { "    \($0 % 998 + 1)" + line }.joined(separator: "\n") + "\n  1. last"
         let (pad, view) = try opened(text)
@@ -81,6 +91,7 @@ final class ScratchpadPerformanceTests: XCTestCase {
     }
 
     func testMemoryStaysTheSame() throws {
+        try skipUnlessAskedFor()
         let text = (1...200).map { "\($0). item with words" }.joined(separator: "\n")
         let (pad, view) = try opened(text)
         func cycles(_ count: Int) { for _ in 0..<count { autoreleasepool { pad.open(); runLoop(0.001); pad.close() } } }

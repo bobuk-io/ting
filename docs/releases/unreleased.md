@@ -4,12 +4,14 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 
 ## New
 
-- **Scratchpad: lists from the keyboard.** In a list with dashes or numbers, `↩` starts the next item, `⇥` and `⇧⇥` move items in and out, and `↩` or `⌫` on an empty item ends the list. Numbers you typed stay as they are.
+- **Scratchpad: lists from the keyboard.** In a list with dashes or numbers, `↩` starts the next item, `⇥` and `⇧⇥` move items in and out, and `↩` or `⌫` on an empty item clears it. On other text `↩` keeps the indent. `⌥⇥` still types a tab and `⌥↩` a plain new line. Numbers you typed stay; only a single item you move, whose number just counted on, takes the number of its new place. See [Scratchpad](../CONFIGURING.md#scratchpad).
 - **Scratchpad: Indent wrapped lines in lists**, off by default, starts wrapped lines below the text of their item. It is in **Settings › Scratchpad**.
 
 ## Changed
 
 - **Scratchpad: quotes and dashes stay as typed**, so commands and code are not changed.
+
+Thanks to [@pavel-alay](https://github.com/pavel-alay) (#156) for these Scratchpad changes.
 
 ## Fixed
 

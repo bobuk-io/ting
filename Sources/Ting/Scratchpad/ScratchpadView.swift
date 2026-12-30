@@ -209,7 +209,7 @@ final class ScratchpadView: NSView, NSTextStorageDelegate {
     func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions,
                      range editedRange: NSRange, changeInLength delta: Int) {
         guard editedMask.contains(.editedCharacters), !isReplacing else { return }
-        editedLines = editedLines.map { NSUnionRange($0, editedRange) } ?? editedRange
+        editedLines = editedLines.map { ListAlignment.union($0, with: editedRange, changeInLength: delta) } ?? editedRange
         onEdit?(textStorage.string)
         // For an undo without focus, see above; otherwise `didChangeText` was first.
         DispatchQueue.main.async { [weak self] in self?.alignEditedLines() }
@@ -217,7 +217,7 @@ final class ScratchpadView: NSView, NSTextStorageDelegate {
 
     // MARK: Lists
 
-    /// Edited since the lines were last aligned.
+    /// Edited since the lines were last aligned, in the text as it is now.
     private var editedLines: NSRange?
     private var paragraph = NSParagraphStyle.default
 
