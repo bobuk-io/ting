@@ -78,6 +78,14 @@ private func refusedBlocks(of markdown: String, examples: [(name: String, text: 
         return try names.map { ($0, try String(contentsOf: examplesURL.appendingPathComponent($0), encoding: .utf8)) }
     }
 
+    @Test func namesEveryBuiltinCallAndItsParams() throws {
+        let rows = try document().split(separator: "\n")
+        for call in MicroAppBuiltinCall.allCases {
+            let row = try #require(rows.first { $0.hasPrefix("| `\(call.rawValue)` |") }, "\(call.rawValue)")
+            for param in call.descriptor.params { #expect(row.contains("`\(param.name)`"), "\(call.rawValue) \(param.name)") }
+        }
+    }
+
     @Test func holdsEveryExampleWordForWord() throws {
         let examples = try examples()
         #expect(examples.map(\.name) == ["app-info.yaml", "ask-claude.yaml", "change-case.yaml", "copy-page-link.yaml", "count-text.yaml",

@@ -1191,13 +1191,14 @@ public enum MicroAppChecker {
                 fail(line, "\(what): Ting has no built-in call `\(name)`; it has: \(known)")
                 return nil
             }
+            let params = call.descriptor.params
             for (argument, argumentLine) in zip(arguments, lines) {
-                guard call.params.contains(argument.name) else {
-                    let known = call.params.isEmpty ? "it takes no params" : "its params: \(call.params.joined(separator: ", "))"
+                guard let param = params.first(where: { $0.name == argument.name }) else {
+                    let known = params.isEmpty ? "it takes no params" : "its params: \(params.map(\.name).joined(separator: ", "))"
                     fail(argumentLine, "\(what): `\(name)` has no param `\(argument.name)`; \(known)")
                     continue
                 }
-                if call.languageParams.contains(argument.name), let literal = argument.value.literalText,
+                if param.kind == .language, let literal = argument.value.literalText,
                    LingvaLanguage(validating: literal) == nil {
                     fail(argumentLine, "\(what): `\(argument.name)` is `\(literal)`, not \(MicroAppBuiltinCall.languageHint)")
                 }
