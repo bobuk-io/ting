@@ -510,7 +510,7 @@ the layout. Define widgets in `layout.yaml` and shared presets in the optional
 `styles.yaml`. Review or revoke programs in **Settings → Micro-apps**.
 Approvals cover code and libraries across interactive and background runs.
 Changing the interval or execution mode preserves approval.
-Clock and Dock badge widgets need no micro-app. Dock badges require macOS
+Clock, Dock badge and audio widgets need no micro-app. Dock badges require macOS
 Accessibility access. See the [Widga guide](widgets/WIDGETS.md).
 
 For a Launcha toggle, set `launcha: true` on the requested widget in

@@ -23,6 +23,9 @@ enum WidgetSizing {
     private lazy var streams = WidgetStreams { [weak self] id, event in
         self?.blocks[id]?.receive(event)
     }
+    private lazy var audio = WidgetAudioFeed { [weak self] id, event in
+        self?.blocks[id]?.receive(event)
+    }
     private lazy var badges = WidgetBadgeClient(writer: reporter)
     // Records of blocks in `selecta` or `launcha` widgets go to Ting for its panels.
     private lazy var panels = WidgetPanelWriter { [reporter] items in
@@ -111,6 +114,7 @@ enum WidgetSizing {
     private func reconcileSchedule() {
         let running = session.entries.filter { blocks[$0.id]?.canRun == true }
         streams.reconcile(running)
+        audio.reconcile(running)
         let scheduled = running.filter { !$0.source.isStream }
         let programs = Dictionary(scheduled.compactMap { entry in
             entry.live.map { (entry.source.schedulerID, $0) }
@@ -251,6 +255,7 @@ enum WidgetSizing {
         control?.stop()
         approvalTask?.cancel()
         reloadTask?.cancel()
+        audio.stop()
         let streamsToStop = streams.shutdown()
         blocks.values.forEach { $0.stop() }
         // Both finite programs and stream builds may own separate process groups.
@@ -320,6 +325,7 @@ enum WidgetSizing {
             case .reload(let limit, let retryBuilds):
                 if retryBuilds {
                     self.streams.clearBuildFailures()
+                    self.audio.clearFailure()
                     self.schedule?.clearBuildFailures()
                 }
                 self.reloadCatalog(limit: limit)

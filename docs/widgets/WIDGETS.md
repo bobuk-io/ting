@@ -15,7 +15,7 @@ Before writing code, briefly explain the source, dependencies, update method,
 permissions and any persistent process. Proceed unless a trade-off needs a
 decision. Inspect existing blocks and micro-apps in the active profile.
 
-1. Prefer a supported built-in source (clock or Dock badges).
+1. Prefer a supported built-in source (clock, Dock badges or audio).
 2. Reuse an existing micro-app when its data and update mechanism fit.
    One stream can supply multiple blocks. Keep styling and thresholds in YAML.
 3. For changes that should appear immediately, prefer a reliable event
@@ -105,7 +105,8 @@ resident already has, as follows.
   without Accessibility access opens the Allow prompt instead.
 - A failed source keeps its last data, dimmed, with an orange dot and its
   age, such as `12 min ago`. A scheduled source is dimmed when its data is
-  more than twice its interval old. Quiet streams, the clock and badges are not.
+  more than twice its interval old. Quiet streams, the clock,
+  badges and audio are not.
 - Blocks with Errors off show no failure marks, as on the desktop.
 - A widget whose blocks are all hidden by their style has no row.
 - With Widga off there is no section. After repeated resident failures one
@@ -426,6 +427,47 @@ zero. Test hasBadge to preserve nonnumeric labels. If an installed app is
 absent from a successful Dock scan, its label is empty. An unresolved bundle
 ID, ambiguous match or failed label read reports an update error for that
 widget. Missing Accessibility access affects every Dock widget.
+
+## Audio devices
+
+Use `system: audio` to show the default output and input devices, the output
+volume and mute. No micro-app or permission is required. Ting reads names and
+settings only and never records sound. Core Audio notifications deliver
+changes, so omit `interval` and `mode`. All audio blocks share one subscription.
+
+```yaml
+format: ting.widga.block/1
+id: audio
+description: Default output device and volume
+source:
+  system: audio
+size:
+  height: 26
+view:
+  layout: horizontal
+  gap: 6
+  children:
+    - text: "{output}"
+      rules:
+        - when:
+            muted: true
+          style: muted
+    - text: "{volume}%"
+      rules:
+        - when:
+            hasVolume: false
+          style: hidden
+        - when:
+            muted: true
+          style: muted
+```
+
+Fields include output, input, volume, muted and hasVolume. The volume is a
+whole number from 0 to 100. Muting does not change it. Some outputs, such as
+many HDMI displays, have no volume or mute control. An unavailable device,
+volume or mute state is null and renders as empty text. Rules cannot match
+null, so test hasVolume to hide the volume. A device that mutes only separate
+channels reports null for muted.
 
 ## Presets and conditions
 

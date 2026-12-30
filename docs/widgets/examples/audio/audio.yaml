@@ -1,0 +1,27 @@
+format: ting.widga.block/1
+id: audio
+description: Default output device and volume
+source:
+  system: audio
+size:
+  height: 26
+view:
+  layout: horizontal
+  gap: 6
+  background: "#252935EB"
+  radius: 8
+  padding: [0, 9]
+  children:
+    - text: "{output}"
+      rules:
+        - when:
+            muted: true
+          style: muted
+    - text: "{volume}%"
+      rules:
+        - when:
+            hasVolume: false
+          style: hidden
+        - when:
+            muted: true
+          style: muted
