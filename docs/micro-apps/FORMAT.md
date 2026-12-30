@@ -24,7 +24,8 @@ A micro-app that controls visibility should remain discoverable.
 1. Read this document, including the [examples](#examples).
 2. Look in `~/.config/ting/micro/libs/` for a library that already does the work.
    Reuse it with `call` or `inherit` instead of copying its steps; put steps that
-   two micro-apps would share into a new library.
+   two micro-apps would share into a new library. `ting-micro calls` lists the
+   libraries and built-in calls, and `ting-micro calls NAME` describes one.
 3. Write `<id>.yaml` (kebab-case id, such as `sort-lines`) in a new temporary
    folder, not in the micro-apps folder: Ting loads that folder at once.
 4. Check the file with the console tool (see [Checking and running](#checking-and-running)):
@@ -940,6 +941,7 @@ per language; use `call` to reuse steps inside other steps.
 ```sh
 MICRO=/Applications/Ting.app/Contents/MacOS/ting-micro
 "$MICRO" check [--libs DIR] FILE.yaml [more files]
+"$MICRO" calls [NAME] [--json] [--libs DIR]
 "$MICRO" run FILE.yaml [--param NAME=VALUE ...] [--context SOURCE.FIELD=VALUE ...] [--input TEXT] [--timeout S] [--libs DIR] [--verbose] [--allow-effects]
 ```
 
@@ -949,6 +951,40 @@ is checked as a library; other files use the libraries in `libs/` next to them,
 or in `--libs DIR`.
 `/Applications/Ting.app/Contents/MacOS/Ting --check FILE.yaml` gives the same
 result.
+
+`calls` lists every name a `call` step can use, without running anything:
+
+```text
+Built-in:
+  lingva:languages
+  lingva:translate
+
+Libraries:
+  translate
+```
+
+The libraries are those of the active profile (`TING_CONFIG`, else
+`~/.config/ting/micro/libs/`), or of `--libs DIR`. Write a folder that starts with
+`-` as `./-name`.
+
+`calls NAME` prints the params, output and access of one call. Built-in calls need
+no profile. Params include their declared defaults, so never put a secret there.
+A library declares no output type: its output is that of its last step.
+
+Access covers nested libraries too. It lists step kinds, tools, context and
+built-in calls. Environment variables and keychain items are listed by name,
+never by value. Access is not a limit: `command`, `python` and `swift` steps run
+with your full rights.
+
+`--json` prints the same as one object: the list as `builtin`, `libraries` (both
+with full details) and `problems`, or the details of `NAME`. A library with
+problems is left out of the list and reported on stderr.
+
+Exit codes of `calls`:
+
+- 0: success, with no problems to report.
+- 1: the list left out a library with problems, or `NAME` is such a library.
+- 2: an unknown name, a wrong call or a folder that cannot be read.
 
 `run` runs the file without the panels: input from stdin or `--input`, the result
 on stdout, errors and `--verbose` progress on stderr. It never touches the
