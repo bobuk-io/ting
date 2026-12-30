@@ -7,7 +7,7 @@ import TingCore
 package enum MicroAppCLI {
     package static let usage = """
     Usage:
-      ting-micro check [--libs DIR] FILE.yaml [FILE.yaml ...]
+      ting-micro check [--libs DIR] FILE.yaml|FILE.js [more files]
       ting-micro check-config [CONFIG.json]
       ting-micro calls [NAME] [--json] [--libs DIR]
       ting-micro run FILE.yaml [--param NAME=VALUE ...] [--context SOURCE.FIELD=VALUE ...] [--input TEXT] [--timeout SECONDS]
@@ -22,6 +22,8 @@ package enum MicroAppCLI {
     It runs nothing. Libraries with problems are reported on stderr, with exit code 1.
     Libraries (call, inherit) come from libs/ next to FILE.yaml, or from --libs DIR.
     A file inside a folder named libs is checked as a library.
+    check reads the metadata and the syntax of a JavaScript micro-app (FILE.js) and runs nothing.
+    run refuses it: JavaScript micro-apps run only in the Ting app.
 
     Input: piped stdin, or --input TEXT; empty when stdin is a terminal.
     Output: the final result on stdout; diagnostics and optional step progress on stderr.
@@ -108,6 +110,9 @@ package enum MicroAppCLI {
     }
 
     static func load(_ file: String, libs: String? = nil, maxTimeLimit: Int = MicroAppChecker.maxTimeLimit) throws -> MicroApp {
+        if MicroAppJavaScript.isFile(file) {
+            throw UsageError("JavaScript micro-apps run only in the Ting app; use `check` to check the file")
+        }
         guard file.hasSuffix(".yaml") else { throw UsageError("a script file must end in .yaml") }
         let handle: FileHandle
         do { handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: file)) }
@@ -190,7 +195,7 @@ package enum MicroAppCLI {
             }, libraries: { path in
                 MicroAppLibraries.read(folder: libs.map { URL(fileURLWithPath: $0, isDirectory: true) }
                     ?? MicroAppCheckCommand.libraryFolder(for: path))
-            }, maxTimeLimit: maxTimeLimit)
+            }, maxTimeLimit: maxTimeLimit, syntax: MicroAppJavaScriptSyntax.issue)
             // Uses the same checker as Ting --check, including duplicate-id validation.
             report.output.forEach { out($0 + "\n") }
             report.errors.forEach { err($0.replacingOccurrences(of: "Ting --check", with: "ting-micro check") + "\n") }
@@ -310,7 +315,7 @@ package enum MicroAppCLI {
         let folder = microFolder(configPath: path)
         let libraries = MicroAppLibraries.read(folder: folder.appendingPathComponent(MicroAppLibraries.folderName))
         let files = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-            .filter { $0.hasSuffix(".yaml") && !$0.hasPrefix(".") }.sorted()
+            .filter(MicroAppFiles.isMicroAppFile).sorted()
             .compactMap { name -> (name: String, text: String)? in
                 guard let data = FileManager.default.contents(atPath: folder.appendingPathComponent(name).path),
                       let text = String(data: data, encoding: .utf8) else { return nil }
@@ -359,6 +364,13 @@ package enum MicroAppCLI {
         case .timeout(let output):
             err("timeout\n" + output.stderr + output.stdout + "\n")
             return 124
+        // `load` refuses a script, so these two never come here; they are complete all the same.
+        case .script(let output):
+            if let text = output.text { out(text + "\n") }
+            return 0
+        case .scriptFailed(let output):
+            err("script failed\n" + output.stderr + "\n" + output.stdout)
+            return 1
         case .toolNotFound(let name): err("tool not found: \(name)\n"); return 1
         case .failure(let code, let output):
             err("exit \(code)\n" + output.stderr + output.stdout + "\n")

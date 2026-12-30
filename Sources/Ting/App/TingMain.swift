@@ -4,6 +4,7 @@ import BobukUI
 import BobukUpdates
 import Foundation
 import TingCore
+import TingRuntime
 
 @main
 enum TingMain {
@@ -34,7 +35,7 @@ enum TingMain {
     static func runCheck(_ arguments: [String]) -> Int32 {
         let outcome = MicroAppCheckCommand.run(arguments, read: { path in
             try Data(contentsOf: URL(fileURLWithPath: path))
-        }, libraries: { MicroAppLibraries.read(folder: MicroAppCheckCommand.libraryFolder(for: $0)) })
+        }, libraries: { MicroAppLibraries.read(folder: MicroAppCheckCommand.libraryFolder(for: $0)) }, syntax: MicroAppJavaScriptSyntax.issue)
         for line in outcome.output { print(line) }
         if !outcome.errors.isEmpty {
             FileHandle.standardError.write(Data(outcome.errors.map { $0 + "\n" }.joined().utf8))

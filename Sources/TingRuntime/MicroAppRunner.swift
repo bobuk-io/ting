@@ -269,6 +269,9 @@ package struct MicroAppRunner: Sendable {
     package var keyboard: (@Sendable (MicroAppKeyboardAction) async throws -> Void)?
     /// Requests an answer from the front end. Headless clients fail explicitly when not supplied.
     package var interact: (@Sendable (MicroAppInteraction) async throws -> String)?
+    /// The clipboard of a script with that permission. `nil`: such a call fails, because only Ting has it.
+    package var readClipboard: (@MainActor @Sendable () throws -> String)?
+    package var writeClipboard: (@MainActor @Sendable (String) throws -> Void)?
     /// `true` when `/usr/bin/python3` is a real Python, not the stub that asks for the Command Line Tools.
     package var commandLineToolsInstalled: @Sendable () async -> Bool = { await MicroAppRunner.hasCommandLineTools() }
 
@@ -280,6 +283,9 @@ package struct MicroAppRunner: Sendable {
     /// Cancelling the task stops the running step (and its program) and gives `.cancelled`.
     package func run(_ app: MicroApp, values: [String: String] = [:], stdin: String? = nil, context: MicroAppContext = MicroAppContext(),
              progress: (@Sendable (MicroAppRunProgress) -> Void)? = nil) async -> MicroAppRunResult {
+        // First: a script has no steps, and an empty pipeline would end well without doing anything.
+        // It needs no PATH, environment, params or context either, and gets none.
+        if app.script != nil { return await MicroAppJavaScriptEngine.run(app, runner: self) }
         let path = await self.path()
         let base: [String: String]
         if let environment {
@@ -629,6 +635,9 @@ struct MicroAppPipeline: Sendable {
             throw error
         case .toolNotFound(let tool):
             throw MicroAppStepError(reason: .toolNotFound(tool))
+        case .script, .scriptFailed:
+            // A library is YAML; a script never gets here.
+            throw MicroAppStepError.failed("error", "a JavaScript micro-app cannot be a library")
         }
     }
 

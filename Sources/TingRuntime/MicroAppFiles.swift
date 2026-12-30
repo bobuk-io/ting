@@ -28,7 +28,7 @@ package enum MicroAppFiles {
     package static func readLibraries(in folderURL: URL) throws -> (libraries: MicroAppLibraries, unreadable: [MicroAppIssue]) {
         var sources: [MicroAppLibrarySource] = []
         var unreadable: [MicroAppIssue] = []
-        for name in try FileManager.default.contentsOfDirectory(atPath: folderURL.path).filter(Self.isMicroAppFile).sorted() {
+        for name in try FileManager.default.contentsOfDirectory(atPath: folderURL.path).filter(Self.isLibraryFile).sorted() {
             let stem = String(name.dropLast(MicroAppChecker.fileExtension.count + 1))
             let file = MicroAppLibraries.file(for: stem)
             func problem(_ message: String) { unreadable.append(MicroAppIssue(file: file, line: 1, message: message)) }
@@ -78,6 +78,11 @@ package enum MicroAppFiles {
     }
 
     package static func isMicroAppFile(_ name: String) -> Bool {
+        isLibraryFile(name) || (!name.hasPrefix(".") && MicroAppJavaScript.isFile(name))
+    }
+
+    /// Libraries are YAML only.
+    package static func isLibraryFile(_ name: String) -> Bool {
         !name.hasPrefix(".") && name.hasSuffix("." + MicroAppChecker.fileExtension)
     }
 }

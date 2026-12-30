@@ -41,6 +41,16 @@ import TingWidga
         #expect(String(decoding: bytes, as: UTF8.self) == "Prague")
     }
 
+    /// A script has no steps, so the rules for steps alone would accept it.
+    @Test func refusesAJavaScriptMicroApp() throws {
+        let text = "/*---\nformat: ting.app/1\nname: Sample\ndescription: d\npermissions: []\n---*/\nasync function run(ting) {}\n"
+        let app = try MicroAppChecker.check(text, fileName: "sample.js").get()
+        for source in [source, .init(micro: "sample", interval: nil, decode: .json, isStream: true)] {
+            #expect(throws: WidgetError.self) { try source.validate(app) }
+            #expect(throws: WidgetError.self) { try WidgetMicroSource(source: source, app: app) }
+        }
+    }
+
     @Test func onlyBuildFailuresPauseSwiftSources() async throws {
         for (code, expected) in [("let x =", WidgetRuntimeState.swiftBuildFailed), ("import Darwin; exit(1)", .stepFailed)] {
             let app = try program("swift: '\(code)'")

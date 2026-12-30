@@ -16,6 +16,9 @@ public struct MicroAppEntry: Equatable, Sendable {
     public var brokenName: String?
     /// For a broken file: the `hidden` value the checker could read from it; `false` otherwise.
     public var brokenHidden: Bool
+    /// For a script whose id a YAML file has: that YAML file. Ting ignores the script, and says so where
+    /// it lists files and their problems, but not where a person starts micro-apps.
+    public var shadowedBy: String?
 
     public init(file: String, app: MicroApp?, issues: [MicroAppIssue], contentHash: String = "", explicitID: String? = nil,
                 brokenName: String? = nil, brokenHidden: Bool = false) {
@@ -28,7 +31,7 @@ public struct MicroAppEntry: Equatable, Sendable {
         self.brokenHidden = brokenHidden
     }
 
-    /// The file name without `.yaml`: the id a binding uses when the file has no `id` key.
+    /// The file name without `.yaml` or `.js`: the id a binding uses when the file has no `id` key.
     public var fileID: String { (file as NSString).deletingPathExtension }
 
     public var isBroken: Bool { app == nil }
@@ -62,7 +65,8 @@ public struct MicroAppCatalog: Equatable, Sendable {
     public var brokenFiles: [String] { entries.filter(\.isBroken).map(\.file) }
 
     /// Checks every file and applies the id rules: when two working files have the same id, the
-    /// first by file name works and the later ones are broken with a "duplicate id" issue.
+    /// first by file name works and the later ones are broken with a "duplicate id" issue. A `.yaml`
+    /// file comes before every `.js` file.
     public static func load(_ files: [(name: String, text: String)], libraries: MicroAppLibraries = MicroAppLibraries(),
                             maxTimeLimit: Int = MicroAppChecker.maxTimeLimit) -> MicroAppCatalog {
         var catalog = build(hashed: files.map { file in
@@ -95,22 +99,58 @@ public struct MicroAppCatalog: Equatable, Sendable {
     /// Like `build`, with the `MicroAppApprovals.hash` of each file's content.
     public static func build(hashed checked: [(file: String, result: Result<MicroApp, MicroAppFailure>, hash: String)],
                              ownerName: (String) -> String = { $0 }) -> MicroAppCatalog {
-        var owners: [String: String] = [:]
+        let sorted = checked.sorted(by: { $0.file < $1.file })
+        // The first file by name owns an id. YAML files choose first: "x.js" sorts before "x.yaml", and
+        // a new script must not take the place of a micro-app that worked.
+        var owners: [String: Int] = [:]
+        for scripts in [false, true] {
+            for (index, item) in sorted.enumerated() {
+                guard case .success(let app) = item.result, (app.script != nil) == scripts, owners[app.id] == nil else { continue }
+                owners[app.id] = index
+            }
+        }
+        // A broken YAML file keeps its id from scripts too: a typo in it must not hand its binding to
+        // other code. The id of a script is its file name, so this works for a malformed script as well.
+        var yamlFiles: [String: String] = [:]
+        for item in sorted where !MicroAppJavaScript.isFile(item.file) {
+            if case .failure(let failure) = item.result {
+                let id = failure.id ?? Self.stem(item.file)
+                if yamlFiles[id] == nil { yamlFiles[id] = item.file }
+            }
+        }
+        for index in owners.values where !MicroAppJavaScript.isFile(sorted[index].file) {
+            if case .success(let app) = sorted[index].result { yamlFiles[app.id] = sorted[index].file }
+        }
         var entries: [MicroAppEntry] = []
-        for (file, result, hash) in checked.sorted(by: { $0.file < $1.file }) {
+        for (index, (file, result, hash)) in sorted.enumerated() {
+            if MicroAppJavaScript.isFile(file), let owner = yamlFiles[Self.stem(file)] {
+                let id = Self.stem(file)
+                var issues = [MicroAppIssue(file: file, line: 1,
+                                            message: "duplicate id `\(id)`: `\(ownerName(owner))` already uses it, so Ting ignores this script; rename or remove it")]
+                var name: String?
+                switch result {
+                case .failure(let failure):
+                    issues += failure.issues
+                    name = failure.name
+                case .success(let app): name = app.name
+                }
+                var entry = MicroAppEntry(file: file, app: nil, issues: issues, contentHash: hash, explicitID: id, brokenName: name)
+                entry.shadowedBy = owner
+                entries.append(entry)
+                continue
+            }
             switch result {
             case .failure(let failure):
                 entries.append(MicroAppEntry(file: file, app: nil, issues: failure.issues, contentHash: hash, explicitID: failure.id,
                                              brokenName: failure.name, brokenHidden: failure.hidden ?? false))
             case .success(let app):
-                if let owner = owners[app.id] {
+                if let owner = owners[app.id], owner != index {
                     let issue = MicroAppIssue(file: file, line: 1,
-                                              message: "duplicate id `\(app.id)`: `\(ownerName(owner))` already uses it; rename one of the files")
+                                              message: "duplicate id `\(app.id)`: `\(ownerName(sorted[owner].file))` already uses it; rename one of the files")
                     // The file itself is good, so its id, name and hidden flag are known.
                     entries.append(MicroAppEntry(file: file, app: nil, issues: [issue], contentHash: hash, explicitID: app.id,
                                                  brokenName: app.name, brokenHidden: app.hidden))
                 } else {
-                    owners[app.id] = file
                     // The approval covers the libraries too: a change in one asks again.
                     let combined = hash.isEmpty || app.libraries.isEmpty ? hash : MicroAppApprovals.hash(hash, libraries: app.libraries)
                     entries.append(MicroAppEntry(file: file, app: app, issues: [], contentHash: combined))
@@ -120,13 +160,19 @@ public struct MicroAppCatalog: Equatable, Sendable {
         return MicroAppCatalog(entries: entries)
     }
 
+    /// The file name without its folder and extension; `ting-micro check` names files by path.
+    private static func stem(_ file: String) -> String {
+        ((file as NSString).lastPathComponent as NSString).deletingPathExtension
+    }
+
     /// What a binding to `id` finds, in this order: the working micro-app with that id; a broken
     /// file whose kept explicit `id` is `id`; a broken file whose name without `.yaml` is `id`;
-    /// else nothing. A broken file never owns an id, so a working micro-app always wins.
+    /// else nothing. A broken file never owns an id, so a working micro-app always wins. A script that
+    /// a YAML file shadows is never found.
     public func resolve(_ id: String) -> MicroAppResolution {
         if let entry = entries.first(where: { $0.app?.id == id }), let app = entry.app { return .working(app, entry) }
-        if let entry = entries.first(where: { $0.isBroken && $0.explicitID == id }) { return .broken(entry) }
-        if let entry = entries.first(where: { $0.isBroken && $0.fileID == id }) { return .broken(entry) }
+        if let entry = entries.first(where: { $0.isBroken && $0.shadowedBy == nil && $0.explicitID == id }) { return .broken(entry) }
+        if let entry = entries.first(where: { $0.isBroken && $0.shadowedBy == nil && $0.fileID == id }) { return .broken(entry) }
         return .missing
     }
 

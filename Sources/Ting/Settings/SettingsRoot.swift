@@ -756,7 +756,7 @@ private struct MicroAppsSection: View {
             AccessibilitySettingsRow()
             Text("Window commands need it, and micro-apps that read the selected text or the front window, press keys or paste.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("One micro-app per .yaml file. Ting creates the folder when you open it, loads it again when it changes and writes the errors to \(model.microStore.logDisplayPath).")
+            Text("One micro-app per .yaml or .js file. Ting creates the folder when you open it, loads it again when it changes and writes the errors to \(model.microStore.logDisplayPath).")
                 .font(.caption).foregroundStyle(.secondary)
         } header: { SettingsSectionTitle("Micro-apps") }
         Section {
@@ -823,6 +823,7 @@ extension MicroAppEntry {
     }
 
     var typeTitle: String {
+        if app?.script != nil { return "JavaScript" }
         guard let steps = app?.steps, !steps.isEmpty else { return "—" }
         return steps.count > 1 ? "Pipeline" : stepTypes[0]
     }
@@ -859,7 +860,7 @@ private struct MicroAppList: View {
                         .fixedSize()
                         .help(entry.stepTypes.joined(separator: " → "))
                     if entry.isBroken {
-                        Label("broken", systemImage: "exclamationmark.triangle.fill")
+                        Label(entry.shadowedBy == nil ? "broken" : "ignored", systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(Color.tingAmber)
                             .help(entry.issues.first.map { "line \($0.line): \($0.message)" } ?? "")
                     } else {

@@ -36,6 +36,13 @@ struct ApprovalDetails: View {
                     MonoLabel("file", size: 9, weight: .regular).foregroundStyle(Color.tingMuted)
                     Text(file).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
                 }
+                if let script = app.script {
+                    GridRow(alignment: .top) {
+                        MonoLabel("permissions", size: 9, weight: .regular).foregroundStyle(Color.tingMuted)
+                        Text(script.permissions.isEmpty ? "none" : script.permissions.map(\.summary).joined(separator: ", "))
+                            .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 if !app.tools.isEmpty {
                     GridRow {
                         MonoLabel("tools", size: 9, weight: .regular).foregroundStyle(Color.tingMuted)

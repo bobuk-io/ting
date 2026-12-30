@@ -110,7 +110,7 @@ output:
 
 Ting sends a banner notification only for a `notify` step. To get one at the end of a long run, make `notify` the last step.
 
-See the [micro-app format and examples](docs/micro-apps/FORMAT.md). Review a file before approving it: its commands run with your user permissions and may access the network.
+See the [micro-app format and examples](docs/micro-apps/FORMAT.md). A micro-app can also be [one JavaScript file](docs/micro-apps/JAVASCRIPT.md) that lists the permissions it needs. Review a file before approving it: its commands run with your user permissions and may access the network.
 
 ## Updates
 
@@ -151,6 +151,7 @@ Read the [security policy](SECURITY.md) for the security model and private vulne
 - [Configuration and key bindings](docs/CONFIGURING.md)
 - [Widga configuration and examples](docs/widgets/README.md)
 - [Micro-app format and examples](docs/micro-apps/FORMAT.md)
+- [JavaScript micro-apps](docs/micro-apps/JAVASCRIPT.md)
 - [Release notes](docs/releases/)
 - [Ting on bobuk.io](https://bobuk.io/apps/ting/)
 

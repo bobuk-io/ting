@@ -5,6 +5,8 @@ public enum MicroAppApprovalWarning: Equatable, Sendable {
     case standard
     /// Widga is on, or a widget block names this micro-app as its source.
     case widga
+    /// A JavaScript micro-app, which Widga cannot run and which has no rights beyond its permissions.
+    case script
 
     /// `widgetSources` holds the micro-app IDs that widget blocks name as their `source.micro`,
     /// read from the widget folder whether or not Widga is on.
@@ -18,6 +20,8 @@ public enum MicroAppApprovalWarning: Equatable, Sendable {
             "This file is new or changed. Ting runs its command with your full rights. Approve it only if you trust every line."
         case .widga:
             "This micro-app can run with your full rights. Enabled Widga widgets can run it once, repeatedly or continuously in the background, even while hidden. Approve only code you trust."
+        case .script:
+            "This file is new or changed. Its JavaScript runs inside Ting and gets only the permissions below, but Ting cannot stop a loop that never ends or limit its memory. Approve it only if you trust every line."
         }
     }
 }

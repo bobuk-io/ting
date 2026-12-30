@@ -31,12 +31,16 @@ public enum MicroAppRunResult: Equatable, Sendable {
     case toolNotFound(String)
     /// A step of a `steps` micro-app failed; the steps after it did not run.
     case stepFailed(MicroAppStepFailure)
+    /// A JavaScript micro-app ended well.
+    case script(MicroAppScriptOutput)
+    /// A JavaScript micro-app threw or broke a limit: the error in `stderr`, its console in `stdout`.
+    case scriptFailed(MicroAppRunOutput)
 
     public var output: MicroAppRunOutput? {
         switch self {
-        case .success(let o), .failure(_, let o), .timeout(let o), .cancelled(let o): return o
+        case .success(let o), .failure(_, let o), .timeout(let o), .cancelled(let o), .scriptFailed(let o): return o
         case .stepFailed(let f): return f.output
-        case .toolNotFound: return nil
+        case .toolNotFound, .script: return nil
         }
     }
 }
