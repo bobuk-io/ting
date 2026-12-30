@@ -49,4 +49,28 @@ import TingWidga
             #expect(String(describing: error).contains("view.children[0].text"))
         }
     }
+
+    /// The menu bar binds the record itself: a hidden or different block view does not matter.
+    @Test func menuBarBindsItsOwnTemplates() throws {
+        let menuBar = try #require(WidgetLayout.parse("""
+        format: ting.widga.layer/1
+        widgets:
+          - id: jobs
+            relativeTo: screen:top
+            anchor: top
+            content: [jobs]
+            menuBar:
+              block: jobs
+              text: "{jobs.0.name} {{{count}}}"
+              tooltip: "{note}"
+        """).widgets.first?.menuBar)
+        let good = try WidgetMenuBarContent(menuBar, decode: .auto, data: Data(#"{"jobs":[{"name":"Sync"}],"count":2,"note":null}"#.utf8))
+        #expect(good.text == "Sync {2}" && good.tooltip == "")
+        do {
+            _ = try WidgetMenuBarContent(menuBar, decode: .json, data: Data(#"{"jobs":[{"name":"Sync"}],"count":2}"#.utf8))
+            Issue.record("Expected a missing field error")
+        } catch {
+            #expect(String(describing: error).contains("menuBar.tooltip"))
+        }
+    }
 }

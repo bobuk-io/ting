@@ -77,8 +77,9 @@ On first launch, choose a non-modifier key to use as your leader. If you switch 
 
 ## Widga
 
-[Widga](docs/widgets/README.md) displays desktop widgets on the primary display.
-It is off by default. To try it with just the built-in clock, copy the
+[Widga](docs/widgets/README.md) displays desktop widgets on the primary display
+and, on request, their short status in the menu bar. It is off by default.
+To try it with just the built-in clock, copy the
 [clock example](docs/widgets/examples/minimal/) into an empty
 `~/.config/ting/widgets/` folder and turn on **Settings › Widga › Use Widga**.
 

@@ -70,6 +70,15 @@ the job reported failure. Hatching indicates a problem fetching or rendering
 the result. See [background checks](WIDGETS.md#background-checks-and-a-dashboard-on-demand)
 for timing and an alternative that hides healthy results automatically.
 
+## Status in the menu bar
+
+The [menu bar example](examples/menu-bar/) puts the number of open jobs into the
+macOS menu bar, from a [demo micro-app](examples/menu-bar/micro/demo-jobs.yaml)
+with fixed data. Merge `job-count.yaml` and the `open-jobs` widget into the active
+profile, install `demo-jobs.yaml` in the micro-app folder and approve it from the
+item's own menu. See [Status in the menu bar](WIDGETS.md#status-in-the-menu-bar)
+for the fields, the states and the difference between hiding and disabling.
+
 ## Offline validation
 
 Run from the checkout or use `Ting.app/Contents/MacOS/ting-widgets`.
@@ -83,6 +92,7 @@ d=docs/widgets/examples
 swift run ting-widgets check --folder "$d/minimal"
 swift run ting-widgets check --folder "$d/bar/widgets" --micro-dir "$d/bar/micro"
 swift run ting-widgets check --folder "$d/dashboard/widgets" --micro-dir "$d/dashboard/micro"
+swift run ting-widgets check --folder "$d/menu-bar" --micro-dir "$d/menu-bar/micro"
 swift run ting-widgets check --folder "$d/workspaces" --micro-dir "$d/micro"
 swift run ting-widgets check --folder "$d/stream/widgets" --micro-dir "$d/stream/micro"
 swift run ting-widgets check --micro-dir "$d/micro" "$d"/*.yaml
@@ -111,18 +121,24 @@ against the enabled layout. Ting continues receiving status updates while it
 reads the Dock. A newer badge request cancels the previous read.
 
 Source data stays in the resident, except for blocks of enabled widgets
-marked `selecta: true` or `launcha: true`. The resident picks those blocks from the
+marked `selecta: true` or `launcha: true` and the one block of an enabled widget's
+`menuBar`. The resident picks those blocks from the
 layout and sends their records as `{"panelData":{"id":…,"data":…,"at":…}}`
 lines: only changes, at most one line per block per second (the latest
 record wins). A record above 32 KiB is replaced by a size marker; the
 desktop is not affected. An unchanged record of a scheduled micro-app only
-refreshes its time, once per interval. Ting binds the records off the main
+refreshes its time, once per interval, or once after Retry and Refresh Now. Ting binds the records off the main
 thread and keeps the last good one per block in memory, never on disk or in
 the log. Selecta and Launcha read only that copy: opening them never waits
 and never starts a source. They redraw only while open. Both processes draw
 blocks with the shared [TingWidgaUI](../../Sources/TingWidgaUI) renderer.
 After a resident restart the copy stays, dimmed, until fresh records arrive.
 Turning Widga off clears it.
+
+[Menu bar items](../../Sources/Ting/MenuBar/WidgetStatusItemController.swift) belong to
+Ting, not to the resident: one per enabled widget with a `menuBar`. They bind their
+own templates to the same copy. Refresh Now is the `retry` control message, which
+the resident also accepts for a healthy finite source.
 
 The [scheduler](../../Sources/TingWidgets/WidgetSchedule.swift) shares
 finite runs and keeps individual deadlines. Up to three micro-apps can run

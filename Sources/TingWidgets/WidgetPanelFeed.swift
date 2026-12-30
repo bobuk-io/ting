@@ -23,6 +23,8 @@ struct WidgetPanelFeed {
     private(set) var marked: Set<String> = []
     private var sent: [String: Sent] = [:]
     private var pending: [String: WidgetPanelData] = [:]
+    /// Blocks whose next record a person asked for: it refreshes the age even when it is unchanged.
+    private var requested = Set<String>()
 
     /// Sets the marked blocks and forgets the others. Returns the newly marked ones, whose
     /// latest record the caller offers again.
@@ -32,6 +34,7 @@ struct WidgetPanelFeed {
         marked = ids
         sent = sent.filter { ids.contains($0.key) }
         pending = pending.filter { ids.contains($0.key) }
+        requested.formIntersection(ids)
         return added
     }
 
@@ -39,6 +42,11 @@ struct WidgetPanelFeed {
     mutating func reset(_ id: String) {
         sent.removeValue(forKey: id)
         pending.removeValue(forKey: id)
+        requested.remove(id)
+    }
+
+    mutating func request(_ id: String) {
+        if marked.contains(id) { requested.insert(id) }
     }
 
     /// `now` is a monotonic clock in seconds; `at` the wall time of the record. `freshness` is the
@@ -47,10 +55,11 @@ struct WidgetPanelFeed {
         guard marked.contains(id) else { return .skip }
         let tooLarge = data.count > WidgetPanelData.byteLimit
         let payload = tooLarge ? nil : data
+        let isRequested = requested.remove(id) != nil
         var item = WidgetPanelData(id: id, data: payload, tooLarge: tooLarge, at: at)
         if let last = sent[id], last.data == payload, last.tooLarge == tooLarge {
             pending.removeValue(forKey: id)
-            guard let freshness, at.timeIntervalSince(last.at) >= freshness else { return .skip }
+            guard isRequested || freshness.map({ at.timeIntervalSince(last.at) >= $0 }) ?? false else { return .skip }
             item = WidgetPanelData(id: id, data: nil, at: at)
         }
         if let last = sent[id], now - last.time < interval {
@@ -103,6 +112,9 @@ struct WidgetPanelFeed {
     func mark(_ ids: Set<String>) -> Set<String> { feed.mark(ids) }
 
     func reset(_ id: String) { feed.reset(id) }
+
+    /// The next record of `id` answers a person's Retry or Refresh Now.
+    func request(_ id: String) { feed.request(id) }
 
     func offer(id: String, data: Data, at: Date, source: WidgetDefinition.Source) {
         // Only a scheduled micro-app shows its age by time; see `WidgetPanels.isOverdue`.

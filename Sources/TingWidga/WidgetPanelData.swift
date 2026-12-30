@@ -1,9 +1,10 @@
 import Foundation
 
-/// The latest record of one block for Ting's panels (Selecta and Launcha previews).
+/// The latest record of one block for Ting's panels (Selecta and Launcha previews) and menu bar items.
 ///
 /// The resident writes it on stdout as `{"panelData":{...}}`, next to the state map and badge
-/// requests. Only blocks of enabled widgets marked `selecta` or `launcha` cross the pipe, only
+/// requests. Only blocks of enabled widgets marked `selecta` or `launcha` and the block of a
+/// `menuBar` cross the pipe, only
 /// when their data changes, at most once a second per block. Ting keeps the records in memory
 /// and never writes them to disk or to the log.
 public struct WidgetPanelData: Codable, Equatable, Sendable {

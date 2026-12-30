@@ -91,7 +91,7 @@ than four. The section also shows widgets hidden from the desktop.
 
 Add `desktop: false` to keep a widget off the desktop while its sources
 run for Selecta or Launcha. Its children stay off the desktop too. Without
-`selecta` or `launcha` such a widget is shown nowhere; the checker warns.
+`selecta`, `launcha` or `menuBar` such a widget is shown nowhere; the checker warns.
 Ting 0.8.0 and older reject these keys as `unknown key`; update Ting first.
 
 Panels never start sources or grant approval. They show the last data the
@@ -144,6 +144,86 @@ Blocks collapsed by a hidden style show their ID because they skip binding.
 A tree that cannot fit beside the notch gets a temporary drag target below
 it. Disabled widgets stay off. Releasing Option restores normal visibility
 after any drag in progress. Holding Option alone never edits the layout.
+
+## Status in the menu bar
+
+Add `menuBar` to a widget to give it one item in the macOS menu bar. The item
+shows a short status from one block of that widget.
+
+```yaml
+format: ting.widga.layer/1
+widgets:
+  - id: open-jobs
+    relativeTo: visibleFrame:top
+    anchor: top
+    desktop: false
+    content: [job-count]
+    menuBar:
+      block: job-count
+      icon: tray.full
+      text: "{open}"
+      tooltip: "{open} open jobs, next: {next}"
+```
+
+There are four fields. Write them as separate lines; Ting's YAML has no inline maps.
+
+| Field | Meaning |
+| --- | --- |
+| `block` | Required. A block ID from the `content` of the same widget. |
+| `icon` | Optional SF Symbol name. Use at least one of `icon` and `text`. |
+| `text` | Optional template for the text beside the icon. |
+| `tooltip` | Optional template for the first lines of the tooltip. |
+
+Templates use the same fields as the block, see **Binding the output**. They
+read the block's data directly, so the block's `view`, styles and rules do not
+change the item. Text becomes one line of at most 40 characters. When the text
+is empty and there is no icon, or macOS does not know the icon, the item shows
+the widget ID. Any other field is an error: the item has no colors, progress
+bars, charts, click actions or menu rows of its own. Ting versions without this feature reject `menuBar` as
+`unknown key`; update Ting first.
+
+The item needs no desktop window. It stays with `desktop: false`, while the
+widget is hidden by Selecta, and when Ting's own menu bar icon is off. The
+block keeps its one source, schedule and approval. A record above 32 KiB is too
+large for the item, which then says so.
+
+Each state has a symbol after the icon and words in the tooltip, in the menu and for VoiceOver.
+
+| State | Item |
+| --- | --- |
+| Waiting for the first result | dots |
+| Up to date | icon and text only |
+| Update failed | warning triangle; the last good text stays, dimmed; the menu has the reason |
+| Old data | clock badge; the last good text stays, dimmed |
+| Needs approval | lock instead of the data |
+| Needs Accessibility access (Dock badges) | lock |
+| Widga stopped after repeated failures | warning triangle |
+
+Data is old after a failure or a restart of the Widga process until a new result
+arrives. A micro-app with an `interval` is also overdue when more than two
+intervals pass without a result. Quiet streams, one-shot sources, the
+clock and Dock badges never become overdue. With **Errors** off for the block, the item has no
+failure mark, but its menu still names the failure.
+
+Click the item for its menu: the widget ID, the state with its reason, the last
+update, and these actions. An action that does not apply now is disabled.
+
+- **Refresh Now** asks for a fresh result of the selected block, through the same
+  schedule as **Retry** in Settings. A request that is already running answers it.
+  It is disabled for streams, which report on their own, for the clock and
+  while an approval is missing.
+- **Review Approval…** opens the approval panel of the widget, as in Selecta.
+  Approving there also shows a widget that Selecta had hidden. Opening
+  the menu or refreshing never approves anything.
+- **Allow Accessibility…** appears for Dock badges.
+- **Reload Widga** is there for failures that wait for a reload.
+
+**Hiding and disabling are different.** The **Menu bar** checkbox beside the widget in
+**Settings → Widga** hides the item and keeps the source running. Ting remembers
+it, as `"widga":{"hiddenMenuBar":["open-jobs"]}` in config.json. New items are
+visible. The widget's own switch disables it: the item goes away and the source stops,
+unless another enabled widget uses it. A disabled parent disables
+its children and their items too.
 
 ## Background checks and a dashboard on demand
 

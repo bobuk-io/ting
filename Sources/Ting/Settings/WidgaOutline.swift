@@ -55,7 +55,7 @@ private struct WidgaWidgetRow: View {
     /// Where the widget shows besides the desktop, as set in layout.yaml.
     static func panels(_ widget: WidgetLayout.Widget) -> [String] {
         [widget.selecta ? "in selecta" : nil, widget.launcha ? "in launcha" : nil,
-         widget.desktop ? nil : "no desktop window"].compactMap { $0 }
+         widget.menuBar == nil ? nil : "in menu bar", widget.desktop ? nil : "no desktop window"].compactMap { $0 }
     }
 
     var body: some View {
@@ -76,6 +76,15 @@ private struct WidgaWidgetRow: View {
             }
             .buttonStyle(.borderless).labelStyle(.iconOnly)
             .help("Edit Content…")
+            if widget.menuBar != nil {
+                Toggle(isOn: Binding(get: { model.config.widga.isMenuBarVisible(widget.id) },
+                                     set: { model.setWidgetMenuBarVisible($0, id: widget.id) })) {
+                    Label("Menu bar", systemImage: "menubar.rectangle").font(.caption)
+                }
+                .toggleStyle(.checkbox).fixedSize()
+                .accessibilityLabel("Show \(widget.id) in the menu bar")
+                .help("Show \(widget.id) in the menu bar. Hiding it keeps its source running; disable the widget to stop it.")
+            }
             Toggle("", isOn: Binding(get: { model.config.widga.isEnabled(widget.id) },
                                      set: { model.setWidgetEnabled($0, id: widget.id) }))
                 .labelsHidden().toggleStyle(.switch).controlSize(.small)

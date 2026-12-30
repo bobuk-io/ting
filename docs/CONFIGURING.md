@@ -520,6 +520,9 @@ Its Launcha row then shows the widget's live data under its name.
 Schedule (at most four widgets). `desktop: false` keeps a widget off the
 desktop while its sources run for those panels. Ting 0.8.0 and older reject
 both keys as `unknown key`; update Ting first.
+`menuBar` gives a widget an item in the macOS menu bar with an icon, a short text
+or both from one of its blocks. The **Menu bar** checkbox in **Settings → Widga** hides the item
+without stopping its source. See **Status in the menu bar** in `WIDGETS.md`.
 Opening a widget with unapproved micro-app sources from Launcha shows one
 approval panel for the widget and its enabled child widgets; approving shows it.
 

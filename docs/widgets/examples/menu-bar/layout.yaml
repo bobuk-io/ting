@@ -1,0 +1,13 @@
+format: ting.widga.layer/1
+widgets:
+  - id: open-jobs
+    relativeTo: visibleFrame:top
+    anchor: top
+    # Only in the menu bar. Remove this line to see the block on the desktop too.
+    desktop: false
+    content: [job-count]
+    menuBar:
+      block: job-count
+      icon: tray.full
+      text: "{open}"
+      tooltip: "{open} open jobs, next: {next}"

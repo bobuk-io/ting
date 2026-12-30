@@ -90,4 +90,43 @@ import TingWidga
             try WidgetLayout.parse(combined, blockIDs: ["weather", "clock", "card"])
         }
     }
+
+    @Test func menuBarTakesItsFourFieldsAndRejectsTheRest() throws {
+        /// `fields` are the lines under `menuBar`; nil leaves the key out.
+        func layout(_ fields: [String]?) throws -> WidgetLayout {
+            try WidgetLayout.parse("""
+            format: ting.widga.layer/1
+            widgets:
+              - id: jobs
+                relativeTo: screen:top
+                anchor: top
+                content: [backup, sync]
+
+            """ + (fields.map { "    menuBar:\n" + $0.map { "      \($0)\n" }.joined() } ?? ""))
+        }
+        #expect(try layout(nil).widgets.first?.menuBar == nil)
+        let full = try #require(layout(["block: sync", "icon: arrow.triangle.2.circlepath", "text: \"{sync}\"",
+                                        "tooltip: \"Sync {sync}\""]).widgets.first?.menuBar)
+        #expect(full.block == "sync" && full.icon == "arrow.triangle.2.circlepath")
+        #expect(try full.text == WidgetTemplate("{sync}") && full.tooltip == WidgetTemplate("Sync {sync}"))
+        #expect(try layout(["block: sync", "icon: tray"]).widgets.first?.menuBar?.text == nil)
+        for (fields, message) in [
+            (["block: clock", "icon: tray"], "menuBar.block: clock is not in the content of jobs. Use one of: backup, sync"),
+            (["icon: tray"], "menuBar: missing block"),
+            (["block: sync", "tooltip: Sync"], "menuBar: expected icon, text or both"),
+            (["block: sync", "icon: tray", "color: red"], "menuBar.color: unknown key. menuBar accepts block, icon, text, tooltip"),
+            (["block: sync", "icon: [tray]"], "menuBar.icon: expected a non-empty scalar"),
+            (["block: sync", "icon: true"], "menuBar.icon: expected an SF Symbol name"),
+            (["block: sync", "text: [a]"], "menuBar.text: expected a non-empty scalar"),
+            (["block: sync", "text: \"{\""], "menuBar.text: expected {field.path}"),
+            (["- sync"], "menuBar: expected a mapping"),
+        ] {
+            do {
+                _ = try layout(fields)
+                Issue.record("Accepted \(fields)")
+            } catch let error as YAMLError {
+                #expect(error.message.hasPrefix("layout.widgets[0]." + message), "\(error.message)")
+            }
+        }
+    }
 }

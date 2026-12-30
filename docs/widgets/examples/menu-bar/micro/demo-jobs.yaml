@@ -1,0 +1,8 @@
+format: ting.microapp/2
+id: demo-jobs
+description: Fixed demo data for the menu bar example. No network or job execution.
+hidden: true
+input: none
+steps:
+  - text: |
+      {"open":3,"next":"Nightly backup"}

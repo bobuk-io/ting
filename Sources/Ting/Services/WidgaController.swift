@@ -132,7 +132,7 @@ import TingWidga
     }
 
     private func sync(retrying: Bool = false) {
-        let settings = model.config.widga
+        let settings = model.config.widga.residentSettings
         waitingForStop = false
         guard model.hasActiveWidgaBlocks, let catalog = model.widgaCatalog else {
             guard applied != nil else { return }
