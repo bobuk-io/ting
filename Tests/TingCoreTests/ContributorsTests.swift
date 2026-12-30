@@ -35,6 +35,7 @@ import Testing
             ("pavel-alay", "no lost typing and no needless \"other version\" files in Scratchpad", "#151"),
             ("quetz", "micro-apps that translate with Lingva and reshape JSON into lists to choose from", "#152"),
             ("quetz", "a console command that lists what a micro-app can call", "#153"),
+            ("pavel-alay", "rows that keep their height when selected", "#155"),
         ] {
             let row = try #require(lines.first { $0.contains("](https://github.com/\(login)) |") })
             let entry = try #require(Contributors.all.first { $0.login == login })
@@ -42,5 +43,11 @@ import Testing
             #expect(entry.contributions.contains(contribution))
             #expect(source.contains(number))
         }
+        // The release Ticket moves the note from unreleased.md into the file of its version, so look in all of them.
+        let releases = root.appendingPathComponent("docs/releases")
+        let notes = try FileManager.default.contentsOfDirectory(at: releases, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "md" }
+            .map { try String(contentsOf: $0, encoding: .utf8) }
+        #expect(notes.contains { $0.contains("[@pavel-alay](https://github.com/pavel-alay)") && $0.contains("#155") })
     }
 }
