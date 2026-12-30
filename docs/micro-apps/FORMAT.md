@@ -682,7 +682,7 @@ Only micro-apps launched in Ting can use this step. Widga sources and
 #### Lists from JSON: `entries` and `map`
 
 Two options of a `json` step turn the value at its path into a list, such as the
-options of `choose`. They need a Ting newer than 0.13.0; older versions refuse the file.
+options of `choose`. They need a Ting newer than 0.13.1; older versions refuse the file.
 
 | Key | Value |
 |---|---|
@@ -845,7 +845,7 @@ given. Inside, the library sees only its own params and steps.
 
 A `call` name with a `:` runs a function of Ting instead of a library. These use
 Lingva with the languages, engine and key of **Settings › Lingva**, which must be
-on. They need a Ting newer than 0.13.0.
+on. They need a Ting newer than 0.13.1.
 
 | Call | Params | Output |
 |---|---|---|
