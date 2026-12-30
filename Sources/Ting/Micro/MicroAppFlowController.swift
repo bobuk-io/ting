@@ -109,6 +109,8 @@ final class MicroAppFlowSession {
     var interaction: MicroAppInteractionModel?
     /// The warning of the approval panel; set before `state` becomes `.approval`.
     var approvalWarning = MicroAppApprovalWarning.standard
+    /// Lingva's engine that the approval panel names; set with `approvalWarning`.
+    var approvalEngine: LingvaSettings.Engine?
     var showHeader = true
     /// Configured card width for the result panel (and live output / preview), in points.
     var resultCardWidth = CGFloat(MicroAppsSettings.defaultResultWidth)
@@ -167,6 +169,13 @@ final class MicroAppFlowController: NSObject {
         get { runner.widga }
         set { runner.widga = newValue }
     }
+    /// Lingva's engine now: part of the approval of a micro-app that translates.
+    var translationEngine: (() -> LingvaSettings.Engine?)?
+    /// Runs a built-in `call` of a run that was approved for the given engine.
+    var builtin: (@MainActor @Sendable (MicroAppBuiltinRequest, _ approvedEngine: LingvaSettings.Engine?) async throws -> String)?
+    /// The engine the open flow was approved for, read once at its start: a run that has waited for an
+    /// answer must not send its text to an engine chosen since.
+    private var approvedEngine: LingvaSettings.Engine?
     private var runner: MicroAppRunner
     /// The clipboard: stdin of `input: clipboard` and the `clipboard` target.
     let pasteboard: NSPasteboard
@@ -278,8 +287,15 @@ final class MicroAppFlowController: NSObject {
         close()
         startedID = id
         target = startTarget()
+        beginChecked(id: id)
+    }
+
+    /// Checks the approval of `id` against the approvals file and Lingva's engine as they are now.
+    private func beginChecked(id: String) {
         approvals.load()
-        begin(MicroAppStartStep.first(id: id, catalog: catalog, approvals: approvals.approvals, folder: folderDisplay()),
+        approvedEngine = translationEngine?()
+        begin(MicroAppStartStep.first(id: id, catalog: catalog, approvals: approvals.approvals, folder: folderDisplay(),
+                                      translationEngine: approvedEngine),
               title: id)
     }
 
@@ -302,7 +318,9 @@ final class MicroAppFlowController: NSObject {
         close()
         target = startTarget()
         approvals.load()
-        begin(MicroAppStartStep.first(file: file, catalog: catalog, approvals: approvals.approvals, folder: folderDisplay()),
+        approvedEngine = translationEngine?()
+        begin(MicroAppStartStep.first(file: file, catalog: catalog, approvals: approvals.approvals, folder: folderDisplay(),
+                                      translationEngine: approvedEngine),
               title: file)
     }
 
@@ -321,6 +339,7 @@ final class MicroAppFlowController: NSObject {
             pendingHash = hash
             let file = catalog.resolve(app.id).entryFile ?? "\(app.id).yaml"
             session.approvalWarning = approvalWarning?(app.id) ?? .standard
+            session.approvalEngine = approvedEngine
             show(.approval(app, file: (folderDisplay() as NSString).appendingPathComponent(file)))
         case .run(let app):
             prepare(app)
@@ -340,6 +359,7 @@ final class MicroAppFlowController: NSObject {
         session.interaction = nil
         task = nil
         pendingHash = ""
+        approvedEngine = nil
         startedID = nil
         target = nil
         session.state = .closed
@@ -351,6 +371,12 @@ final class MicroAppFlowController: NSObject {
 
     private func approve() {
         guard case .approval(let app, _) = session.state else { return }
+        // The panel named another engine than the one that would get the text: show the review again.
+        if app.translates, translationEngine?() != approvedEngine {
+            onToast?("Lingva's engine changed. Review the micro-app again.", .warning, nil)
+            beginChecked(id: app.id)
+            return
+        }
         do {
             try approvals.approve(id: app.id, hash: pendingHash)
             onApprovalSaved?(approvals.approvals)
@@ -436,6 +462,10 @@ final class MicroAppFlowController: NSObject {
         runner.interact = { [weak self] request in
             guard let self else { throw CancellationError() }
             return try await self.requestAnswer(request, app: app, generation: current)
+        }
+        if let builtin {
+            let engine = approvedEngine
+            runner.builtin = { try await builtin($0, engine) }
         }
         runner.keyboard = { [weak self] action in
             guard let self else { throw CancellationError() }

@@ -257,6 +257,9 @@ package struct MicroAppRunner: Sendable {
     }
     package typealias WidgaHandler = @MainActor @Sendable (String, MicroAppStep.WidgaAction) throws -> (hidden: Bool, visible: Bool)
     package var widga: WidgaHandler?
+    package typealias BuiltinHandler = @MainActor @Sendable (MicroAppBuiltinRequest) async throws -> String
+    /// Runs a built-in `call`, such as `lingva:translate`. `nil`: such a step fails, because only Ting has Lingva.
+    package var builtin: BuiltinHandler?
     /// Shows the notification of a `notify` step.
     package var notify: @Sendable (_ title: String, _ message: String) async throws -> Void = { try await MicroAppNotifier.post(title: $0, message: $1) }
     /// Opens the URL or file of an `open` step (with an app name, or `nil`).
@@ -548,9 +551,34 @@ struct MicroAppPipeline: Sendable {
             try await call(library, index: index, arguments: values, input: input, output: output)
             return
         }
+        if case .builtin(let builtin) = step.action {
+            try await callBuiltin(builtin, step: step, arguments: values, input: input, output: output)
+            return
+        }
         var scoped = self
         scoped.params.merge(values) { _, own in own }
         try await scoped.runAction(index, input: input, source: source, output: output)
+    }
+
+    /// Runs a function of Ting. The deadline and a stopped run cancel it.
+    private func callBuiltin(_ call: MicroAppBuiltinCall, step: MicroAppStep, arguments: [String: String], input: Data,
+                             output: MicroAppByteChannel) async throws {
+        guard let handler = runner.builtin else {
+            throw MicroAppStepError.failed("unavailable", "`\(call.rawValue)` requires the Ting app")
+        }
+        var stepInput = input
+        if let stdin = step.stdin { stepInput = Data(try render(stdin, input: input).utf8) }
+        let request: MicroAppBuiltinRequest
+        do {
+            request = try call.request(arguments: arguments, input: try resolve(.input, input: stepInput))
+        } catch let error as MicroAppBuiltinCall.InvalidArgument {
+            throw MicroAppStepError.failed("error", error.description)
+        }
+        try await withDeadline(timeBudget(step)) {
+            let result = try await handler(request)
+            try Task.checkCancellation()
+            output.write(Data(result.utf8))
+        }
     }
 
     /// Runs the steps of `library` as one step, with their own params, step ids and outputs.
@@ -653,10 +681,16 @@ struct MicroAppPipeline: Sendable {
             output.write(Data(try await interact(request).utf8))
         case .text(let template):
             output.write(Data(try render(template, input: stepInput).utf8))
-        case .json(let jsonPath):
+        case .json(let jsonPath, let shape):
             do {
-                output.write(Data(try jsonPath.pick(from: stepInput).utf8))
+                if let shape {
+                    output.write(Data(try shape.apply(to: stepInput, at: jsonPath, limit: runner.outputLimit).utf8))
+                } else {
+                    output.write(Data(try jsonPath.pick(from: stepInput).utf8))
+                }
             } catch let error as MicroAppJSONPath.PickError {
+                throw MicroAppStepError.failed("error", "json `\(jsonPath)`: \(error)")
+            } catch let error as MicroAppJSONShape.ShapeError {
                 throw MicroAppStepError.failed("error", "json `\(jsonPath)`: \(error)")
             }
         case .open(let target, let appName):
@@ -719,7 +753,7 @@ struct MicroAppPipeline: Sendable {
             if budget.seconds > TimeInterval(MicroAppChecker.maxTimeLimit) { built.timeout = budget.seconds }
             let request = built
             try await withDeadline(budget) { try await send(request, output: output) }
-        case .call:
+        case .call, .builtin:
             // `runStep` runs a call before it gets here.
             break
         case .keys(let keys):

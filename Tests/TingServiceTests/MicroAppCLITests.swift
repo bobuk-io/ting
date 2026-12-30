@@ -35,6 +35,16 @@ final class MicroAppCLITests: XCTestCase {
         }
     }
 
+    func testBuiltinCallsRequireTingBeforeAnyStepRuns() throws {
+        for call in MicroAppBuiltinCall.allCases {
+            let url = try file(header + "steps:\n  - text: first\n  - call: \(call.rawValue)\n")
+            let app = try MicroAppCLI.load(url.path)
+            XCTAssertThrowsError(try MicroAppCLI.validate(.init(file: url.path, allowEffects: true), app: app)) {
+                XCTAssertTrue(String(describing: $0).contains("`\(call.rawValue)` requires the Ting app"), "\($0)")
+            }
+        }
+    }
+
     func testValidation() throws {
         let url = try file(header + "params:\n  - name: mode\n    type: choice\n    required: true\n    choices: [a, b]\nsteps:\n  - text: ${params.mode}\n  - open: https://example.com\n")
         let app = try MicroAppCLI.load(url.path)

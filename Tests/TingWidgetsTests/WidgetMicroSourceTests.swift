@@ -66,6 +66,14 @@ import TingWidga
         }
     }
 
+    @Test func builtinCallsAreRefusedAlsoInsideALibrary() throws {
+        let library = MicroAppLibrarySource(name: "tr", file: "libs/tr.yaml",
+                                            text: "format: ting.microlib/1\ndescription: d\nsteps:\n  - call: lingva:translate\n")
+        for app in [try program("call: lingva:languages"), try program("call: tr", libraries: .init([library]))] {
+            #expect(throws: WidgetError.self) { try source.validate(app) }
+        }
+    }
+
     @Test func nativePipeline() async throws {
         let app = try program("text: '{\"current\":{\"city\":\"Prague\"}}'\n  - json: current")
         let live = try WidgetMicroSource(source: source, app: app)

@@ -193,6 +193,7 @@ latest published version.
   ignored prefixes of the value still apply. While Clipbawd is off, the expression is
   not kept.
 - Approved micro-apps can explicitly read Clipbawd history through `${clipboard[-1]}` and other negative indices. Ting supplies an in-memory snapshot after approval, without bypassing history exclusions. The approval panel identifies history access. Commands can still save or transmit that text with your user permissions; history access is not a sandbox. Images, videos and unavailable entries fail rather than returning placeholders.
+- Approved micro-apps can translate text with Lingva's engine through `call: lingva:translate`, only while Lingva is on. The approval panel names the engine, and the approval is bound to it: another engine in Settings asks again, and a run already started stops before its next request. Micro-apps never see the API key, and error messages leave out what the service answered. Widgets and `ting-micro run` cannot make these calls.
 - Link previews are off by default. When on, Ting sends one GET to a copied
   `http` or `https` link and its icon: no cookies, cache, credentials or
   scripts, at most 64 KB of a page and 8 MB of an image, redirects only to other

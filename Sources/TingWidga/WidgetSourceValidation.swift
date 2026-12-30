@@ -27,6 +27,9 @@ extension WidgetDefinition.Source {
             case .text, .json, .command, .python, .swift: break
             case .call(let library):
                 guard library.tools.isEmpty else { throw WidgetError("widget libraries cannot declare tools") }
+            case .builtin(let call):
+                // Lingva lives in the app, and a widget must not send text in the background.
+                throw WidgetError("\(call.rawValue) cannot run in a widget")
             case .url(let request):
                 guard ["GET", "HEAD"].contains(request.method), request.body == nil else {
                     throw WidgetError("only GET and HEAD without a body are supported")

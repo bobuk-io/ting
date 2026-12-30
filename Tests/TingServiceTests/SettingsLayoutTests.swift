@@ -265,6 +265,20 @@ final class SettingsLayoutTests: XCTestCase {
         model.reload()
         model.setMicroAppApproval(entry, approved: true, at: grants)
         XCTAssertFalse(MicroAppApprovalStore(url: grants).isApproved(id: id, hash: entry.contentHash))
+
+        // A translating micro-app is approved for the engine that its review named.
+        try Data(code.replacingOccurrences(of: "command: echo test", with: "call: lingva:translate").utf8).write(to: file)
+        model.reload()
+        let translating = try XCTUnwrap(model.microApps.first)
+        let review = try XCTUnwrap(MicroAppAccess.review(of: translating, model: model))
+        XCTAssertEqual(review.engine, model.config.lingva.engine)
+        model.update { $0.lingva.engine = .mock }
+        model.setMicroAppApproval(translating, approved: true, reviewedEngine: review.engine, at: grants)
+        XCTAssertFalse(model.isMicroAppApproved(translating), "The engine changed while the sheet was open")
+        model.setMicroAppApproval(translating, approved: true, reviewedEngine: .mock, at: grants)
+        XCTAssertTrue(model.isMicroAppApproved(translating))
+        model.update { $0.lingva.engine = .apple }
+        XCTAssertFalse(model.isMicroAppApproved(translating), "Another engine asks again")
     }
 
     func testExpandedRetentionAndPrivacyFitMinimumWindow() async throws {

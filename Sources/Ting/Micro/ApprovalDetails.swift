@@ -20,6 +20,8 @@ struct ApprovalWarningText: View {
 struct ApprovalDetails: View {
     let app: MicroApp
     let file: String
+    /// Lingva's engine that this approval is for; read only for a micro-app that translates.
+    var translationEngine: LingvaSettings.Engine?
     /// The code grows with its lines up to this height, then scrolls.
     var maxCodeHeight: CGFloat = 300
 
@@ -50,6 +52,12 @@ struct ApprovalDetails: View {
                     GridRow {
                         MonoLabel("reads", size: 9, weight: .regular).foregroundStyle(Color.tingMuted)
                         Text("Clipbawd clipboard history; steps may send it to other services").font(.system(size: 12))
+                    }
+                }
+                if app.translates {
+                    GridRow {
+                        MonoLabel("translates", size: 9, weight: .regular).foregroundStyle(Color.tingMuted)
+                        Text(translationEngine?.microAppReview ?? "text with the engine of Settings › Lingva").font(.system(size: 12))
                     }
                 }
                 if app.sendsInput {
