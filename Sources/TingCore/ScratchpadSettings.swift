@@ -25,7 +25,7 @@ public enum ScratchpadScheme: String, CaseIterable, Sendable, Codable {
     }
 }
 
-/// JSON keys: "hotkey", "fontFamily", "fontSize", "padding", "scheme".
+/// JSON keys: "hotkey", "fontFamily", "fontSize", "padding", "scheme", "listIndents".
 public struct ScratchpadSettings: Equatable, Sendable, Codable {
     public static let defaultFontSize = 17.0
     public static let paddingRange = 0.0...200.0
@@ -41,10 +41,12 @@ public struct ScratchpadSettings: Equatable, Sendable, Codable {
     /// Points on all four sides of the text; nil is automatic, see `ScratchpadLayout.insets`.
     public var padding: Double? = nil
     public var scheme: ScratchpadScheme = .auto
+    /// Wrapped lines start below the text of their own line; false (default) starts them at the left edge.
+    public var listIndents = false
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case hotkey, fontFamily, fontSize, padding, scheme }
+    private enum CodingKeys: String, CodingKey { case hotkey, fontFamily, fontSize, padding, scheme, listIndents }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -59,6 +61,7 @@ public struct ScratchpadSettings: Equatable, Sendable, Codable {
         // An unknown name keeps the default instead of rejecting the whole file.
         scheme = try container.decodeIfPresent(String.self, forKey: .scheme)
             .flatMap(ScratchpadScheme.init(rawValue:)) ?? .auto
+        listIndents = (try? container.decodeIfPresent(Bool.self, forKey: .listIndents)) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -68,6 +71,7 @@ public struct ScratchpadSettings: Equatable, Sendable, Codable {
         try container.encode(fontSize, forKey: .fontSize)
         try container.encode(padding, forKey: .padding)
         try container.encode(scheme, forKey: .scheme)
+        try container.encode(listIndents, forKey: .listIndents)
     }
 
     /// `size` when it can be a font size, else nil.
@@ -94,6 +98,8 @@ public enum ScratchpadLayout {
     /// The automatic margin above and below the text, and the least one beside it. Only the sides grow
     /// with the window: that keeps the lines readable, while more space above only moves the text down.
     static let margin = 28.0
+    /// Where the marker of a deep list item starts at most, so its text keeps room in a small window.
+    public static let maximumListIndent = 160.0
     /// What a fixed padding leaves for the text, in each direction, in a small window.
     static let minimumTextSide = 64.0
 

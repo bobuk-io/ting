@@ -1,4 +1,4 @@
-// Settings › Scratchpad: the hotkey, the font, the size, the scheme and the padding of the page, and its file.
+// Settings › Scratchpad: the hotkey, the font, the size, the scheme, the padding and the list indents of the page, and its file.
 import AppKit
 import SwiftUI
 import TingCore
@@ -77,6 +77,9 @@ struct ScratchpadSettingsView: View {
                 Text(settings.padding == nil
                      ? "Automatic padding grows at the sides with the window and keeps lines at about 70 characters."
                      : "Fixed padding is the same on all sides at any window size, and lines fill the window.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Indent wrapped lines in lists", isOn: model.binding(\.scratchpad.listIndents))
+                Text("Wrapped lines start below the text of their item. Off, they start at the left edge.")
                     .font(.caption).foregroundStyle(.secondary)
                 ScratchpadPreview(settings: settings)
                 Text("In the window ⌘+ and ⌘− change the size and ⌘0 resets it. Auto follows Ting's appearance, Reverse is its opposite.")
