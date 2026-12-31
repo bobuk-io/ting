@@ -14,6 +14,10 @@ as Claude Code, Codex or pi. It is complete on its own and ships inside the app
 as `Ting.app/Contents/Resources/FORMAT.md`. To change Ting itself (key bindings,
 settings), read `CONFIGURING.md` next to it.
 
+A micro-app can also be one JavaScript file, for loops, conditions and errors that
+steps cannot express. It has its own format, `ting.app/1`: see
+[JavaScript micro-apps](https://github.com/bobuk-io/ting/blob/main/docs/micro-apps/JAVASCRIPT.md). The rest of this document is about YAML.
+
 ## Workflow
 
 Use the active profile and executable paths in Ting's prompt. Paths below
@@ -940,7 +944,7 @@ per language; use `call` to reuse steps inside other steps.
 
 ```sh
 MICRO=/Applications/Ting.app/Contents/MacOS/ting-micro
-"$MICRO" check [--libs DIR] FILE.yaml [more files]
+"$MICRO" check [--libs DIR] FILE.yaml|FILE.js [more files]
 "$MICRO" calls [NAME] [--json] [--libs DIR]
 "$MICRO" run FILE.yaml [--param NAME=VALUE ...] [--context SOURCE.FIELD=VALUE ...] [--input TEXT] [--timeout S] [--libs DIR] [--verbose] [--allow-effects]
 ```

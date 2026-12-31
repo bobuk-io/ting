@@ -50,7 +50,7 @@ final class MicroAppStore {
         return url.path.hasPrefix(home + "/") ? "~" + url.path.dropFirst(home.count) : url.path
     }
 
-    /// Reads every `*.yaml` file of the folder. A missing folder gives an empty list, not an error.
+    /// Reads every `*.yaml` and `*.js` file of the folder. A missing folder gives an empty list, not an error.
     @discardableResult
     func load() -> MicroAppCatalog {
         onLoad?()
@@ -139,7 +139,7 @@ final class MicroAppStore {
         // The libraries folder and its files: a change of a library changes the micro-apps that use it.
         paths.append(librariesURL.path)
         if let names = try? FileManager.default.contentsOfDirectory(atPath: librariesURL.path) {
-            paths += names.filter(MicroAppFiles.isMicroAppFile).map { librariesURL.appendingPathComponent($0).path }
+            paths += names.filter(MicroAppFiles.isLibraryFile).map { librariesURL.appendingPathComponent($0).path }
         }
         sources = paths.compactMap(makeSource)
     }

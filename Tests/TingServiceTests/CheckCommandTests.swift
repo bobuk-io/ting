@@ -87,6 +87,11 @@ final class CheckCommandTests: XCTestCase {
         XCTAssertTrue(problems.output.hasPrefix(bad.path + ":1: "), problems.output)
         XCTAssertEqual(problems.errors, "")
 
+        // The JavaScript syntax comes from `ting-micro` next to Ting.
+        let script = try run(["--check", "docs/micro-apps/javascript/translate-clipboard.js"], environment: environment)
+        XCTAssertEqual(script.output, "docs/micro-apps/javascript/translate-clipboard.js: ok\n")
+        XCTAssertEqual(script.status, 0, script.errors)
+
         let wrong = try run(["--check", "Package.swift"], environment: environment)
         XCTAssertEqual(wrong.status, 2)
         XCTAssertEqual(wrong.output, "")

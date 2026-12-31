@@ -150,7 +150,8 @@ public struct MicroAppResultPlan: Equatable, Sendable {
     ///   error mark and the exit code or "stopped after 60 s"; nothing goes to the clipboard;
     /// - a cut stdout or stderr adds the cut note;
     /// - cancelled: nothing;
-    /// - tool not found: like `error`.
+    /// - tool not found: like `error`;
+    /// - a script: the panel with its last `ting.show` text, else nothing; a failure as above.
     public static func make(app: MicroApp, result: MicroAppRunResult,
                             outputLimit: Int = MicroAppRunRules.outputLimit,
                             timeLimit: TimeInterval = MicroAppRunRules.timeLimit) -> MicroAppResultPlan {
@@ -178,6 +179,14 @@ public struct MicroAppResultPlan: Equatable, Sendable {
             return errorPanel(output, note: timeoutNote(seconds: timeLimit))
         case .stepFailed(let failure):
             return errorPanel(failure.output, note: failure.note, step: failure.count > 1 ? failure.stepNote : nil)
+        case .scriptFailed(let output):
+            return errorPanel(output, note: "script failed")
+        case .script(let output):
+            // Silent without `ting.show`, also after a clipboard write: a script that wants to say
+            // something says it itself.
+            guard let text = output.text else { return MicroAppResultPlan(show: .nothing) }
+            return MicroAppResultPlan(show: .panel(MicroAppPanelContent(title: title, text: text, style: output.style, isError: false,
+                                                                        notes: text.isEmpty ? [noOutputNote] : [])))
         case .success(let output):
             // A micro-app without `output`: nothing is shown or copied.
             if app.output.targets.isEmpty { return MicroAppResultPlan(show: .nothing) }

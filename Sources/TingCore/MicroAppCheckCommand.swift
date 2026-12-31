@@ -1,18 +1,18 @@
 import Foundation
 
-/// `Ting --check <file.yaml> [more files]`: checks micro-app files without a running Ting.
+/// `Ting --check <file.yaml|file.js> [more files]`: checks micro-app files without a running Ting.
 ///
 /// Pure logic: the arguments and a file reader go in; the lines for standard output and standard
 /// error and the exit code come out. The app target only reads the files and prints.
 public enum MicroAppCheckCommand {
     public static let option = "--check"
-    public static let usage = "usage: Ting --check <file.yaml> [more files]"
+    public static let usage = "usage: Ting --check <file.yaml|file.js> [more files]"
 
     /// Every given file is good.
     public static let exitOK: Int32 = 0
     /// At least one file has a problem.
     public static let exitProblems: Int32 = 1
-    /// A wrong call: no file, a file that cannot be read, a name that does not end in `.yaml`.
+    /// A wrong call: no file, a file that cannot be read, a name that does not end in `.yaml` or `.js`.
     public static let exitUsage: Int32 = 2
 
     public struct Outcome: Equatable, Sendable {
@@ -43,9 +43,11 @@ public enum MicroAppCheckCommand {
     /// a duplicate id message names the other file by its file name, as the error log does.
     /// `libraries` gives the libraries for a file path: `libs/` next to that file. A file inside a
     /// folder named `libs` is checked as a library.
+    /// `syntax` gives the JavaScript syntax problem of a script (text, file name) without running it.
     public static func run(_ arguments: [String], read: (String) throws -> Data,
                            libraries: (String) -> MicroAppLibraries = { _ in MicroAppLibraries() },
-                           maxTimeLimit: Int = MicroAppChecker.maxTimeLimit) -> Outcome {
+                           maxTimeLimit: Int = MicroAppChecker.maxTimeLimit,
+                           syntax: (String, String) -> MicroAppIssue? = { _, _ in nil }) -> Outcome {
         var files = arguments
         if files.first == option { files.removeFirst() }
         guard !files.isEmpty else {
@@ -57,7 +59,8 @@ public enum MicroAppCheckCommand {
         var libraryLines: [String] = []
         var libraryProblems = false
         for path in files {
-            guard path.hasSuffix("." + MicroAppChecker.fileExtension) else {
+            let isScript = MicroAppJavaScript.isFile(path)
+            guard isScript || path.hasSuffix("." + MicroAppChecker.fileExtension) else {
                 errors.append("\(path): the name does not end in .\(MicroAppChecker.fileExtension)")
                 continue
             }
@@ -69,12 +72,22 @@ public enum MicroAppCheckCommand {
                 continue
             }
             if isLibraryPath(path) {
+                if isScript {
+                    libraryProblems = true
+                    libraryLines.append("\(path):1: a library must be a .\(MicroAppChecker.fileExtension) file; JavaScript micro-apps cannot be libraries")
+                    continue
+                }
                 let issues = checkLibrary(data, path: path, libraries: libraries(path), maxTimeLimit: maxTimeLimit)
                 libraryProblems = libraryProblems || !issues.isEmpty
                 libraryLines += issues.isEmpty ? ["\(path): ok"] : issues.map { "\(path):\($0.line): \(MicroAppCatalog.logMessage($0.message))" }
                 continue
             }
-            checked.append((path, check(data, path: path, libraries: libraries(path), maxTimeLimit: maxTimeLimit)))
+            var result = check(data, path: path, libraries: libraries(path), maxTimeLimit: maxTimeLimit)
+            if case .success(let app) = result, app.script != nil,
+               let issue = syntax(app.source, (path as NSString).lastPathComponent) {
+                result = .failure(MicroAppFailure(issues: [issue], name: app.name))
+            }
+            checked.append((path, result))
         }
         if !errors.isEmpty {
             return Outcome(output: [], errors: errors + [usage], exitCode: exitUsage)
