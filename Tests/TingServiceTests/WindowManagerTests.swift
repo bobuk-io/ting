@@ -74,6 +74,23 @@ final class WindowManagerTests: XCTestCase {
         }
     }
 
+    func testAWindowHotkeyGoesToMyScheduleWhileItIsOpen() async throws {
+        let manager = FakeWindowManager()
+        let service = HotkeyService(register: { _, _ in .active })
+        let model = try model(windowManager: manager, hotkeys: service)
+        model.update { $0.windowManagement.shortcuts = [.init(command: .maximize, hotkey: self.key("cmd+f12"))] }
+        model.schedule.model.setOpen(true)
+        model.hotkeyPressed(.window(0), at: 1)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertTrue(model.schedule.isOpen)
+        XCTAssertEqual(manager.calls.count, 0)
+
+        model.schedule.close()
+        model.hotkeyReleased(.window(0))
+        model.hotkeyPressed(.window(0), at: 2)
+        try await wait("the app in front again") { manager.calls.count == 1 }
+    }
+
     func testStageManagerReservesOnlyItsEdgeOfEachDisplay() {
         let leftDisplay = WindowDisplay(frame: CGRect(x: -1600, y: 100, width: 1600, height: 1000),
                                         visibleFrame: CGRect(x: -1550, y: 140, width: 1550, height: 930))

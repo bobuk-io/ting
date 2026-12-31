@@ -803,7 +803,8 @@ top edge reachable on the affected axis.
 To cycle through 1/2, 2/3, and 1/3 widths anchored to one
 edge, bind `cycle-left-width` or `cycle-right-width`. Neither cycle command is bound by default.
 `center` keeps the current size. `restore` returns to the frame saved before Ting first moved that
-window in this app session. Previous/next display preserves size when it fits and keeps the relative position. Spaces
+window in this app session. While My Schedule is open, a direct window hotkey moves My Schedule, without
+Accessibility permission; it reopens with that size and place. Previous/next display preserves size when it fits and keeps the relative position. Spaces
 are not controlled. A window hotkey cannot reuse a leader, launcher or micro-app hotkey, and an
 `appHotkeys` entry with the same key is disabled. In a hand-written file, a micro-app hotkey wins over
 a window hotkey with the same key, which is then disabled; both editors refuse such a key. Pausing Ting or recording a shortcut suspends window hotkeys too.

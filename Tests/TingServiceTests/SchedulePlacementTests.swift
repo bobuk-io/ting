@@ -134,4 +134,98 @@ final class SchedulePlacementTests: XCTestCase {
             XCTAssertEqual(make().1.frame, own)
         }
     }
+
+    // MARK: Window commands
+
+    private let displays = [
+        WindowDisplay(frame: NSRect(x: 0, y: 0, width: 1_600, height: 1_000), visibleFrame: NSRect(x: 0, y: 0, width: 1_600, height: 1_000)),
+        WindowDisplay(frame: NSRect(x: 1_600, y: 0, width: 1_000, height: 700), visibleFrame: NSRect(x: 1_600, y: 0, width: 1_000, height: 700)),
+    ]
+
+    private func opened() -> (ScheduleController, SchedulePanel, (WindowCommand) -> Void) {
+        let (controller, panel) = make()
+        controller.model.setOpen(true)
+        return (controller, panel, { [displays] in controller.run($0, gap: 0, displays: displays, strip: nil) })
+    }
+
+    func testWindowCommandsArrangeThePanelAndItReopensThatWay() {
+        let expected: [(WindowCommand, NSRect)] = [
+            (.maximize, screen),
+            (.leftHalf, NSRect(x: 0, y: 0, width: 800, height: 1_000)),
+            (.rightHalf, NSRect(x: 800, y: 0, width: 800, height: 1_000)),
+            // A third is 533 points and half the height 500: the smallest panel, at the same edges.
+            (.lastThird, NSRect(x: 1_000, y: 0, width: 600, height: 1_000)),
+            (.bottomRightQuarter, NSRect(x: 800, y: 0, width: 800, height: 520)),
+            (.topLeftQuarter, NSRect(x: 0, y: 480, width: 800, height: 520)),
+        ]
+        for (command, frame) in expected {
+            let (controller, panel, run) = opened()
+            run(command)
+            XCTAssertEqual(panel.frame, frame, command.rawValue)
+            XCTAssertEqual(controller.model.maxCardWidth, frame.width, command.rawValue)
+            XCTAssertEqual(make().1.frame, frame, "\(command.rawValue), reopened")
+        }
+    }
+
+    func testCommandsKeepTheGapAndTheStageManagerStrip() {
+        let (controller, panel, _) = opened()
+        controller.run(.maximize, gap: 10, displays: displays, strip: nil)
+        XCTAssertEqual(panel.frame, screen.insetBy(dx: 10, dy: 10))
+        controller.run(.maximize, gap: 0, displays: displays, strip: .left)
+        let free = displays[0].reservingStageManager(.left).visibleFrame
+        XCTAssertGreaterThan(free.minX, 0)
+        XCTAssertEqual(panel.frame.minX, free.minX, accuracy: 1)
+        XCTAssertEqual(panel.frame.maxX, free.maxX, accuracy: 1)
+    }
+
+    func testRestoreGoesBackToBeforeTheFirstCommand() {
+        let (controller, panel, run) = opened()
+        var messages: [String] = []
+        controller.onToast = { message, _ in messages.append(message) }
+        let own = panel.frame
+        run(.restore)
+        XCTAssertEqual(messages.count, 1)
+        XCTAssertEqual(panel.frame, own)
+
+        run(.leftHalf)
+        run(.nextDisplay)
+        run(.maximize)
+        XCTAssertEqual(panel.frame, displays[1].visibleFrame)
+        run(.restore)
+        XCTAssertEqual(panel.frame, own)
+        XCTAssertEqual(make().1.frame, own, "nothing stays stored")
+
+        // Closed in between: back to that size and place on the screen it is on now.
+        run(.maximize)
+        controller.close()
+        controller.model.setOpen(true)
+        controller.place(panel, in: displays[1].visibleFrame)
+        run(.restore)
+        XCTAssertEqual(panel.frame.width, own.width)
+        XCTAssertTrue(displays[1].visibleFrame.contains(panel.frame))
+        XCTAssertEqual(messages.count, 1)
+    }
+
+    func testAnotherDisplayKeepsThePlaceAndIsNotStored() {
+        let (_, panel, run) = opened()
+        let own = panel.frame
+        run(.nextDisplay)
+        XCTAssertEqual(panel.frame.midX, 2_100)
+        XCTAssertTrue(displays[1].visibleFrame.contains(panel.frame))
+        run(.nextDisplay)
+        XCTAssertEqual(panel.frame, own)
+        run(.previousDisplay)
+        XCTAssertEqual(panel.frame.midX, 2_100)
+        XCTAssertEqual(make().1.frame, own)
+    }
+
+    func testOneDisplayHasNoNextOne() {
+        let (controller, panel, _) = opened()
+        var messages: [String] = []
+        controller.onToast = { message, _ in messages.append(message) }
+        let own = panel.frame
+        controller.run(.nextDisplay, gap: 0, displays: [displays[0]], strip: nil)
+        XCTAssertEqual(messages, ["There is no other display."])
+        XCTAssertEqual(panel.frame, own)
+    }
 }

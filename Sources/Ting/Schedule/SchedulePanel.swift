@@ -349,6 +349,7 @@ final class ScheduleController: NSObject {
         viewLoad?.cancel()
         // First: hiding resigns key, and that focus loss must find the panel already closed.
         model.setOpen(false, keepsPlace: keepSearch)
+        beforeCommands?.visible = nil
         panel?.orderOut(nil)
     }
 
@@ -402,9 +403,9 @@ final class ScheduleController: NSObject {
     func place(_ panel: SchedulePanel, in visible: NSRect?) {
         guard let visible else { return }
         let offset = storedPanelOffset
-        // Moved up, it has more room below.
-        let top = min(visible.maxY, PanelPlacement.top(in: visible, anchor: .upper()) + max(0, offset?.height ?? 0))
-        let available = CGSize(width: visible.width - 40, height: top - visible.minY - 20)
+        // Moved from its own place, it may fill the screen.
+        let available = offset != nil ? visible.size
+            : CGSize(width: visible.width - 40, height: PanelPlacement.top(in: visible, anchor: .upper()) - visible.minY - 20)
         let scale = PanelTextScale.ting.value
         let size = SchedulePanelSize.size(stored: storedPanelSize, available: available, textScale: scale)
         panel.minSize = SchedulePanelSize.minimumSize(available: available, textScale: scale)
@@ -421,6 +422,34 @@ final class ScheduleController: NSObject {
     func resetPlace(_ panel: SchedulePanel, in visible: NSRect?) {
         storedPanelOffset = nil
         place(panel, in: visible)
+    }
+
+    /// The size and the place before the first window command, for `restore`; `visible` is the screen they were on, until
+    /// the panel closes and opens on another one.
+    private var beforeCommands: (size: CGSize?, offset: CGSize?, visible: NSRect?)?
+
+    /// A window command while the panel is open. `WindowManager` cannot do it: it moves the window of the app in front, and
+    /// the panel never brings Ting there. The result is kept as if it was dragged; another display keeps the size and the
+    /// place, as on the next open. `strip` is the one of Stage Manager to leave free.
+    func run(_ command: WindowCommand, gap: Double, displays: [WindowDisplay], strip: StageManagerLayout?) {
+        guard isOpen, let panel else { return }
+        do {
+            let screen = try WindowAccessibilityWorker.display(of: panel.frame, among: displays)
+            let visible = displays[screen].visibleFrame
+            if command == .restore {
+                guard let before = beforeCommands else { throw WindowManagementError.noRestoreFrame }
+                (storedPanelSize, storedPanelOffset, beforeCommands) = (before.size, before.offset, nil)
+                return place(panel, in: before.visible ?? visible)
+            }
+            let target = try WindowAccessibilityWorker.destination(of: command, current: panel.frame, on: screen,
+                                                                   displays: displays.map { $0.reservingStageManager(strip) }, gap: gap)
+            if beforeCommands == nil { beforeCommands = (storedPanelSize, storedPanelOffset, visible) }
+            if target.display == screen {
+                storedPanelSize = SchedulePanelSize.stored(from: target.frame.size)
+                storedPanelOffset = SchedulePanelSize.offset(of: target.frame, in: visible)
+            }
+            place(panel, in: displays[target.display].visibleFrame)
+        } catch { notify(error.localizedDescription, .error) }
     }
 
     private static let panelSizeKey = "scheduleCardSize"

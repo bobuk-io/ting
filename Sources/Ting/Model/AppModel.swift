@@ -1978,6 +1978,15 @@ final class AppModel {
         case .window(let index):
             guard !isPaused, !isRecordingHotkey, activeWindowShortcuts.indices.contains(index) else { return }
             let command = activeWindowShortcuts[index].command
+            // My Schedule is the window in use, although the app behind it is in front.
+            if schedule.isOpen {
+                let settings = config.windowManagement
+                // The gear it opened at moves.
+                statusMenu?.openActions?.close()
+                schedule.run(command, gap: settings.gap, displays: NSScreen.screens.map { .init(frame: $0.frame, visibleFrame: $0.visibleFrame) },
+                             strip: settings.respectStageManager ? StageManagerLayout.current : nil)
+                return
+            }
             leader.close()
             launcha.close()
             clipbawdPanel.close()
