@@ -1,3 +1,4 @@
+import BobukCore
 import Foundation
 
 /// The schedule panel's size in points: the size the person dragged, as Chatta's window. ⌘+ and ⌘− change
@@ -41,6 +42,24 @@ public enum SchedulePanelSize {
         let base = previous ?? standard
         return CGSize(width: widthChanged ? newSize.width : base.width,
                       height: heightChanged ? newSize.height : base.height)
+    }
+
+    /// Where the panel opens in `visible`: centered near the top, or `offset` from there (up is positive) as the person
+    /// dragged it, and then whole on the screen.
+    public static func frame(size: CGSize, in visible: CGRect, offset: CGSize?) -> CGRect {
+        let top = PanelPlacement.top(in: visible, anchor: .upper())
+        let own = CGRect(x: visible.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
+        guard let offset else { return own }
+        let x = max(visible.minX, min(own.minX + offset.width, visible.maxX - size.width))
+        // The top stays in view when the panel is taller than the screen.
+        let maxY = min(visible.maxY, max(own.maxY + offset.height, visible.minY + size.height))
+        return CGRect(x: x, y: maxY - size.height, width: size.width, height: size.height)
+    }
+
+    /// How far the top center of `frame` is from the panel's own place, so that another size or screen keeps it.
+    public static func offset(of frame: CGRect, in visible: CGRect) -> CGSize {
+        CGSize(width: (frame.midX - visible.midX).rounded(),
+               height: (frame.maxY - PanelPlacement.top(in: visible, anchor: .upper())).rounded())
     }
 
     /// The pane beside a view: the narrowest one, and what the view keeps, both at 100 % text.

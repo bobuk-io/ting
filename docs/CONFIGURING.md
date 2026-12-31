@@ -808,6 +808,13 @@ are not controlled. A window hotkey cannot reuse a leader, launcher or micro-app
 `appHotkeys` entry with the same key is disabled. In a hand-written file, a micro-app hotkey wins over
 a window hotkey with the same key, which is then disabled; both editors refuse such a key. Pausing Ting or recording a shortcut suspends window hotkeys too.
 
+While My Schedule is open, a direct window hotkey moves My Schedule, without Accessibility permission, and the
+panel reopens with that size and place. It still opens on the display under the pointer: a move to another
+display is not remembered. For My Schedule, `restore` returns to the size and place from before the first window
+command, also after the panel was closed or Ting restarted, and then forgets them; once the panel was closed, it
+applies them on the display the panel is on. Dragging the header, resizing the panel or double-clicking the
+header, which resets the place and keeps the size, forgets them too: the next window command starts from there.
+
 #### Window layouts
 
 A layout is a named set of window places: which app, which of its windows, on which display and

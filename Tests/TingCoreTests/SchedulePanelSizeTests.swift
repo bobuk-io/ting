@@ -85,4 +85,33 @@ import Testing
         // Never below the view's own width, however narrow the panel.
         #expect(SchedulePanelSize.paneWidth(stored: 300, standard: 186, contentWidth: 400) == 186)
     }
+
+    private let screen = CGRect(x: 100, y: 50, width: 1_600, height: 1_000)
+
+    @Test func thePanelIsCenteredNearTheTopUntilItIsDragged() {
+        let size = CGSize(width: 600, height: 680)
+        #expect(SchedulePanelSize.frame(size: size, in: screen, offset: nil) == CGRect(x: 600, y: 210, width: 600, height: 680))
+        #expect(SchedulePanelSize.frame(size: size, in: screen, offset: .zero) == SchedulePanelSize.frame(size: size, in: screen, offset: nil))
+    }
+
+    @Test func aDraggedPanelComesBackToItsPlace() {
+        let dragged = CGRect(x: 150, y: 300, width: 600, height: 680)
+        let offset = SchedulePanelSize.offset(of: dragged, in: screen)
+        #expect(offset == CGSize(width: -450, height: 90))
+        #expect(SchedulePanelSize.frame(size: dragged.size, in: screen, offset: offset) == dragged)
+        // Another size keeps the top center.
+        let wide = SchedulePanelSize.frame(size: CGSize(width: 700, height: 600), in: screen, offset: offset)
+        #expect(wide == CGRect(x: 100, y: 380, width: 700, height: 600))
+    }
+
+    @Test func aDraggedPanelIsWholeOnAnyScreen() {
+        let small = CGRect(x: -900, y: 0, width: 900, height: 700)
+        for (x, y) in [(-5_000.0, -5_000.0), (5_000, 5_000), (-5_000, 5_000), (5_000, -5_000)] {
+            let frame = SchedulePanelSize.frame(size: CGSize(width: 600, height: 520), in: small, offset: CGSize(width: x, height: y))
+            #expect(small.contains(frame), "\(x), \(y)")
+        }
+        // Larger than the screen: the header and the left edge are in view.
+        let large = SchedulePanelSize.frame(size: CGSize(width: 1_000, height: 800), in: small, offset: CGSize(width: 50, height: -50))
+        #expect(large.minX == small.minX && large.maxY == small.maxY)
+    }
 }

@@ -202,11 +202,7 @@ final class WindowAccessibilityWorker: @unchecked Sendable {
         }
         let primaryTop = primary.frame.maxY
         let current = WindowCoordinates.appKitRect(from: accessibilityFrame, primaryTop: primaryTop)
-        guard let screenIndex = WindowDisplays.indexOfLargestOverlap(windowRect(current),
-                                                                     among: displays.map { windowRect($0.frame) }) else {
-            throw WindowManagementError.operationFailed
-        }
-        let screen = displays[screenIndex]
+        let screen = try Self.display(of: current, among: displays)
 
         if command == .restore {
             guard let original = savedFrame(for: identity) else { throw WindowManagementError.noRestoreFrame }
@@ -217,40 +213,49 @@ final class WindowAccessibilityWorker: @unchecked Sendable {
 
         let hadRestoreFrame = !remember(current, for: identity)
         do {
-            let destination: CGRect
-            let destinationDisplay: WindowDisplay
-            switch command {
-            case .previousDisplay, .nextDisplay:
-                guard displays.count > 1 else { throw WindowManagementError.noOtherDisplay }
-                let ordered = displays.indices.sorted {
-                    let lhs = displays[$0].frame, rhs = displays[$1].frame
-                    if lhs.minX != rhs.minX { return lhs.minX < rhs.minX }
-                    return lhs.maxY > rhs.maxY
-                }
-                guard let index = ordered.firstIndex(of: screenIndex) else {
-                    throw WindowManagementError.operationFailed
-                }
-                let offset = command == .previousDisplay ? -1 : 1
-                let next = displays[ordered[(index + offset + ordered.count) % ordered.count]]
-                destinationDisplay = next
-                destination = cgRect(WindowGeometry.movedFrame(
-                    windowRect(current), from: windowRect(screen.visibleFrame),
-                    to: windowRect(next.visibleFrame), gap: gap))
-            case .restore:
-                throw WindowManagementError.noRestoreFrame
-            default:
-                guard let calculated = WindowGeometry.frame(for: command, current: windowRect(current),
-                                                            visibleFrame: windowRect(screen.visibleFrame), gap: gap) else {
-                    throw WindowManagementError.operationFailed
-                }
-                destination = cgRect(calculated)
-                destinationDisplay = screen
-            }
+            let (destination, display) = try Self.destination(of: command, current: current, on: screen, displays: displays, gap: gap)
             try setFrame(destination, of: window, in: application, primaryTop: primaryTop,
-                         layout: (destinationDisplay.visibleFrame, gap))
+                         layout: (displays[display].visibleFrame, gap))
         } catch {
             if !hadRestoreFrame { forget(identity) }
             throw error
+        }
+    }
+
+    /// The index of the display that shows most of a window.
+    static func display(of frame: CGRect, among displays: [WindowDisplay]) throws -> Int {
+        guard let index = WindowDisplays.indexOfLargestOverlap(LayoutRects.windowRect(frame),
+                                                               among: displays.map { LayoutRects.windowRect($0.frame) }) else {
+            throw WindowManagementError.operationFailed
+        }
+        return index
+    }
+
+    /// Where `command` puts a window that is at `current` on the display `screen`, and the display it is on then.
+    /// Not for `restore`, which needs the frame from before.
+    static func destination(of command: WindowCommand, current: CGRect, on screen: Int, displays: [WindowDisplay],
+                            gap: Double) throws -> (frame: CGRect, display: Int) {
+        let current = LayoutRects.windowRect(current), visible = LayoutRects.windowRect(displays[screen].visibleFrame)
+        switch command {
+        case .previousDisplay, .nextDisplay:
+            guard displays.count > 1 else { throw WindowManagementError.noOtherDisplay }
+            let ordered = displays.indices.sorted {
+                let lhs = displays[$0].frame, rhs = displays[$1].frame
+                if lhs.minX != rhs.minX { return lhs.minX < rhs.minX }
+                return lhs.maxY > rhs.maxY
+            }
+            guard let index = ordered.firstIndex(of: screen) else { throw WindowManagementError.operationFailed }
+            let offset = command == .previousDisplay ? -1 : 1
+            let next = ordered[(index + offset + ordered.count) % ordered.count]
+            return (LayoutRects.cgRect(WindowGeometry.movedFrame(current, from: visible,
+                                                                 to: LayoutRects.windowRect(displays[next].visibleFrame), gap: gap)), next)
+        case .restore:
+            throw WindowManagementError.noRestoreFrame
+        default:
+            guard let frame = WindowGeometry.frame(for: command, current: current, visibleFrame: visible, gap: gap) else {
+                throw WindowManagementError.operationFailed
+            }
+            return (LayoutRects.cgRect(frame), screen)
         }
     }
 
