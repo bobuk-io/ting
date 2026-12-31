@@ -368,38 +368,7 @@ private struct ResultRow: View {
             // Never focused: the keyboard is in the search field.
             PickerRow(selected: selected, focused: false, palette: TingPickerStyle.palette) {
             HStack(spacing: PickerMetrics.columnSpacing) {
-                if case .widget = row.kind {
-                    Image(systemName: "rectangle.3.group").scaledFont(size: 16).frame(width: 24, height: 24)
-                } else if case .builtin(let action) = row.kind {
-                    let icon = Image(systemName: action.symbol).scaledFont(size: 16).frame(width: 24, height: 24)
-                    // Clipbawd's icon has the color of the row's text; the others are amber.
-                    if action == .clipbawd { icon } else { icon.foregroundStyle(Color.tingAmber) }
-                } else if case .window(let window) = row.kind {
-                    if let url = window.appURL {
-                        RowIcon(url: url, icons: icons)
-                    } else {
-                        Image(systemName: "macwindow").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
-                    }
-                } else if row.isLowkeySite {
-                    Image(systemName: "globe").scaledFont(size: 16).frame(width: 24, height: 24)
-                } else if case .settingsPane = row.kind, let app = ResultRow.systemSettingsApp {
-                    RowIcon(url: app, icons: icons)
-                } else if case .quicklink(let link, _) = row.kind {
-                    if let url = Self.iconURL(of: link) {
-                        RowIcon(url: url, icons: icons)
-                    } else {
-                        Image(systemName: "link").scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24 * scale, height: 24 * scale)
-                    }
-                } else if row.isShortcut {
-                    Image(systemName: "square.2.layers.3d").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
-                } else if row.isMicro {
-                    MicroRowIcon(isWorking: row.isWorking, icon: row.microIcon)
-                } else if row.isCalculation {
-                    CalculationRowIcon()
-                } else if let url = row.url {
-                    RowIcon(url: url, icons: icons)
-                        .overlay(alignment: .bottom) { if running { RunningDot() } }
-                }
+                icon.background { marker(.icon) }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                         .scaledFont(size: row.isCalculation ? 15 : 13, weight: row.isCalculation ? .semibold : .medium,
@@ -416,6 +385,7 @@ private struct ResultRow: View {
                         Text(row.detail).scaledFont(size: 10.5)
                             .foregroundStyle(row.isWorking ? Color.tingMuted : Color.tingAmber)
                             .lineLimit(1).truncationMode(.middle)
+                            .background { marker(.subtitle) }
                     }
                 }
                 .frame(height: preview.map { $0.lock == nil ? LaunchaRow.widgetPreviewRowHeight * scale : nil } ?? nil)
@@ -460,6 +430,42 @@ private struct ResultRow: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The first column: 24 points wide at the standard text size for every kind of row, so all titles start at the same place.
+    @ViewBuilder private var icon: some View {
+        if case .widget = row.kind {
+            Image(systemName: "rectangle.3.group").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
+        } else if case .builtin(let action) = row.kind {
+            let symbol = Image(systemName: action.symbol).scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
+            // Clipbawd's icon has the color of the row's text; the others are amber.
+            if action == .clipbawd { symbol } else { symbol.foregroundStyle(Color.tingAmber) }
+        } else if case .window(let window) = row.kind {
+            if let url = window.appURL {
+                RowIcon(url: url, icons: icons)
+            } else {
+                Image(systemName: "macwindow").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
+            }
+        } else if row.isLowkeySite {
+            Image(systemName: "globe").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
+        } else if case .settingsPane = row.kind, let app = ResultRow.systemSettingsApp {
+            RowIcon(url: app, icons: icons)
+        } else if case .quicklink(let link, _) = row.kind {
+            if let url = Self.iconURL(of: link) {
+                RowIcon(url: url, icons: icons)
+            } else {
+                Image(systemName: "link").scaledFont(size: 16).foregroundStyle(Color.tingAmber).frame(width: 24 * scale, height: 24 * scale)
+            }
+        } else if row.isShortcut {
+            Image(systemName: "square.2.layers.3d").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
+        } else if row.isMicro {
+            MicroRowIcon(isWorking: row.isWorking, icon: row.microIcon)
+        } else if row.isCalculation {
+            CalculationRowIcon()
+        } else if let url = row.url {
+            RowIcon(url: url, icons: icons)
+                .overlay(alignment: .bottom) { if running { RunningDot() } }
         }
     }
 
@@ -535,7 +541,7 @@ struct LaunchaReturnHint: View {
 }
 
 /// The parts of a row that tests measure.
-enum LaunchaRowPart { case row, title, shortcut, hintColumn, hint }
+enum LaunchaRowPart { case row, icon, title, subtitle, shortcut, hintColumn, hint }
 
 /// Marks where a part of a row is, as `PanelActionsGearView` does for the gear.
 final class LaunchaRowMarkerView: NSView {

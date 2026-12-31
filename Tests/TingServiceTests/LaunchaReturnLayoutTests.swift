@@ -45,23 +45,24 @@ final class LaunchaReturnLayoutTests: XCTestCase {
         func forget() {}
     }
 
-    private func launcha(scale: CGFloat, longName: String = longName) async throws -> (LaunchaController, LaunchaPanel) {
+    private func launcha(scale: CGFloat, longName: String = longName, widgets: [String] = ["demo-dashboard"], sites: [LowkeySite] = [], apps: [URL] = [],
+                         micro: [(String, String)] = [("demo-broken.yaml", "format: ting.microapp/2\n")]) async throws -> (LaunchaController, LaunchaPanel) {
         PanelTextScale.ting.value = scale
         let home = home!
         let model = LaunchaModel(opener: ActionRunner(locateLowkey: { nil }),
             historyStore: LaunchaHistoryStore(url: home.appendingPathComponent("history.json")),
-            consent: LaunchaConsentStore(url: home.appendingPathComponent("consent.json")), home: home,
+            consent: LaunchaConsentStore(url: home.appendingPathComponent("consent.json")), home: home, lowkeySites: { sites },
             shortcuts: { [AppleShortcut(id: "5F0E4C5C-0000-4000-8000-000000000001", name: "Demo Shortcut")] },
             windows: Windows(), windowsAccess: { true }, makeServices: { policy in
-                .init(index: LaunchaAppIndex(home: home, protectedFolders: policy, roots: []),
+                .init(index: LaunchaAppIndex(home: home, protectedFolders: policy, roots: apps),
                       spotlight: LaunchaSpotlight(home: home, protectedFolders: policy, debounce: .zero) { _ in [] })
             }, requestFolderAccess: { _ in })
         model.builtinActions = [.poppa]
         model.shortcutsEnabled = true
-        model.widgetIDs = ["demo-dashboard"]
+        model.widgetIDs = widgets
         model.quicklinks = [Quicklink(name: longName, link: "https://example.com/long"),
                             Quicklink(name: "Demo Site", link: "https://example.com/demo")]
-        model.setMicroApps(MicroAppCatalog.load([("demo-broken.yaml", "format: ting.microapp/2\n")]).launchaCandidates(bindings: []),
+        model.setMicroApps(MicroAppCatalog.load(micro).launchaCandidates(bindings: []),
                            folder: home.appendingPathComponent("micro"))
         let controller = LaunchaController(model: model, presentsWindow: false)
         controllers.append(controller)
@@ -191,6 +192,68 @@ final class LaunchaReturnLayoutTests: XCTestCase {
             assertSearchHasFocus(panel, "no results, scale \(scale)")
             XCTAssertFalse(panel.isVisible)
             XCTAssertFalse(panel.isKeyWindow)
+            controller.close()
+        }
+    }
+
+    /// The text of every kind of row starts at the same place at any text size: their icon columns are equally wide.
+    func testTheTextOfEveryKindOfRowStartsAtTheSamePlace() async throws {
+        let apps = home.appendingPathComponent("Applications")
+        let contents = apps.appendingPathComponent("Confetti Editor.app/Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let info = ["CFBundleName": "Confetti Editor", "CFBundleIdentifier": "io.bobuk.test.confetti", "CFBundlePackageType": "APPL"]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+        let sites = try LowkeySite.decode(Data(#"{"sites":[{"alias":"confetti","title":"Confetti Site","startURL":"https://confetti.example.test"}]}"#.utf8))
+        let micro = """
+            format: ting.microapp/2
+            name: Confetti Counter
+            icon: 🎉
+            description: Counts nothing.
+            input: none
+            command: "true"
+            output:
+              to: [panel]
+            """
+        for scale in [CGFloat(1), 2] {
+            let (controller, panel) = try await launcha(scale: scale, widgets: ["confetti-board"], sites: sites, apps: [apps],
+                                                          micro: [("confetti-counter.yaml", micro)])
+            try await type("confetti", controller, panel) { $0.rows.contains(where: \.isApp) }
+            let rows = controller.model.rows
+            let kinds: [(String, (LaunchaRow) -> Bool)] = [
+                ("built-in action", { if case .builtin = $0.kind { true } else { false } }),
+                ("widget", { if case .widget = $0.kind { true } else { false } }),
+                ("lowkey site", \.isLowkeySite), ("app", \.isApp), ("emoji micro-app", { $0.microIcon == .glyph("🎉") })]
+            let found = parts(panel)
+            var measured: [(name: String, icon: CGRect, title: CGRect)] = []
+            for (kind, matches) in kinds {
+                let name = "scale \(scale), \(kind)"
+                let row = try XCTUnwrap(rows.first(where: matches), name)
+                let part = try XCTUnwrap(found[row.id], name)
+                let icon = try XCTUnwrap(part[.icon], name), title = try XCTUnwrap(part[.title], name)
+                XCTAssertTrue(try XCTUnwrap(part[.row], name).contains(icon), "\(name): the icon is inside its row")
+                XCTAssertLessThan(icon.maxX, title.minX, "\(name): the icon ends before the text")
+                XCTAssertEqual(part[.subtitle] != nil, !row.detail.isEmpty, name)
+                if let subtitle = part[.subtitle] {
+                    XCTAssertEqual(subtitle.minX, title.minX, accuracy: 0.25, "\(name): the subtitle is under its title")
+                }
+                measured.append((name, icon, title))
+            }
+            let app = try XCTUnwrap(measured.first { $0.name.hasSuffix(", app") })
+            for row in measured {
+                XCTAssertEqual(row.icon.width, app.icon.width, accuracy: 0.25, "\(row.name): the icon column is as wide as an app's")
+                XCTAssertEqual(row.title.minX, app.title.minX, accuracy: 0.25, "\(row.name): the text starts where an app's does")
+            }
+            if let folder = ProcessInfo.processInfo.environment["BOBUKKIT_PREVIEW_DIR"] {
+                try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+                try await Task.sleep(for: .milliseconds(500)) // The app's icon loads in the background.
+                let content = try XCTUnwrap(panel.contentView)
+                let bitmap = try XCTUnwrap(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+                content.cacheDisplay(in: content.bounds, to: bitmap)
+                try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                    .write(to: URL(fileURLWithPath: folder).appendingPathComponent("launcha-icon-column-\(Int(scale * 100)).png"))
+            }
+            XCTAssertFalse(panel.isVisible)
             controller.close()
         }
     }
