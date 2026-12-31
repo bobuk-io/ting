@@ -183,7 +183,9 @@ extension WidgetDefinition {
             if try !hasMicroApp(name) { throw micro.error("unknown micro-app \(name)") }
         } else if let provider = s["system"] {
             system = try provider.string()
-            guard system == "clock" || system == "badges" else { throw provider.error("expected clock or badges") }
+            guard ["clock", "badges", "audio"].contains(system) else {
+                throw provider.error("expected clock, badges or audio")
+            }
             name = ""
         } else {
             throw source.error("specify exactly one of micro or system")
@@ -200,12 +202,18 @@ extension WidgetDefinition {
         } else if let field = s["bundleID"] {
             throw field.error("requires system: badges")
         }
+        if system == "audio" {
+            if let interval = s["interval"] { throw interval.error("audio updates on change and takes no interval") }
+            if let decode = s["decode"], try decode.string() == "text" {
+                throw decode.error("audio provides JSON fields")
+            }
+        }
         let defaultInterval: TimeInterval? = system == "clock" ? 1 : (system == "badges" ? 5 : nil)
         let dimensions = try f["size"]?.fields("width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight") ?? [:]
         return try Self(id: id, description: required("description").string(),
                         source: Source(micro: name, system: system,
                                        interval: try s["interval"]?.interval() ?? defaultInterval,
-                                       decode: s["decode"]?.choice(Decode.self) ?? .auto, isStream: s["mode"] != nil,
+                                       decode: s["decode"]?.choice(Decode.self) ?? .auto, isStream: s["mode"] != nil || system == "audio",
                                        bundleID: bundleID),
                         width: Field.axis("width", in: dimensions), height: Field.axis("height", in: dimensions),
                         view: required("view").view(styles: styles))

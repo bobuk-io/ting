@@ -1,0 +1,8 @@
+format: ting.widga.layer/1
+widgets:
+  - id: sound
+    relativeTo: screen:top
+    anchor: top
+    level: statusBar
+    offset: [0, 29]
+    content: [audio]

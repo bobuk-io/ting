@@ -90,6 +90,7 @@ folder to use the same validation limit. The default is 300 seconds.
 ```sh
 d=docs/widgets/examples
 swift run ting-widgets check --folder "$d/minimal"
+swift run ting-widgets check --folder "$d/audio"
 swift run ting-widgets check --folder "$d/bar/widgets" --micro-dir "$d/bar/micro"
 swift run ting-widgets check --folder "$d/dashboard/widgets" --micro-dir "$d/dashboard/micro"
 swift run ting-widgets check --folder "$d/menu-bar" --micro-dir "$d/menu-bar/micro"
@@ -102,6 +103,7 @@ The [weather card](examples/weather-card.yaml) and [compact block](examples/weat
 share a [finite micro-app](examples/micro/weather-sample.yaml).
 The [workspace strip](examples/workspaces/) highlights the focused workspace from sample data.
 The [badge example](examples/badges/) uses Ting’s Accessibility permission.
+The [audio example](examples/audio/) shows the default output device and its volume.
 The [stream example](examples/stream/) includes a Python micro-app.
 See the [micro-app reference](../micro-apps/FORMAT.md) for Swift steps.
 
@@ -144,6 +146,9 @@ The [scheduler](../../Sources/TingWidgets/WidgetSchedule.swift) shares
 finite runs and keeps individual deadlines. Up to three micro-apps can run
 concurrently in this scheduler. The clock and Dock badges each run independently
 of that limit, with one request at a time per built-in source.
+[Audio](../../Sources/TingWidgets/WidgetAudio.swift) bypasses the scheduler. All its
+blocks share one set of Core Audio listeners, removed with the last subscriber.
+If the listeners cannot be registered, use **Reload** to try again.
 Each [stream](../../Sources/TingWidgets/WidgetStreams.swift)
 uses a separate stdout pipe. The latest complete record wins. The final
 unsubscribe stops the process group. Streams reconnect after 1, 2, 4, 8,

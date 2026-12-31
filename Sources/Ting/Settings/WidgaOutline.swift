@@ -122,12 +122,12 @@ private struct WidgaBlockTable: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Group {
                         if let source = entry.definition?.source {
-                            if source.system != nil {
+                            if let system = source.systemTitle {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text("Built-in").foregroundStyle(.secondary)
-                                    Text(source.isClock ? "Clock" : "Dock badges")
+                                    Text(system.name)
                                 }
-                                .help(source.bundleID ?? "Local time")
+                                .help(system.help)
                             } else {
                                 Button { openMicroApp(source.micro) } label: {
                                     VStack(alignment: .leading, spacing: 1) {

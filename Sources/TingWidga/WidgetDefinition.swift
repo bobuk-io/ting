@@ -31,6 +31,18 @@ public struct WidgetDefinition: Equatable, Sendable {
         public var schedulerID: String { system.map { "system:\($0)" } ?? micro }
         public var isBadges: Bool { system == "badges" }
         public var isClock: Bool { system == "clock" }
+        /// Pushed by Core Audio notifications, so it is a stream without a micro-app or a deadline.
+        public var isAudio: Bool { system == "audio" }
+
+        /// The name and help of a built-in source in Settings. Nil for a micro-app.
+        public var systemTitle: (name: String, help: String)? {
+            switch system {
+            case "clock": ("Clock", "Local time")
+            case "badges": ("Dock badges", bundleID ?? "Dock badges")
+            case "audio": ("Audio", "Default audio devices, output volume and mute")
+            default: nil
+            }
+        }
     }
 
     public struct Placement: Equatable, Sendable {
