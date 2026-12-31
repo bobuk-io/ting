@@ -24,6 +24,9 @@ final class SchedulePanel: BobukPanel {
     var onOpenSettings: (() -> Void)?
     /// ⌘K: the actions menu.
     var onShowActions: (() -> Void)?
+    /// The header was dragged to another place, or double-clicked (`ScheduleDragArea`).
+    var onMoved: (() -> Void)?
+    var onResetPlace: (() -> Void)?
 
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 620), kind: .launcher)
@@ -35,7 +38,7 @@ final class SchedulePanel: BobukPanel {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             standardWindowButton(button)?.isHidden = true
         }
-        // The panel opens at the top of the screen under the pointer; the title bar must not drag it.
+        // Only the header moves it, see `ScheduleDragArea`.
         isMovable = false
         onCommandKey = { [unowned self] event, _ in
             if KeyEquivalent.isCommand(event, latin: "r") {
@@ -398,14 +401,26 @@ final class ScheduleController: NSObject {
     /// ⌘+ / ⌘− / ⌘0, which change the text and widen the panel only below the minimum width for that text.
     func place(_ panel: SchedulePanel, in visible: NSRect?) {
         guard let visible else { return }
-        let top = PanelPlacement.top(in: visible, anchor: .upper())
+        let offset = storedPanelOffset
+        // Moved up, it has more room below.
+        let top = min(visible.maxY, PanelPlacement.top(in: visible, anchor: .upper()) + max(0, offset?.height ?? 0))
         let available = CGSize(width: visible.width - 40, height: top - visible.minY - 20)
         let scale = PanelTextScale.ting.value
         let size = SchedulePanelSize.size(stored: storedPanelSize, available: available, textScale: scale)
         panel.minSize = SchedulePanelSize.minimumSize(available: available, textScale: scale)
         model.maxCardWidth = size.width
-        panel.setFrame(NSRect(x: visible.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height),
-                       display: false)
+        panel.setFrame(SchedulePanelSize.frame(size: size, in: visible, offset: offset), display: false)
+    }
+
+    /// The header was dragged: the panel opens there next time, on any screen.
+    func panelDidMove(_ panel: SchedulePanel, in visible: NSRect?) {
+        guard let visible else { return }
+        storedPanelOffset = SchedulePanelSize.offset(of: panel.frame, in: visible)
+    }
+
+    func resetPlace(_ panel: SchedulePanel, in visible: NSRect?) {
+        storedPanelOffset = nil
+        place(panel, in: visible)
     }
 
     private static let panelSizeKey = "scheduleCardSize"
@@ -422,12 +437,29 @@ final class ScheduleController: NSObject {
         }
     }
 
+    private static let panelOffsetKey = "scheduleCardOffset"
+
+    /// How far the panel was dragged from its own place; nil when it was not.
+    private var storedPanelOffset: CGSize? {
+        get {
+            guard let pair = defaults.array(forKey: Self.panelOffsetKey) as? [Double], pair.count == 2,
+                  pair.allSatisfy(\.isFinite) else { return nil }
+            return CGSize(width: pair[0], height: pair[1])
+        }
+        set {
+            guard let newValue else { return defaults.removeObject(forKey: Self.panelOffsetKey) }
+            defaults.set([Double(newValue.width), Double(newValue.height)], forKey: Self.panelOffsetKey)
+        }
+    }
+
     private func panelDidResize(_ panel: SchedulePanel, ended: Bool) {
         model.maxCardWidth = panel.frame.width
         guard ended else { return }
         defer { sizeAtDragStart = nil }
         guard let before = sizeAtDragStart else { return }
         storedPanelSize = SchedulePanelSize.stored(after: panel.frame.size, before: before, previous: storedPanelSize)
+        // The left and the top edge move the place of a dragged panel; one in its own place is centered again.
+        if storedPanelOffset != nil, panel.frame.size != before { panelDidMove(panel, in: panel.screen?.visibleFrame) }
     }
 
     func makePanel() -> SchedulePanel {
@@ -450,6 +482,12 @@ final class ScheduleController: NSObject {
             forName: NSWindow.willStartLiveResizeNotification, object: panel, queue: .main) { [weak self, weak panel] _ in
                 MainActor.assumeIsolated { self?.sizeAtDragStart = panel?.frame.size }
             })
+        panel.onMoved = { [weak self, weak panel] in
+            if let self, let panel { self.panelDidMove(panel, in: panel.screen?.visibleFrame) }
+        }
+        panel.onResetPlace = { [weak self, weak panel] in
+            if let self, let panel { self.resetPlace(panel, in: panel.screen?.visibleFrame) }
+        }
         panel.onDismiss = { [weak self] reason in self?.close(keepSearch: reason == .resignedKey) }
         panel.actionForKey = { [weak self] event, composing in self?.keyAction(event, composing: composing) }
         panel.onAction = { [weak self] in self?.perform($0) }

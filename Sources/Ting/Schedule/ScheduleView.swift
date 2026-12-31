@@ -93,7 +93,10 @@ private struct ScheduleCard: View {
     var body: some View {
         let _ = ScheduleUpdates.note(.card)
         VStack(alignment: .leading, spacing: 0) {
-            ScheduleHeader(model: model, onAction: onAction).padding(.bottom, 14)
+            ScheduleHeader(model: model, onAction: onAction)
+                // Up to the edges of the card, over the paddings around the header.
+                .background { ScheduleDragArea().padding(.horizontal, -20).padding(.top, -18).padding(.bottom, -8) }
+                .padding(.bottom, 14)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             PanelFooter(commands: footer, settings: .actions(onShowActions))
@@ -229,6 +232,7 @@ private struct ScheduleHeaderRow: View, @MainActor Equatable {
         HStack(spacing: 8) {
             Text(title).scaledFont(size: ScheduleType.title, weight: .bold).lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
+                .allowsHitTesting(false)
             // With H, in every view and state. Its place is kept, so that H moves nothing.
             Image(systemName: "eye.slash").scaledFont(size: 11).foregroundStyle(Color.tingMuted)
                 .opacity(titlesHidden ? 1 : 0)

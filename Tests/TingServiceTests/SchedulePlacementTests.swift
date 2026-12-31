@@ -1,0 +1,137 @@
+import AppKit
+import BobukUI
+import TingCore
+import XCTest
+@testable import Ting
+
+/// Where My Schedule opens after its header was dragged. The real panel, never on a screen.
+@MainActor
+final class SchedulePlacementTests: XCTestCase {
+    private var suite = ""
+    private var defaults: UserDefaults!
+    private var scale: CGFloat = 1
+    private var save: ((Double) -> Void)?
+    private let screen = NSRect(x: 0, y: 0, width: 1_600, height: 1_000)
+
+    override func setUp() async throws {
+        _ = NSApplication.shared
+        suite = "ting.schedule.place.\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        (scale, save) = (PanelTextScale.ting.value, PanelTextScale.save)
+        PanelTextScale.save = { _ in }
+        PanelTextScale.ting.value = 1
+    }
+
+    override func tearDown() async throws {
+        PanelTextScale.ting.value = scale
+        PanelTextScale.save = save
+        UserDefaults.standard.removePersistentDomain(forName: suite)
+    }
+
+    private func make() -> (ScheduleController, SchedulePanel) {
+        let controller = ScheduleController(model: ScheduleModel(service: MockScheduleService()), presentsWindow: false,
+                                            canOpenAppURL: { _ in false }, openURL: { _ in false }, defaults: defaults)
+        let panel = controller.makePanel()
+        controller.place(panel, in: screen)
+        panel.contentView?.layoutSubtreeIfNeeded()
+        return (controller, panel)
+    }
+
+    private func areas(in view: NSView?) -> [ScheduleDragArea.Area] {
+        guard let view else { return [] }
+        return (view as? ScheduleDragArea.Area).map { [$0] } ?? view.subviews.flatMap { areas(in: $0) }
+    }
+
+    private func mouse(_ type: NSEvent.EventType, _ panel: NSPanel, clicks: Int = 1) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.mouseEvent(with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+                                         context: nil, eventNumber: 0, clickCount: clicks, pressure: 1))
+    }
+
+    func testTheHeaderIsTheDragAreaExceptForItsTabs() throws {
+        let (_, panel) = make()
+        let area = try XCTUnwrap(areas(in: panel.contentView).first), content = try XCTUnwrap(panel.contentView)
+        let frame = area.convert(area.bounds, to: nil)
+        XCTAssertEqual(frame.width, panel.frame.width, accuracy: 0.5)
+        XCTAssertEqual(frame.maxY, panel.frame.height, accuracy: 0.5)
+        func hit(_ x: CGFloat, fromTop y: CGFloat) -> NSView? { content.hitTest(NSPoint(x: x, y: panel.frame.height - y)) }
+        XCTAssertTrue(hit(40, fromTop: 28) is ScheduleDragArea.Area, "the title")
+        XCTAssertTrue(hit(300, fromTop: 8) is ScheduleDragArea.Area, "above the header")
+        XCTAssertFalse(hit(panel.frame.width - 40, fromTop: 28) is ScheduleDragArea.Area, "a tab")
+        XCTAssertFalse(hit(40, fromTop: 300) is ScheduleDragArea.Area, "the list")
+    }
+
+    func testADragMovesThePanelAndASlipDoesNot() throws {
+        let (_, panel) = make()
+        let area = try XCTUnwrap(areas(in: panel.contentView).first)
+        var moved = 0, reset = 0
+        panel.onMoved = { moved += 1 }
+        panel.onResetPlace = { reset += 1 }
+        var pointer = NSPoint(x: 700, y: 800)
+        area.pointer = { pointer }
+        let start = panel.frame
+
+        area.mouseDown(with: try mouse(.leftMouseDown, panel))
+        pointer.x += 2
+        area.mouseDragged(with: try mouse(.leftMouseDragged, panel))
+        area.mouseUp(with: try mouse(.leftMouseUp, panel))
+        XCTAssertEqual(panel.frame, start)
+        XCTAssertEqual(moved, 0)
+
+        area.mouseDown(with: try mouse(.leftMouseDown, panel))
+        for _ in 0..<3 {
+            pointer.x -= 50
+            pointer.y -= 20
+            area.mouseDragged(with: try mouse(.leftMouseDragged, panel))
+        }
+        area.mouseUp(with: try mouse(.leftMouseUp, panel))
+        XCTAssertEqual(panel.frame, start.offsetBy(dx: -150, dy: -60))
+        XCTAssertEqual(moved, 1)
+
+        area.mouseDown(with: try mouse(.leftMouseDown, panel, clicks: 2))
+        area.mouseUp(with: try mouse(.leftMouseUp, panel, clicks: 2))
+        XCTAssertEqual([moved, reset], [1, 1])
+    }
+
+    func testThePlaceIsKeptAndReset() {
+        let (controller, panel) = make()
+        let own = panel.frame
+        panel.setFrameOrigin(NSPoint(x: own.minX - 200, y: own.minY - 50))
+        controller.panelDidMove(panel, in: screen)
+        let dragged = panel.frame
+
+        // ⌘+ keeps the top center and widens the panel around it.
+        PanelTextScale.ting.value = 1.2
+        controller.place(panel, in: screen)
+        XCTAssertEqual(panel.frame.midX, dragged.midX, accuracy: 0.5)
+        XCTAssertEqual(panel.frame.maxY, dragged.maxY, accuracy: 0.5)
+        XCTAssertGreaterThan(panel.frame.width, dragged.width)
+        PanelTextScale.ting.value = 1
+
+        // The next start of Ting, then the same shift on another screen.
+        let (next, reopened) = make()
+        XCTAssertEqual(reopened.frame, dragged)
+        next.place(reopened, in: screen.offsetBy(dx: 1_600, dy: 0))
+        XCTAssertEqual(reopened.frame, dragged.offsetBy(dx: 1_600, dy: 0))
+
+        next.resetPlace(reopened, in: screen)
+        XCTAssertEqual(reopened.frame, own)
+        XCTAssertEqual(make().1.frame, own)
+    }
+
+    func testAPanelMovedUpKeepsItsLargerHeight() {
+        defaults.set([600.0, 900.0], forKey: "scheduleCardSize")
+        let (controller, panel) = make()
+        XCTAssertEqual(panel.frame.height, 820)
+        panel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: panel.frame.minY + 160))
+        controller.panelDidMove(panel, in: screen)
+        XCTAssertEqual(make().1.frame.height, 900)
+    }
+
+    func testABadStoredPlaceIsIgnored() {
+        let own = make().1.frame
+        for bad: Any in [[1.0], ["a", "b"], "x", [Double.nan, 0], [Double.infinity, 0]] {
+            defaults.set(bad, forKey: "scheduleCardOffset")
+            XCTAssertEqual(make().1.frame, own)
+        }
+    }
+}
