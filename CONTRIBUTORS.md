@@ -21,7 +21,7 @@ GitHub. Thank you!
 | [Slava Mednikov](https://github.com/GektorGrom) | A symlinked config.json stays a link when Settings saves (#103) |
 | [Oleh Lomaka](https://github.com/olomix) | First, Center and Last Two Thirds (#109) |
 | [DK](https://github.com/Dimentium) | Widga desktop widgets backed by built-in sources and approved micro-apps (#117) |
-| [Quet Zal](https://github.com/quetz) | One list of built-in actions with icons in Settings › Bindings, in the + menu and the picker of a binding (#147), built-in actions shared between selecta and launcha (#148), micro-apps that translate with Lingva and reshape JSON into lists to choose from (#152), a console command that lists what a micro-app can call (#153) |
+| [Quet Zal](https://github.com/quetz) | One list of built-in actions with icons in Settings › Bindings, in the + menu and the picker of a binding (#147), built-in actions shared between selecta and launcha (#148), micro-apps that translate with Lingva and reshape JSON into lists to choose from (#152), a console command that lists what a micro-app can call (#153), the default audio devices and the output volume in Widga (#157) |
 
 Numbers are pull requests and issues in [bobuk-io/ting](https://github.com/bobuk-io/ting).
 The same list appears in **About Ting**; `Sources/TingCore/Contributors.swift` holds it, and a

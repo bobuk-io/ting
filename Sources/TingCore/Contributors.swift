@@ -48,6 +48,6 @@ public enum Contributors {
         Contributor(name: "Oleh Lomaka", login: "olomix", contributions: "Two-thirds window commands"),
         // Pull request #117.
         Contributor(name: "DK", login: "Dimentium", contributions: "Widga desktop widgets"),
-        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings, built-in actions shared between selecta and launcha, micro-apps that translate with Lingva and reshape JSON into lists to choose from, a console command that lists what a micro-app can call"), // Pull requests #147, #148, #152 and #153.
+        Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings, built-in actions shared between selecta and launcha, micro-apps that translate with Lingva and reshape JSON into lists to choose from, a console command that lists what a micro-app can call, the default audio devices and the output volume in Widga"), // Pull requests #147, #148, #152, #153 and #157.
     ]
 }

@@ -6,6 +6,9 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 
 - **Scratchpad: lists from the keyboard.** In a list with dashes or numbers, `↩` starts the next item, `⇥` and `⇧⇥` move items in and out, and `↩` or `⌫` on an empty item clears it. On other text `↩` keeps the indent. `⌥⇥` still types a tab and `⌥↩` a plain new line. Numbers you typed stay; only a single item you move, whose number just counted on, takes the number of its new place. See [Scratchpad](../CONFIGURING.md#scratchpad).
 - **Scratchpad: Indent wrapped lines in lists**, off by default, starts wrapped lines below the text of their item. It is in **Settings › Scratchpad**.
+- **Widga: audio devices and volume.** The new built-in source `system: audio` shows the names of the default output and input devices, the output volume and whether the output is muted. Changes appear at once. It needs no micro-app and no microphone permission: Ting reads names and settings only and never records sound. Some outputs, such as many HDMI displays, have no volume control; a block can hide the percentage for them. See [Audio devices](../widgets/WIDGETS.md#audio-devices).
+
+Thanks to [@quetz](https://github.com/quetz) (#157) for the audio source of Widga.
 
 ## Changed
 
