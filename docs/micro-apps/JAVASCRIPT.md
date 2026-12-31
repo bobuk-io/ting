@@ -105,13 +105,29 @@ after any change of the file. A script that translates is approved for the
 current engine of Lingva; another engine asks again. A call without its
 permission fails, whatever the code tries.
 
-**Approve only scripts you trust.** The code runs inside Ting:
+**Approve only scripts you trust.** Each run gets a process of its own, `ting-micro`,
+with the JavaScript engine [QuickJS-NG](https://github.com/quickjs-ng/quickjs). It
+starts with the run and ends with it, also when you press Esc, the time limit passes or
+Ting quits. A loop that never ends, such as `while (true) {}`, stops with it.
 
-- Ting cannot stop JavaScript that is running. Esc and the time limit cancel open
-  calls, close the panel and ignore the script from then on. A loop that never ends,
-  such as `while (true) {}`, still uses a processor core until you quit Ting.
-- Memory is not limited. A script that keeps filling an array can make Ting, and
-  the Mac, slow or end Ting.
+| Limit | Value |
+|---|---|
+| Processor time | 5 seconds in all for the process: your code, its start and the messages to Ting. Waiting for a call takes none |
+| Whole run | `timeout`, 60 seconds by default. The time while a question is open does not count |
+| Memory of JavaScript | 64 MiB for values and code. The process itself needs some more |
+| Stack | 1 MiB |
+| Calls | 1000 in one run, 16 at the same time |
+| One message | 1 MiB as JSON, where a quote or a line end takes two bytes. This counts for each call, each answer and the file itself |
+| Items in a list | 1000 |
 
-Calls are limited: 1000 in one run, 16 at the same time, 1 MB of text in each and
-1000 items in a list.
+A call that is too large fails with `limit_exceeded`. Running out of memory
+usually ends the run, and `catch` does not see it. When no memory is left even for the
+error, the script gets a plain `null` instead, which `catch` does see; or the run fails
+with a message that `run` never ends. Do not build on either: keep less in memory.
+
+The process is not a sandbox: a
+script gets nothing but the `ting` object, but a flaw in the engine could give hostile
+code the rights of your user account.
+
+The engine has the language itself, without `Intl` and `WebAssembly`. Functions such as
+`toLocaleString` and `localeCompare` do not follow the language of your Mac.

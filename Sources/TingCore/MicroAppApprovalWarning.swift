@@ -21,7 +21,7 @@ public enum MicroAppApprovalWarning: Equatable, Sendable {
         case .widga:
             "This micro-app can run with your full rights. Enabled Widga widgets can run it once, repeatedly or continuously in the background, even while hidden. Approve only code you trust."
         case .script:
-            "This file is new or changed. Its JavaScript runs inside Ting and gets only the permissions below, but Ting cannot stop a loop that never ends or limit its memory. Approve it only if you trust every line."
+            "This file is new or changed. Its JavaScript runs in a process of its own and gets only the permissions below. Ting limits its time and memory, but that process is not a sandbox. Approve it only if you trust every line."
         }
     }
 }

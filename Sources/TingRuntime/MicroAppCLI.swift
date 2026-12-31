@@ -195,7 +195,7 @@ package enum MicroAppCLI {
             }, libraries: { path in
                 MicroAppLibraries.read(folder: libs.map { URL(fileURLWithPath: $0, isDirectory: true) }
                     ?? MicroAppCheckCommand.libraryFolder(for: path))
-            }, maxTimeLimit: maxTimeLimit, syntax: MicroAppJavaScriptSyntax.issue)
+            }, maxTimeLimit: maxTimeLimit, syntax: { MicroAppJavaScriptSyntax.issue($0, $1) })
             // Uses the same checker as Ting --check, including duplicate-id validation.
             report.output.forEach { out($0 + "\n") }
             report.errors.forEach { err($0.replacingOccurrences(of: "Ting --check", with: "ting-micro check") + "\n") }

@@ -243,10 +243,14 @@ public enum MicroAppScriptRequest: Equatable, Sendable {
 
     public static let maxChoices = 1000
 
-    /// `method` and `json` come from the prelude of `MicroAppJavaScriptEngine`. `title` is the name of
-    /// the micro-app, for a notification without its own title.
     public static func parse(method: String, json: String, permissions: [MicroAppPermission], title: String) throws -> MicroAppScriptRequest {
-        guard let object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] else {
+        try parse(method: method, argument: try? JSONSerialization.jsonObject(with: Data(json.utf8)), permissions: permissions, title: title)
+    }
+
+    /// `method` and `argument`, a value of `JSONSerialization`, come from the process of the script.
+    /// `title` is the name of the micro-app, for a notification without its own title.
+    public static func parse(method: String, argument: Any?, permissions: [MicroAppPermission], title: String) throws -> MicroAppScriptRequest {
+        guard let object = argument as? [String: Any] else {
             throw MicroAppScriptError(.invalidArgument, "\(method): the argument must be an object")
         }
         let fields = Fields(method: method, object: object)

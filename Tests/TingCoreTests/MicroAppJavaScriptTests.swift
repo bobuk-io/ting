@@ -157,6 +157,15 @@ private func issues(_ text: String, file: String = "sample.js") -> [MicroAppIssu
         #expect(code(method, json) == .invalidArgument)
     }
 
+    // MARK: Approval
+
+    @Test func theApprovalWarningSaysWhatTheProcessDoesNotProtect() {
+        let text = MicroAppApprovalWarning.script.text
+        #expect(text.contains("process of its own"))
+        #expect(text.contains("limits its time and memory"))
+        #expect(text.contains("not a sandbox"))
+    }
+
     // MARK: Result
 
     @Test func onlyShowLeavesAPanel() throws {

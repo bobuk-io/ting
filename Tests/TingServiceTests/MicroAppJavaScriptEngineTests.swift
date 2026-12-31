@@ -4,9 +4,8 @@ import XCTest
 import TingCore
 @testable import Ting
 
-/// Scripts in the real engine with fake handlers: no Lingva, no network, no notification and a private
-/// pasteboard. Every script here ends by itself: a test must not leave an endless loop behind, because
-/// nothing can stop it.
+/// Scripts in the real `ting-micro js-host` with fake handlers: no Lingva, no network, no notification
+/// and a private pasteboard. After each test no helper may be left, whatever its script did.
 @MainActor
 final class MicroAppJavaScriptEngineTests: XCTestCase {
     private static let example = URL(fileURLWithPath: #filePath)
@@ -31,8 +30,32 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
 
     private struct Failure: Error, CustomStringConvertible { var description: String }
 
+    private final class Helpers: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [pid_t] = []
+        func add(_ value: pid_t) { lock.withLock { values.append(value) } }
+        var all: [pid_t] { lock.withLock { values } }
+    }
+
     private let calls = Calls()
     private let notes = Notes()
+    private let helpers = Helpers()
+
+    private static var tingMicro: URL {
+        Bundle(for: MicroAppJavaScriptEngineTests.self).bundleURL.deletingLastPathComponent().appendingPathComponent("ting-micro")
+    }
+
+    override func tearDown() async throws {
+        try await assertNoHelperIsLeft()
+    }
+
+    /// A killed process needs a moment to end. It is gone when no process has its number any more.
+    private func assertNoHelperIsLeft(file: StaticString = #filePath, line: UInt = #line) async throws {
+        let end = Date().addingTimeInterval(3)
+        func left() -> [pid_t] { helpers.all.filter { kill($0, 0) == 0 || errno != ESRCH } }
+        while !left().isEmpty, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(left(), [], "helpers still run", file: file, line: line)
+    }
 
     /// `body` starts on line 8 of the file.
     private static func source(_ body: String, permissions: [MicroAppPermission] = MicroAppPermission.allCases, timeout: Int = 20) -> String {
@@ -53,8 +76,10 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
     }
 
     private func runner(answer: @escaping @Sendable (MicroAppInteraction) async throws -> String = { _ in "0" }) -> MicroAppRunner {
-        let calls = self.calls, notes = self.notes
+        let calls = self.calls, notes = self.notes, helpers = self.helpers
         var runner = MicroAppRunner()
+        runner.javaScriptHelper = Self.tingMicro
+        runner.javaScriptStarted = { helpers.add($0) }
         runner.path = { XCTFail("a script needs no PATH"); return "" }
         runner.builtin = { request in
             calls.requests.append(request)
@@ -105,7 +130,7 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
     func testTheExampleTranslatesIntoAllLanguagesThenCopiesTheChosenText() async throws {
         let text = try String(contentsOf: Self.example, encoding: .utf8)
         let app = try MicroAppChecker.check(text, fileName: "translate-clipboard.js").get()
-        XCTAssertNil(MicroAppJavaScriptSyntax.issue(text, "translate-clipboard.js"))
+        XCTAssertNil(MicroAppJavaScriptSyntax.issue(text, "translate-clipboard.js", helper: Self.tingMicro))
         let result = await runner { _ in "1" }.run(app)
         XCTAssertEqual(result, .script(MicroAppScriptOutput()), "Nothing is shown after the copy")
         XCTAssertEqual(calls.requests, [.lingvaTranslate(text: "Hello", from: nil, to: nil)])
@@ -189,6 +214,33 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
         XCTAssertTrue(endless.contains("more than 1000 calls"), endless)
     }
 
+    func testARefusedCallNobodyWaitedForFailsTheRun() async throws {
+        let message = try await error("async function run(ting) { for (let i = 0; i < 17; i++) ting.clipboard.write(String(i)) }")
+        XCTAssertEqual(message, "more than 16 calls at once; `await` some of them first")
+    }
+
+    func testAsManyCallsAsAllowedNeedNoAwait() async throws {
+        let result = try await run("async function run(ting) { for (let i = 0; i < 16; i++) ting.clipboard.write(String(i)) }")
+        XCTAssertEqual(result, .script(MicroAppScriptOutput()))
+        XCTAssertEqual(Set(calls.writes), Set((0..<16).map(String.init)))
+        XCTAssertEqual(calls.writes.count, 16)
+    }
+
+    /// Far more refusals than the helper takes from Ting at once, and room for new calls afterwards.
+    func testABurstOfRefusedCallsCanBeHandled() async throws {
+        let text = try await shown("""
+        async function run(ting) {
+            const counts = []
+            for (let round = 0; round < 2; round++) {
+                const all = await Promise.allSettled(Array.from({ length: 400 }, () => ting.clipboard.read()))
+                counts.push(all.filter(a => a.status === "fulfilled").length, all.filter(a => a.reason?.code === "limit_exceeded").length)
+            }
+            await ting.show(counts.join())
+        }
+        """)
+        XCTAssertEqual(text, "16,384,16,384")
+    }
+
     // MARK: Isolation
 
     func testEachRunStartsFreshAndHasNoOtherAPI() async throws {
@@ -235,14 +287,27 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
     }
 
     func testSyntaxErrorsHaveALineAndImportsAHint() throws {
-        let broken = MicroAppJavaScriptSyntax.issue(Self.source("async function run(ting) {\n    let = = 1\n}\n"), "sample.js")
+        let broken = MicroAppJavaScriptSyntax.issue(Self.source("async function run(ting) {\n    let = = 1\n}\n"), "sample.js", helper: Self.tingMicro)
         XCTAssertEqual(broken?.line, 9)
         XCTAssertEqual(broken?.message.hasPrefix("SyntaxError"), true)
-        let module = MicroAppJavaScriptSyntax.issue(Self.source("import { a } from './a.js'\nasync function run(ting) {}\n"), "sample.js")
+        let module = MicroAppJavaScriptSyntax.issue(Self.source("import { a } from './a.js'\nasync function run(ting) {}\n"), "sample.js", helper: Self.tingMicro)
         XCTAssertEqual(module?.line, 8)
         XCTAssertEqual(module?.message.contains("one file"), true)
         // Checking runs nothing: this throws only when it runs.
-        XCTAssertNil(MicroAppJavaScriptSyntax.issue(Self.source("throw new Error('ran')\nasync function run(ting) {}\n"), "sample.js"))
+        XCTAssertNil(MicroAppJavaScriptSyntax.issue(Self.source("throw new Error('ran')\nasync function run(ting) {}\n"), "sample.js", helper: Self.tingMicro))
+        // Deep nesting ends as an error of the parser, not as a crash of the helper.
+        let deep = Self.source("async function run(ting) { return " + String(repeating: "(", count: 100_000) + " }")
+        let nested = MicroAppJavaScriptSyntax.issue(deep, "sample.js", helper: Self.tingMicro)
+        XCTAssertNotNil(nested)
+        XCTAssertEqual(nested?.message.contains("not checked"), false, nested?.message ?? "")
+    }
+
+    func testACheckThatCannotRunIsNotAGoodFile() {
+        let source = Self.source("async function run(ting) {}\n")
+        for helper in ["/nonexistent/ting-micro", "/usr/bin/true"] {
+            let issue = MicroAppJavaScriptSyntax.issue(source, "sample.js", helper: URL(fileURLWithPath: helper))
+            XCTAssertEqual(issue?.message.contains("was not checked"), true, helper)
+        }
     }
 
     func testTheConsoleToolRefusesToRunAScript() {
@@ -254,7 +319,8 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
     func testTheTimeLimitEndsAWaitingRunAndCancelsItsCall() async throws {
         let cancelled = expectation(description: "the call was cancelled")
         var runner = runner()
-        runner.timeLimit = 0.2
+        // Long enough for the helper to start on a busy Mac.
+        runner.timeLimit = 1.5
         runner.builtin = { _ in
             do { try await Task.sleep(for: .seconds(30)) } catch { cancelled.fulfill(); throw error }
             return "[]"
@@ -268,28 +334,223 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
     }
 
     func testAnOpenQuestionDoesNotCount() async throws {
-        var runner = runner { _ in try await Task.sleep(for: .milliseconds(700)); return "slow" }
-        runner.timeLimit = 0.5
+        var runner = runner { _ in try await Task.sleep(for: .milliseconds(2000)); return "slow" }
+        runner.timeLimit = 1.5
         let text = try await shown("async function run(ting) { await ting.show(await ting.ask('x')) }", runner: runner)
         XCTAssertEqual(text, "slow")
     }
 
-    /// The end does not wait for JavaScript, and what the script asks after it reaches nothing.
-    func testABusyScriptIsCutOffAtTheTimeLimit() async throws {
-        var runner = runner()
-        runner.timeLimit = 0.2
+    /// The limit of the whole run comes before that of the processor time here.
+    func testTheTimeLimitKillsAnEndlessLoop() async throws {
+        let loops = ["while (true) {}", "for (;;) { try { while (true) {} } catch {} finally { continue } }", "for (;;) await null",
+                     "Array.prototype.indexOf.call({ length: Number.MAX_SAFE_INTEGER }, 1)"]
+        for loop in loops {
+            var runner = runner()
+            runner.timeLimit = 1.5
+            let start = Date()
+            let result = try await run("async function run(ting) { await ting.clipboard.write('in'); \(loop) }", runner: runner)
+            XCTAssertEqual(result, .timeout(MicroAppRunOutput()), loop)
+            XCTAssertLessThan(Date().timeIntervalSince(start), 4, loop)
+            try await assertNoHelperIsLeft()
+        }
+        XCTAssertEqual(calls.writes, Array(repeating: "in", count: loops.count), "Every loop was reached")
+        XCTAssertEqual(helpers.all.count, loops.count)
+    }
+
+    func testCancelKillsAnEndlessLoop() async throws {
+        let app = try app("async function run(ting) { await ting.clipboard.write('in'); while (true) {} }")
+        let task = Task { [runner = runner()] in await runner.run(app) }
+        try await waitUntil { calls.writes == ["in"] }
+        try await Task.sleep(for: .milliseconds(100))
         let start = Date()
-        let result = try await run("""
+        task.cancel()
+        let result = await task.value
+        XCTAssertEqual(result, .cancelled(MicroAppRunOutput()))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 1)
+        XCTAssertEqual(helpers.all.count, 1)
+        try await assertNoHelperIsLeft()
+    }
+
+    func testCancelBeforeOrDuringTheStartLeavesNothing() async throws {
+        let app = try app("async function run(ting) { while (true) {} }")
+        for delay in [0, 1, 5, 20] {
+            let task = Task { [runner = runner()] in await runner.run(app) }
+            if delay > 0 { try await Task.sleep(for: .milliseconds(delay)) }
+            task.cancel()
+            let result = await task.value
+            XCTAssertEqual(result, .cancelled(MicroAppRunOutput()), "\(delay) ms")
+        }
+    }
+
+    func testTheProcessorTimeOfAScriptIsLimited() async throws {
+        let start = Date()
+        let message = try await error("async function run(ting) { for (;;) { try { while (true) {} } catch {} } }")
+        XCTAssertEqual(message, "the script used more than 5 seconds of processor time")
+        XCTAssertGreaterThan(Date().timeIntervalSince(start), 4)
+        try await assertNoHelperIsLeft()
+    }
+
+    // MARK: Memory and size limits
+
+    func testMemoryIsLimited() async throws {
+        let message = try await error("async function run(ting) {\n    const all = []\n    for (;;) all.push(new Array(1000).fill(all.length))\n}\n")
+        XCTAssertTrue(message.contains("memory"), message)
+        // The engine lets no `catch` handle this, before the first answer and after it.
+        for start in ["", "await ting.show('x')"] {
+            let message = try await error("""
+            async function run(ting) {
+                \(start)
+                try { new Uint8Array(100 * 1024 * 1024) } catch {}
+                await ting.clipboard.write("went on")
+            }
+            """)
+            XCTAssertEqual(message, "sample.js:10: InternalError: out of memory")
+        }
+        XCTAssertEqual(calls.writes, [])
+        // Small values fill the heap to its end, where even the report of the error can get lost.
+        for value in ["{ x: all.length }", "'abc' + all.length"] {
+            let message = try await error("async function run(ting) { await ting.show('x'); const all = []; while (true) all.push(\(value)) }")
+            XCTAssertTrue(message.contains("memory"), "\(value): \(message)")
+        }
+        // The engine throws `null` when the heap is full. One of the script is still called what it is.
+        let null = try await error("async function run(ting) { throw null }")
+        XCTAssertTrue(null.contains("threw `null`"), null)
+    }
+
+    func testAnErrorInAMicrotaskFailsTheRun() async throws {
+        let message = try await error("async function run(ting) {\n    queueMicrotask(() => { throw new Error('late') })\n    await ting.show('x')\n}\n")
+        XCTAssertEqual(message, "sample.js:9: Error: late")
+    }
+
+    /// Only the two known requests may reach the engine: anything else must not run the file.
+    func testTheHelperRefusesAnUnknownRequest() throws {
+        let source = "console.log('ran'); async function run(ting) {}"
+        func answer(_ request: Data) throws -> String {
+            let running = try MicroAppJavaScriptHelper.launch(Self.tingMicro)
+            helpers.add(running.process.processIdentifier)
+            XCTAssertTrue(MicroAppJavaScriptHelper.write(request, to: running.input.fileDescriptor))
+            let output = String(decoding: running.output.readDataToEndOfFile(), as: UTF8.self)
+            try? running.input.close()
+            running.process.waitUntilExit()
+            return output
+        }
+        let good = String(decoding: MicroAppJavaScriptHelper.start("run", file: "sample.js", source: source), as: UTF8.self)
+        let ran = try answer(Data(good.utf8))
+        XCTAssertTrue(ran.contains(#""text":"ran""#) && ran.contains(#""method":"finished""#), ran)
+        let checked = try answer(MicroAppJavaScriptHelper.start("check", file: "sample.js", source: source))
+        XCTAssertTrue(checked.contains(#""method":"finished""#) && !checked.contains("ran"), checked)
+        for (part, other) in [(#""method":"run""#, #""method":"bogus""#), (#""method":"run""#, #""method":"Run""#),
+                              (#""jsonrpc":"2.0""#, #""jsonrpc":"1.0""#), (#""jsonrpc":"2.0","#, ""),
+                              (#""version":1"#, #""version":0"#)] {
+            let bad = good.replacingOccurrences(of: part, with: other)
+            XCTAssertNotEqual(bad, good)
+            let refused = try answer(Data(bad.utf8))
+            XCTAssertTrue(refused.contains(#""method":"failed""#) && !refused.contains(#""text":"ran""#), "\(other): \(refused)")
+        }
+    }
+
+    func testEndlessRecursionIsAnError() async throws {
+        let message = try await error("function deeper(n) { return deeper(n + 1) + 1 }\nasync function run(ting) { deeper(0) }\n")
+        XCTAssertTrue(message.lowercased().contains("stack"), message)
+    }
+
+    func testTooLargeMessagesFailTheirCallOnly() async throws {
+        // Short enough as text, but each of these characters takes six bytes in JSON.
+        calls.clipboard = String(repeating: "\u{1}", count: 300_000)
+        let text = try await shown("""
         async function run(ting) {
-            const end = Date.now() + 1500
-            while (Date.now() < end) {}
-            await ting.clipboard.write("late")
+            const codes = []
+            for (const call of [() => ting.show("x".repeat(1024 * 1024)), () => ting.clipboard.read(), () => ting.show("\\ud83d")]) {
+                try { await call() } catch (error) { codes.push(error.code) }
+            }
+            await ting.show(codes.join())
+        }
+        """)
+        XCTAssertEqual(text, "limit_exceeded,limit_exceeded,invalid_argument")
+    }
+
+    /// The error repeats the wrong name, which must not make the answer larger than a message.
+    /// Each call just fits, and its error would not.
+    func testAnErrorAboutAHugeNameCanBeCaught() async throws {
+        let wrong = ["ting.call('x'.repeat(1048476))", "ting.call('\\u0001'.repeat(174745))", "ting.show({ ['x'.repeat(1048500)]: 1 })"]
+        for call in wrong {
+            let text = try await shown("""
+            async function run(ting) {
+                let seen = "nothing"
+                try { await \(call) } catch (error) { seen = [error.code, error.message.length < 1048576].join() }
+                await ting.show(seen)
+            }
+            """)
+            XCTAssertEqual(text, "invalid_argument,true", call)
+        }
+    }
+
+    func testAFailureAnswerIsShortenedOnlyWhenItMust() throws {
+        func message(_ text: String) throws -> String {
+            let line = MicroAppJavaScriptHelper.answer(1, .failure(.init(.failed, text)))
+            XCTAssertLessThanOrEqual(line.count, MicroAppJavaScriptHelper.messageLimit)
+            let error = try XCTUnwrap((JSONSerialization.jsonObject(with: line) as? [String: Any])?["error"] as? [String: Any])
+            XCTAssertEqual((error["data"] as? [String: Any])?["code"] as? String, "failed")
+            return try XCTUnwrap(error["message"] as? String)
+        }
+        let fitting = String(repeating: "x", count: 1_000_000)
+        XCTAssertEqual(try message(fitting), fitting)
+        // One Character of a million scalars: a prefix of Characters would shorten nothing.
+        let marks = "e" + String(repeating: "\u{301}", count: 1_000_000)
+        XCTAssertEqual(try message(marks).unicodeScalars.count, 8001)
+    }
+
+    /// Ting reads the argument inside a message, so one level deeper than the script wrote it.
+    func testTooDeepNestingCanBeCaught() async throws {
+        for depth in [509, 510, 511, 512, 5000] {
+            let text = try await shown("""
+            async function run(ting) {
+                let value = 1
+                for (let i = 0; i < \(depth); i++) value = [value]
+                let seen = "nothing"
+                try { await ting.show({ text: value }) } catch (error) { seen = error.code }
+                await ting.show(seen)
+            }
+            """)
+            XCTAssertEqual(text, "invalid_argument", "\(depth)")
+        }
+    }
+
+    func testTextAndTheOrderOfKeysArriveUnchanged() async throws {
+        let sample = "a\u{0}\u{2028}\u{85}\r\n\t\"\\ 👩‍👩‍👧 é"
+        calls.clipboard = sample
+        var runner = runner()
+        runner.builtin = { _ in "{\"zu\": \"1\",\n \"en\": \"2\", \"de\": \"3\"}" }
+        let text = try await shown("""
+        async function run(ting) {
+            const text = await ting.clipboard.read()
+            await ting.clipboard.write(text)
+            await ting.show(Object.keys(await ting.lingva.translate({ text: "x" })).join())
         }
         """, runner: runner)
-        XCTAssertEqual(result, .timeout(MicroAppRunOutput()))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 1.2)
-        try await Task.sleep(for: .milliseconds(1700))
-        XCTAssertEqual(calls.writes, [])
+        XCTAssertEqual(text, "zu,en,de")
+        XCTAssertEqual(calls.writes.map { Array($0.utf8) }, [Array(sample.utf8)])
+    }
+
+    func testTheConsoleIsCut() async throws {
+        let result = try await run("async function run(ting) { for (let i = 0; i < 5000; i++) console.log('x'.repeat(100)); throw new Error('no') }")
+        guard case .scriptFailed(let output) = result else { return XCTFail("\(result)") }
+        XCTAssertTrue(output.stdout.hasSuffix("… (console cut)"))
+        XCTAssertLessThan(output.stdout.utf8.count, MicroAppJavaScriptEngine.consoleLimit + 100)
+        XCTAssertTrue(output.stderr.hasSuffix("Error: no"), output.stderr)
+    }
+
+    // MARK: A broken helper
+
+    func testABrokenHelperFailsTheRun() async throws {
+        // `true` ends at once, also while Ting still writes the file to it; `echo` answers with other text.
+        for (helper, expected) in [("/nonexistent/ting-micro", "could not start"), ("/usr/bin/true", "stopped unexpectedly"),
+                                   ("/bin/echo", "cannot read")] {
+            var runner = runner()
+            runner.javaScriptHelper = URL(fileURLWithPath: helper)
+            let message = try await error("async function run(ting) {}\n//" + String(repeating: "x", count: 200_000), runner: runner)
+            XCTAssertTrue(message.contains(expected), "\(helper): \(message)")
+        }
     }
 
     func testCancelEndsTheRunBeforeALateAnswer() async throws {

@@ -272,6 +272,10 @@ package struct MicroAppRunner: Sendable {
     /// The clipboard of a script with that permission. `nil`: such a call fails, because only Ting has it.
     package var readClipboard: (@MainActor @Sendable () throws -> String)?
     package var writeClipboard: (@MainActor @Sendable (String) throws -> Void)?
+    /// The `ting-micro` that runs JavaScript micro-apps.
+    package var javaScriptHelper: URL? = MicroAppJavaScriptHelper.executable
+    /// Hears the process of each script that starts (for tests, which check that it is gone afterwards).
+    package var javaScriptStarted: (@Sendable (pid_t) -> Void)?
     /// `true` when `/usr/bin/python3` is a real Python, not the stub that asks for the Command Line Tools.
     package var commandLineToolsInstalled: @Sendable () async -> Bool = { await MicroAppRunner.hasCommandLineTools() }
 
