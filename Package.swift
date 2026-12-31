@@ -28,7 +28,16 @@ let package = Package(
         // Shared execution engine for the app and the console tool.
         .target(name: "TingRuntime", dependencies: ["TingCore", .product(name: "BobukCore", package: "BobukKit")],
                 swiftSettings: [.swiftLanguageMode(.v5)]),
-        .executableTarget(name: "ting-micro", dependencies: ["TingRuntime"], path: "Sources/TingMicroCLI",
+        // QuickJS-NG, unchanged, behind a small C interface (VENDORED.md). Only ting-micro links it, so Ting
+        // itself has no JavaScript engine. The first two settings are those of its own build.
+        .target(name: "CQuickJS", path: "Sources/CQuickJS", exclude: ["VENDORED.md", "upstream/LICENSE"],
+                cSettings: [.define("_GNU_SOURCE"), .unsafeFlags(["-funsigned-char"]),
+                            // The engine narrows sizes on purpose in some 300 places; its own build does not ask.
+                            .disableWarning("shorten-64-to-32")]),
+        // The process of one JavaScript micro-app: `ting-micro js-host`.
+        .target(name: "TingJavaScript", dependencies: ["CQuickJS", "TingCore", "TingRuntime"], path: "Sources/TingJavaScript",
+                swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(name: "ting-micro", dependencies: ["TingRuntime", "TingJavaScript"], path: "Sources/TingMicroCLI",
                           swiftSettings: [.swiftLanguageMode(.v5)]),
         // Widget validation and the supervised Widga resident.
         .executableTarget(name: "ting-widgets", dependencies: [
@@ -49,7 +58,8 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(
             name: "TingServiceTests",
-            dependencies: ["Ting", "TingCore", "TingRuntime",
+            // Tests start ting-micro next to the test bundle.
+            dependencies: ["Ting", "ting-micro", "TingCore", "TingRuntime",
                            .product(name: "BobukSystem", package: "BobukKit"),
                            .product(name: "BobukUI", package: "BobukKit"),
                            .product(name: "BobukUpdates", package: "BobukKit"),

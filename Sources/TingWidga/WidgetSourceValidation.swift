@@ -6,6 +6,8 @@ extension WidgetDefinition.Source {
         guard app.id == micro else {
             throw WidgetError("micro: expected \(micro), got \(app.id)")
         }
+        // A script has no steps, so the checks below would find nothing to refuse.
+        guard app.script == nil else { throw WidgetError("JavaScript micro-apps cannot run in a widget") }
         guard app.input == .none, app.requiredContext.isEmpty, !app.readsClipboardHistory,
               app.tools.isEmpty, !app.sendsInput, !app.output.targets.contains(.clipboard) else {
             throw WidgetError("widget runs require input: none, no context, clipboard, tools or app output")

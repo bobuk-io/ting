@@ -997,7 +997,7 @@ final class AppModel {
 
     /// The file that already uses the ID or the file name of a gallery micro-app.
     private func localMicroApp(for listing: MicroAppGallery.Listing) -> MicroAppEntry? {
-        microApps.first { $0.bindingID == listing.id || $0.file == listing.fileName }
+        microApps.first { $0.shadowedBy == nil && $0.bindingID == listing.id || $0.file == listing.fileName }
     }
 
     /// Starts it as launcha does: new code asks for approval first, a broken file shows its errors.

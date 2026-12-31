@@ -122,7 +122,8 @@ extension MicroAppCatalog {
     /// The micro-apps launcha lists, in file-name order: every file of the folder except those
     /// with `hidden: true`. A working micro-app starts by its id; a broken file is listed as not
     /// working and starts by its file name, so its own errors are shown, also when its `id`
-    /// collides with another file. A broken file counts as hidden when its `hidden` key could be read.
+    /// collides with another file. A script with the id of a YAML file is left out: the YAML file is
+    /// the one to start, and Settings, the log and the check name the script. A broken file counts as hidden when its `hidden` key could be read.
     /// Bindings do not matter for the list. The name is the label of the first `micro` binding
     /// (depth-first) with a label that finds this file, else the `name` key (also of a broken
     /// file, when it could be read), else the id.
@@ -146,7 +147,7 @@ extension MicroAppCatalog {
             return nil
         }
         return entries.compactMap { entry in
-            guard !entry.isHidden else { return nil }
+            guard !entry.isHidden, entry.shadowedBy == nil else { return nil }
             let id = entry.bindingID
             if let app = entry.app {
                 let name = label(for: entry) ?? app.shownName

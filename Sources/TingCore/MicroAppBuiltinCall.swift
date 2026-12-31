@@ -98,13 +98,14 @@ public enum MicroAppBuiltinRequest: Equatable, Sendable {
 }
 
 extension MicroApp {
-    /// `true` when a step, also of a called library, is a built-in call. Only Ting itself can run it.
-    public var usesBuiltinCalls: Bool { allSteps.contains { $0.builtinCall != nil } }
+    /// `true` when a step, also of a called library, is a built-in call, and for every script. Only Ting
+    /// itself can run it, never a widget.
+    public var usesBuiltinCalls: Bool { script != nil || allSteps.contains { $0.builtinCall != nil } }
 
-    /// `true` when a step, also of a called library, hands text to Lingva's engine. The approval of
+    /// `true` when a step, also of a called library, or a script may hand text to Lingva's engine. The approval of
     /// such a micro-app holds for one engine only: see `MicroAppEntry.approvalHash(translationEngine:)`.
     public var translates: Bool {
-        allSteps.contains { $0.builtinCall == .lingvaTranslate }
+        script?.permissions.contains(.lingvaTranslate) == true || allSteps.contains { $0.builtinCall == .lingvaTranslate }
     }
 }
 

@@ -245,7 +245,8 @@ struct ApprovalBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(onCancel == nil ? "Run this micro-app?" : "Approve this micro-app?").font(.system(size: 15, weight: .semibold))
-            ApprovalWarningText(warning: warning)
+            // The other warnings speak of full rights and of Widga; neither is true for a script.
+            ApprovalWarningText(warning: app.script == nil ? warning : .script)
             ApprovalDetails(app: app, file: file, translationEngine: translationEngine)
             HStack {
                 Spacer()

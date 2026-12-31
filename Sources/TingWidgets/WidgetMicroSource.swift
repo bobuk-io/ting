@@ -36,6 +36,7 @@ struct WidgetMicroSource: Sendable {
             throw WidgetError("missing tool \(name)", category: name == "python3" ? .missingPython : .missingCommandLineTools)
         case .stepFailed(let failure) where failure.category == .swiftBuild:
             throw WidgetError(failure.note, category: .swiftBuildFailed)
+        case .script, .scriptFailed: throw WidgetError("JavaScript micro-apps cannot run in a widget")
         case .failure(let code, _): throw WidgetError("micro-app exited with \(code)")
         case .stepFailed(let failure): throw WidgetError("\(failure.stepNote): \(failure.note)", category: .stepFailed)
         }

@@ -33,7 +33,7 @@ Continue unless the user needs to decide between meaningful alternatives.
 |---|---|
 | Settings and bindings | `~/.config/ting/config.json` |
 | Widgets | `~/.config/ting/widgets/*.yaml` |
-| Micro-apps | `~/.config/ting/micro/*.yaml` |
+| Micro-apps | `~/.config/ting/micro/*.yaml` and `*.js` |
 | Libraries of micro-apps | `~/.config/ting/micro/libs/*.yaml` |
 | Problems of micro-app files | `~/.config/ting/micro-errors.log` |
 | Console tool | `/Applications/Ting.app/Contents/MacOS/ting-micro` |

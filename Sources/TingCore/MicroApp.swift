@@ -75,7 +75,7 @@ public struct MicroApp: Equatable, Sendable {
         public var shownPrompt: String { prompt ?? name }
     }
 
-    /// From the file, or the file name without `.yaml`.
+    /// From the file, or the file name without `.yaml` or `.js`.
     public var id: String
     /// From the file; `nil` when the file has no `name`.
     public var name: String?
@@ -104,11 +104,14 @@ public struct MicroApp: Equatable, Sendable {
     public var timeLimit: TimeInterval
     /// `targets` is empty when the file has no `output`: the result is not shown or copied.
     public var output: Output
-    /// The whole file text of a `steps` file, shown in the approval panel; empty for a `command` file.
+    /// The whole file text of a `steps` or `.js` file, shown in the approval panel; empty for a `command` file.
     public var source: String
     /// Every library the micro-app inherits or calls, also through other libraries. Their text
     /// is part of the approval.
     public var libraries: [MicroAppLibrarySource] = []
+    /// Set for a `.js` file, which has no `steps`: whatever runs or accepts micro-apps by their steps
+    /// must ask for it first, or it takes a script for an empty pipeline.
+    public var script: MicroAppJavaScript?
 
     /// A micro-app of one shell command.
     public init(id: String, name: String? = nil, description: String, tools: [String] = [], hidden: Bool = false, remember: Bool = true,
@@ -258,11 +261,13 @@ public enum MicroAppChecker {
     public static let outputKeys = ["to", "as", "terminal"]
 
     /// `fileName` is the file name or path; its last component is used in issues and gives the id
-    /// when the file has none.
+    /// when the file has none. A `.js` name is checked as a JavaScript micro-app (`MicroAppJavaScript`).
     public static func check(_ text: String, fileName: String,
                              libraries: MicroAppLibraries = MicroAppLibraries(),
                              maxTimeLimit: Int = MicroAppChecker.maxTimeLimit) -> Result<MicroApp, MicroAppFailure> {
-        check(text, file: (fileName as NSString).lastPathComponent, mode: .app, libraries: libraries, stack: [],
+        let file = (fileName as NSString).lastPathComponent
+        if MicroAppJavaScript.isFile(file) { return MicroAppJavaScript.check(text, file: file, maxTimeLimit: maxTimeLimit) }
+        return check(text, file: file, mode: .app, libraries: libraries, stack: [],
               maxTimeLimit: maxTimeLimit)
     }
 

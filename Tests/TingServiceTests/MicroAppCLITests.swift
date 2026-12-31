@@ -70,6 +70,19 @@ final class MicroAppCLITests: XCTestCase {
                                             workingDirectory: "/tmp", stdin: Data(input.utf8), timeLimit: 10))
     }
 
+    func testCheckReadsJavaScriptSyntax() async throws {
+        let url = try file("").deletingLastPathComponent().appendingPathComponent("sample.js")
+        let header = "/*---\nformat: ting.app/1\nname: Sample\ndescription: d\npermissions: []\n---*/\n"
+        for (code, status, output) in [("async function run(ting) {}\n", Int32(0), ": ok\n"),
+                                       ("async function run(ting) { let = = 1 }\n", 1, ":7: SyntaxError")] {
+            try (header + code).write(to: url, atomically: true, encoding: .utf8)
+            let check = try await run(["check", url.path])
+            XCTAssertEqual(check.end, .exited(status))
+            let text = String(decoding: check.stdout, as: UTF8.self)
+            XCTAssertTrue(text.hasPrefix(url.path + output), text)
+        }
+    }
+
     func testRunCheckAndNoUserState() async throws {
         // output.to must not copy anything: stdout is the console interface.
         let url = try file(header + "steps:\n  - command: tr a-z A-Z\n  - text: ${input}/${CLI_TEST_VALUE}\noutput:\n  to: [clipboard]\n")

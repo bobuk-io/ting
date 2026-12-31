@@ -10,6 +10,10 @@ Notes for the next Ting release. The release Ticket moves them into `docs/releas
 
 Thanks to [@quetz](https://github.com/quetz) (#157) for the audio source of Widga.
 
+- **Micro-apps in JavaScript.** A micro-app can now be one `.js` file next to the YAML files, for loops, conditions and error handling. It can ask, offer a list, show a result, read and write the clipboard, notify and translate with Lingva, and only with the permissions its file lists. Ting shows the whole file before the first run and asks again after any change of the file or, for a script that translates, of the translation engine. Each run gets a separate helper process with the bundled QuickJS-NG engine, 5 seconds of processor time, a 64 MiB JavaScript heap, a 1 MiB stack and an independent time limit; `Esc` stops even an endless loop. The helper is not a sandbox, so approve only scripts you trust. When a YAML file has the same id, the YAML file wins. See [JavaScript micro-apps](../micro-apps/JAVASCRIPT.md).
+
+Thanks to [@quetz](https://github.com/quetz) (#158) for JavaScript micro-apps.
+
 ## Changed
 
 - **Scratchpad: quotes and dashes stay as typed**, so commands and code are not changed.

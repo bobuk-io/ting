@@ -467,6 +467,18 @@ final class MicroAppFlowController: NSObject {
             let engine = approvedEngine
             runner.builtin = { try await builtin($0, engine) }
         }
+        // For scripts; steps get the clipboard as their input. A stopped run must not read or change it.
+        runner.readClipboard = { [weak self] in
+            guard let self, self.generation == current else { throw CancellationError() }
+            try Task.checkCancellation()
+            return self.pasteboard.string(forType: .string) ?? ""
+        }
+        runner.writeClipboard = { [weak self] text in
+            guard let self, self.generation == current else { throw CancellationError() }
+            try Task.checkCancellation()
+            self.pasteboard.clearContents()
+            self.pasteboard.setString(text, forType: .string)
+        }
         runner.keyboard = { [weak self] action in
             guard let self else { throw CancellationError() }
             try await self.deliver(action, to: target, generation: current)
