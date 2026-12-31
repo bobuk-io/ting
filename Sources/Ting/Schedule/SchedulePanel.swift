@@ -133,6 +133,9 @@ final class ScheduleController: NSObject {
     /// Why a key did nothing: over the panel, so that nothing in it moves.
     var onToast: ((String, ToastKind) -> Void)?
 
+    /// The usable part of the screen the panel is on; a test gives its own, for a panel that is on none.
+    var visibleFrame: (SchedulePanel) -> NSRect? = { $0.screen?.visibleFrame }
+
     var isOpen: Bool { model.isOpen }
 
     /// The actions of the panel and its selected event; each runs what its key does.
@@ -349,7 +352,7 @@ final class ScheduleController: NSObject {
         viewLoad?.cancel()
         // First: hiding resigns key, and that focus loss must find the panel already closed.
         model.setOpen(false, keepsPlace: keepSearch)
-        beforeCommands?.visible = nil
+        firstVisible = nil
         panel?.orderOut(nil)
     }
 
@@ -415,18 +418,41 @@ final class ScheduleController: NSObject {
 
     /// The header was dragged: the panel opens there next time, on any screen.
     func panelDidMove(_ panel: SchedulePanel, in visible: NSRect?) {
+        beforeCommands = nil
         guard let visible else { return }
         storedPanelOffset = SchedulePanelSize.offset(of: panel.frame, in: visible)
     }
 
     func resetPlace(_ panel: SchedulePanel, in visible: NSRect?) {
+        beforeCommands = nil
         storedPanelOffset = nil
         place(panel, in: visible)
     }
 
-    /// The size and the place before the first window command, for `restore`; `visible` is the screen they were on, until
-    /// the panel closes and opens on another one.
-    private var beforeCommands: (size: CGSize?, offset: CGSize?, visible: NSRect?)?
+    private static let beforeCommandsKey = "scheduleCardBeforeCommands"
+
+    /// The stored size and place before the first window command, for `restore`, also after a restart; nil when there is
+    /// nothing to restore. A value that was not stored then has no entry, so an empty dictionary is a starting point too.
+    /// What the person does by hand (a drag, a resize, a double-click on the header) removes it: the next command starts anew.
+    private var beforeCommands: (size: CGSize?, offset: CGSize?)? {
+        get {
+            guard let saved = defaults.dictionary(forKey: Self.beforeCommandsKey) else { return nil }
+            func value(_ key: String) -> CGSize? {
+                guard let pair = saved[key] as? [Double], pair.count == 2, pair.allSatisfy(\.isFinite) else { return nil }
+                return CGSize(width: pair[0], height: pair[1])
+            }
+            return (value("size"), value("offset"))
+        }
+        set {
+            firstVisible = nil
+            guard let newValue else { return defaults.removeObject(forKey: Self.beforeCommandsKey) }
+            let values = ["size": newValue.size, "offset": newValue.offset].compactMapValues { $0 }
+            defaults.set(values.mapValues { [Double($0.width), Double($0.height)] }, forKey: Self.beforeCommandsKey)
+        }
+    }
+
+    /// The screen the panel was on before the first command. Only until it closes: it opens on the one under the pointer.
+    private var firstVisible: NSRect?
 
     /// A window command while the panel is open. `WindowManager` cannot do it: it moves the window of the app in front, and
     /// the panel never brings Ting there. The result is kept as if it was dragged; another display keeps the size and the
@@ -438,12 +464,16 @@ final class ScheduleController: NSObject {
             let visible = displays[screen].visibleFrame
             if command == .restore {
                 guard let before = beforeCommands else { throw WindowManagementError.noRestoreFrame }
+                let target = firstVisible ?? visible
                 (storedPanelSize, storedPanelOffset, beforeCommands) = (before.size, before.offset, nil)
-                return place(panel, in: before.visible ?? visible)
+                return place(panel, in: target)
             }
             let target = try WindowAccessibilityWorker.destination(of: command, current: panel.frame, on: screen,
                                                                    displays: displays.map { $0.reservingStageManager(strip) }, gap: gap)
-            if beforeCommands == nil { beforeCommands = (storedPanelSize, storedPanelOffset, visible) }
+            if beforeCommands == nil {
+                beforeCommands = (storedPanelSize, storedPanelOffset)
+                firstVisible = visible
+            }
             if target.display == screen {
                 storedPanelSize = SchedulePanelSize.stored(from: target.frame.size)
                 storedPanelOffset = SchedulePanelSize.offset(of: target.frame, in: visible)
@@ -485,10 +515,11 @@ final class ScheduleController: NSObject {
         model.maxCardWidth = panel.frame.width
         guard ended else { return }
         defer { sizeAtDragStart = nil }
-        guard let before = sizeAtDragStart else { return }
+        guard let before = sizeAtDragStart, panel.frame.size != before else { return }
+        beforeCommands = nil
         storedPanelSize = SchedulePanelSize.stored(after: panel.frame.size, before: before, previous: storedPanelSize)
         // The left and the top edge move the place of a dragged panel; one in its own place is centered again.
-        if storedPanelOffset != nil, panel.frame.size != before { panelDidMove(panel, in: panel.screen?.visibleFrame) }
+        if storedPanelOffset != nil { panelDidMove(panel, in: visibleFrame(panel)) }
     }
 
     func makePanel() -> SchedulePanel {
@@ -496,7 +527,7 @@ final class ScheduleController: NSObject {
         panel.bindTheme(.ting)
         panel.onTextZoom = { [weak self, weak panel] steps in
             PanelTextScale.ting.zoom(steps)
-            if let self, let panel { self.place(panel, in: panel.screen?.visibleFrame) }
+            if let self, let panel { self.place(panel, in: self.visibleFrame(panel)) }
         }
         for (name, ended) in [(NSWindow.didResizeNotification, false), (NSWindow.didEndLiveResizeNotification, true)] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: panel, queue: .main) {
@@ -512,10 +543,10 @@ final class ScheduleController: NSObject {
                 MainActor.assumeIsolated { self?.sizeAtDragStart = panel?.frame.size }
             })
         panel.onMoved = { [weak self, weak panel] in
-            if let self, let panel { self.panelDidMove(panel, in: panel.screen?.visibleFrame) }
+            if let self, let panel { self.panelDidMove(panel, in: self.visibleFrame(panel)) }
         }
         panel.onResetPlace = { [weak self, weak panel] in
-            if let self, let panel { self.resetPlace(panel, in: panel.screen?.visibleFrame) }
+            if let self, let panel { self.resetPlace(panel, in: self.visibleFrame(panel)) }
         }
         panel.onDismiss = { [weak self] reason in self?.close(keepSearch: reason == .resignedKey) }
         panel.actionForKey = { [weak self] event, composing in self?.keyAction(event, composing: composing) }

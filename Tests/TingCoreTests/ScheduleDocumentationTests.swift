@@ -99,6 +99,30 @@ import Testing
         #expect(try text("docs/releases/v0.12.0.md").contains("**A double-click opens the details** of an event."))
     }
 
+    /// Moving the panel, and where Restore goes back to.
+    @Test func thePlaceAndRestoreAreTheSameEverywhere() throws {
+        let readme = try schedule()
+        let guide = try text("docs/CONFIGURING.md").replacingOccurrences(of: "\n", with: " ")
+        let notes = try notes(with: "**My Schedule: drag the header to move the panel.**")
+        for fact in ["Drag the header to move the panel (a double-click on it brings the panel back to its own place)",
+                     "a direct window hotkey (**Settings › Windows**) moves the panel instead of the window behind it, without Accessibility permission",
+                     "the size and place from before the first window command, also after you close the panel or restart Ting",
+                     "when you drag or resize the panel or double-click its header, the next window command starts from there"] {
+            #expect(readme.contains(fact), "README: \(fact)")
+        }
+        for fact in ["a direct window hotkey moves My Schedule, without Accessibility permission", "a move to another display is not remembered",
+                     "also after the panel was closed or Ting restarted, and then forgets them", "resets the place and keeps the size",
+                     "forgets them too: the next window command starts from there"] {
+            #expect(guide.contains(fact), "CONFIGURING: \(fact)")
+        }
+        for fact in ["A double-click on the header brings it back", "`⌘+` and `⌘−` no longer center a moved panel",
+                     "**My Schedule: window hotkeys move the open panel.**", "needs no Accessibility permission",
+                     "**My Schedule: Restore goes back to before the first window command**, also after you close the panel or restart Ting",
+                     "the next window command starts from the size and place you chose"] {
+            #expect(notes.contains(fact), "notes: \(fact)")
+        }
+    }
+
     /// The README names the test that keeps ↩ working with hidden titles, and that test is there.
     @Test func readmeNamesTheTestOfReturnWithHiddenTitles() throws {
         let readme = try schedule()
@@ -115,7 +139,7 @@ import Testing
         let parts = row.components(separatedBy: "**Calendar ideas:**")
         #expect(parts.count == 2 && parts[1].contains("](\(Self.source))"))
         // The earlier contributions stay in the same entry, before the separate credit.
-        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)", "(#146)"] {
+        for earlier in ["(#24, #25)", "(#45)", "(#97, #105, #106)", "(#108)", "(#135)", "(#140)", "(#145)", "(#146)", "(#159)"] {
             #expect(parts[0].contains(earlier), "\(earlier) is gone")
         }
         // One person, one row, and no mention outside the table.

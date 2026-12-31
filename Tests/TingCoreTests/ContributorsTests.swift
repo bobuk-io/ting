@@ -37,6 +37,7 @@ import Testing
             ("quetz", "a console command that lists what a micro-app can call", "#153"),
             ("pavel-alay", "rows that keep their height when selected", "#155"),
             ("pavel-alay", "list keys and aligned wrapped lines in Scratchpad", "#156"),
+            ("pavel-alay", "My Schedule moved with the mouse and window hotkeys", "#159"),
             ("quetz", "the default audio devices and the output volume in Widga", "#157"),
             ("quetz", "JavaScript micro-apps in a separate QuickJS-NG helper", "#158"),
         ] {
@@ -53,5 +54,6 @@ import Testing
             .map { try String(contentsOf: $0, encoding: .utf8) }
         #expect(notes.contains { $0.contains("[@pavel-alay](https://github.com/pavel-alay)") && $0.contains("#155") })
         #expect(notes.contains { $0.contains("Thanks to [@quetz](https://github.com/quetz) (#158)") })
+        #expect(notes.contains { $0.contains("Thanks to [@pavel-alay](https://github.com/pavel-alay) (#159)") })
     }
 }

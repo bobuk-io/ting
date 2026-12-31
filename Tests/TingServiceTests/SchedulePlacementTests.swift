@@ -31,6 +31,7 @@ final class SchedulePlacementTests: XCTestCase {
     private func make() -> (ScheduleController, SchedulePanel) {
         let controller = ScheduleController(model: ScheduleModel(service: MockScheduleService()), presentsWindow: false,
                                             canOpenAppURL: { _ in false }, openURL: { _ in false }, defaults: defaults)
+        controller.visibleFrame = { [screen] _ in screen }
         let panel = controller.makePanel()
         controller.place(panel, in: screen)
         panel.contentView?.layoutSubtreeIfNeeded()
@@ -204,6 +205,110 @@ final class SchedulePlacementTests: XCTestCase {
         XCTAssertEqual(panel.frame.width, own.width)
         XCTAssertTrue(displays[1].visibleFrame.contains(panel.frame))
         XCTAssertEqual(messages.count, 1)
+    }
+
+    /// Closes the panel and opens it with the pointer on the first display.
+    private func reopen(_ controller: ScheduleController, _ panel: SchedulePanel) {
+        controller.close()
+        controller.model.setOpen(true)
+        controller.place(panel, in: screen)
+    }
+
+    /// The next start of Ting: other objects over the same stored settings.
+    private func restarted() throws -> (ScheduleController, SchedulePanel, (WindowCommand) -> Void) {
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        return opened()
+    }
+
+    func testAManualChangeStartsANewRestore() throws {
+        let changes: [(String, (SchedulePanel) throws -> Void)] = [
+            ("drag", { [self] panel in
+                let area = try XCTUnwrap(areas(in: panel.contentView).first)
+                var pointer = NSPoint(x: 700, y: 800)
+                area.pointer = { pointer }
+                area.mouseDown(with: try mouse(.leftMouseDown, panel))
+                pointer = NSPoint(x: 540, y: 750)
+                area.mouseDragged(with: try mouse(.leftMouseDragged, panel))
+                area.mouseUp(with: try mouse(.leftMouseUp, panel))
+            }),
+            ("resize", { panel in
+                NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: panel)
+                // The bottom left corner.
+                let old = panel.frame
+                panel.setFrame(NSRect(x: old.minX - 80, y: old.minY - 60, width: old.width + 80, height: old.height + 60),
+                               display: false)
+                NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: panel)
+            }),
+            ("double-click", { [self] panel in
+                let area = try XCTUnwrap(areas(in: panel.contentView).first)
+                area.mouseDown(with: try mouse(.leftMouseDown, panel, clicks: 2))
+                area.mouseUp(with: try mouse(.leftMouseUp, panel, clicks: 2))
+            }),
+        ]
+        for (name, change) in changes {
+            defaults.removeObject(forKey: "scheduleCardSize")
+            defaults.set([-100.0, 40.0], forKey: "scheduleCardOffset")
+            let (controller, panel, run) = opened()
+            var messages: [String] = []
+            controller.onToast = { message, _ in messages.append(message) }
+            let first = panel.frame
+            run(.nextDisplay)
+            reopen(controller, panel)
+            XCTAssertEqual(panel.frame, first, name)
+
+            try change(panel)
+            let chosen = panel.frame
+            XCTAssertNotEqual(chosen, first, name)
+            run(.maximize)
+            XCTAssertEqual(panel.frame, screen, name)
+            run(.restore)
+            XCTAssertEqual(panel.frame, chosen, name)
+            XCTAssertEqual(make().1.frame, chosen, "\(name), reopened")
+            XCTAssertEqual(messages, [], name)
+
+            // The stored starting point goes too: the next start of Ting has nothing to restore.
+            run(.maximize)
+            try change(panel)
+            let (next, last, runNext) = try restarted()
+            next.onToast = { message, _ in messages.append(message) }
+            let kept = last.frame
+            runNext(.restore)
+            XCTAssertEqual(messages, [WindowManagementError.noRestoreFrame.localizedDescription], name)
+            XCTAssertEqual(last.frame, kept, name)
+        }
+    }
+
+    func testRestoreSurvivesARestart() throws {
+        let size = [700.0, 600.0], offset = [-150.0, 30.0]
+        for (size, offset) in [(nil, nil), (size, nil), (nil, offset), (size, offset)] as [([Double]?, [Double]?)] {
+            let name = "size \(String(describing: size)), offset \(String(describing: offset))"
+            defaults.set(size, forKey: "scheduleCardSize")
+            defaults.set(offset, forKey: "scheduleCardOffset")
+            let (_, before, run) = opened()
+            let original = before.frame
+            run(.maximize)
+
+            let (controller, panel, runNext) = try restarted()
+            var messages: [String] = []
+            controller.onToast = { message, _ in messages.append(message) }
+            XCTAssertEqual(panel.frame, screen, name)
+            // Neither Ting's own placement nor another command nor another opening is a new starting point.
+            panel.onTextZoom?(1)
+            panel.onTextZoom?(0)
+            runNext(.leftHalf)
+            reopen(controller, panel)
+            runNext(.restore)
+            XCTAssertEqual(panel.frame, original, name)
+            XCTAssertEqual(messages, [], name)
+            XCTAssertEqual(defaults.array(forKey: "scheduleCardSize") as? [Double], size, name)
+            XCTAssertEqual(defaults.array(forKey: "scheduleCardOffset") as? [Double], offset, name)
+
+            // Used up, also for the start after that.
+            let (last, _, runLast) = try restarted()
+            last.onToast = { message, _ in messages.append(message) }
+            runLast(.restore)
+            XCTAssertEqual(messages.count, 1, name)
+        }
     }
 
     func testAnotherDisplayKeepsThePlaceAndIsNotStored() {
