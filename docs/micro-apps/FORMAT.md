@@ -15,7 +15,7 @@ as `Ting.app/Contents/Resources/FORMAT.md`. To change Ting itself (key bindings,
 settings), read `CONFIGURING.md` next to it.
 
 A micro-app can also be one JavaScript file, for loops, conditions and errors that
-steps cannot express. It has its own format, `ting.app/1`: see
+steps cannot express. It needs Ting 0.15.0 or newer and has its own format, `ting.app/1`: see
 [JavaScript micro-apps](https://github.com/bobuk-io/ting/blob/main/docs/micro-apps/JAVASCRIPT.md). The rest of this document is about YAML.
 
 ## Workflow

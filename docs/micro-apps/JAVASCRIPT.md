@@ -3,7 +3,8 @@
 A micro-app can be one JavaScript file in the micro-apps folder, next to the YAML
 files. Use it when the work needs loops, conditions or error handling. For a
 command, an HTTP request or a short pipeline, use [YAML](FORMAT.md): a script
-cannot start programs or reach the network.
+cannot start programs or reach the network. It needs Ting 0.15.0 or newer; older
+versions ignore `.js` files.
 
 ```js
 /*---
