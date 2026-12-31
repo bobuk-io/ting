@@ -54,7 +54,8 @@ class Runner:
     def run(self, name, command, env=None, timeout=1500):
         """Both output streams go to one log. A failure, a timeout or a warning ends the check."""
         log = self.logs / f"{name}.log"
-        print(f"==> {name}: {' '.join(map(str, command))}", flush=True)
+        shown = [str(part) if "\n" not in str(part) else "<script>" for part in command]
+        print(f"==> {name}: {' '.join(shown)}", flush=True)
         start = time.monotonic()
         with log.open("wb") as output:
             try:

@@ -198,7 +198,7 @@ func checkJavaScriptHelper() {
 
     """
     for (name, text, expected, status) in [("good.js", source, "good.js: ok\n", Int32(0)),
-                                           ("bad.js", source + "let = = 1\n", "bad.js:14: SyntaxError", 1)] {
+                                           ("bad.js", source + "let = = 1\n", "bad.js:13: SyntaxError", 1)] {
         do { try text.write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8) } catch { require(false, "\(error)") }
         let check = output(helper, ["check", name], allowFailure: true, in: folder, environment: environment)
         require(check.status == status && check.text.hasPrefix(expected), "`ting-micro check \(name)`: exit \(check.status), \(check.text)")
