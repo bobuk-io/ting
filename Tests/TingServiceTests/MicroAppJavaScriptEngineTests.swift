@@ -382,6 +382,38 @@ final class MicroAppJavaScriptEngineTests: XCTestCase {
         }
     }
 
+    /// A shell stands for Ting: it starts the helper and is killed while the script loops. Its end alone must
+    /// stop the helper, with standard input still open in this test, and so must the end of the input alone.
+    func testTheHelperExitsWhenItsParentIsGone() async throws {
+        for parentIsKilled in [true, false] {
+            let shell = Process(), input = Pipe(), output = Pipe()
+            shell.executableURL = URL(fileURLWithPath: "/bin/sh")
+            // A background job of a shell reads /dev/null unless its input is named. The first line is its number.
+            shell.arguments = ["-c", #"exec 3<&0; "$0" js-host <&3 3<&- & echo $!; exec 3<&- </dev/null; wait"#, Self.tingMicro.path]
+            shell.environment = [:]
+            shell.standardInput = input
+            shell.standardOutput = output
+            try shell.run()
+            defer { if shell.isRunning { kill(shell.processIdentifier, SIGKILL) } }
+            let source = "async function run(ting) { console.log('in'); while (true) {} }"
+            XCTAssertTrue(MicroAppJavaScriptHelper.write(MicroAppJavaScriptHelper.start("run", file: "sample.js", source: source),
+                                                         to: input.fileHandleForWriting.fileDescriptor))
+            var seen = ""
+            while !seen.contains(#""text":"in""#) {
+                let data = output.fileHandleForReading.availableData
+                guard !data.isEmpty else { return XCTFail("the helper ended early: \(seen)") }
+                seen += String(decoding: data, as: UTF8.self)
+            }
+            let helper = try XCTUnwrap(seen.split(separator: "\n").compactMap { pid_t($0) }.first)
+            helpers.add(helper)
+            XCTAssertEqual(kill(helper, 0), 0, "The script loops")
+            // Much sooner than the limit of the processor time would end it.
+            if parentIsKilled { kill(shell.processIdentifier, SIGKILL) } else { try input.fileHandleForWriting.close() }
+            try await assertNoHelperIsLeft()
+            try? input.fileHandleForWriting.close()
+        }
+    }
+
     func testTheProcessorTimeOfAScriptIsLimited() async throws {
         let start = Date()
         let message = try await error("async function run(ting) { for (;;) { try { while (true) {} } catch {} } }")

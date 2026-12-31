@@ -105,8 +105,9 @@ after any change of the file. A script that translates is approved for the
 current engine of Lingva; another engine asks again. A call without its
 permission fails, whatever the code tries.
 
-**Approve only scripts you trust.** Each run gets a process of its own, `ting-micro`,
-with the JavaScript engine [QuickJS-NG](https://github.com/quickjs-ng/quickjs). It
+**Approve only scripts you trust.** Each run gets a separate helper process, `ting-micro`,
+with 5 seconds of processor time, a 64 MiB JavaScript heap, a 1 MiB stack and an
+independent time limit for the whole run. It has the JavaScript engine [QuickJS-NG](https://github.com/quickjs-ng/quickjs). It
 starts with the run and ends with it, also when you press Esc, the time limit passes or
 Ting quits. A loop that never ends, such as `while (true) {}`, stops with it.
 
@@ -125,7 +126,7 @@ usually ends the run, and `catch` does not see it. When no memory is left even f
 error, the script gets a plain `null` instead, which `catch` does see; or the run fails
 with a message that `run` never ends. Do not build on either: keep less in memory.
 
-The process is not a sandbox: a
+The helper is not a sandbox: a
 script gets nothing but the `ting` object, but a flaw in the engine could give hostile
 code the rights of your user account.
 

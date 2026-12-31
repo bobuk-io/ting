@@ -92,7 +92,9 @@ public struct MicroAppJavaScript: Equatable, Sendable {
                 fail(1, "the file must start with a `\(MicroAppJavaScript.opening)` line and its metadata")
                 return nil
             }
-            guard let end = lines.indices.dropFirst().first(where: { lines[$0].contains("*/") }) else {
+            // By Unicode scalars, as JavaScript reads it. A scalar such as U+0600 joins the `*` after it into
+            // one Character, and a search by Characters would not see the end of the comment.
+            guard let end = lines.indices.dropFirst().first(where: { lines[$0].unicodeScalars.contains("*/".unicodeScalars) }) else {
                 fail(1, "the metadata has no closing `\(MicroAppJavaScript.closing)` line")
                 return nil
             }

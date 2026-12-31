@@ -38,6 +38,7 @@ import Testing
             ("pavel-alay", "rows that keep their height when selected", "#155"),
             ("pavel-alay", "list keys and aligned wrapped lines in Scratchpad", "#156"),
             ("quetz", "the default audio devices and the output volume in Widga", "#157"),
+            ("quetz", "JavaScript micro-apps in a separate QuickJS-NG helper", "#158"),
         ] {
             let row = try #require(lines.first { $0.contains("](https://github.com/\(login)) |") })
             let entry = try #require(Contributors.all.first { $0.login == login })
@@ -51,5 +52,6 @@ import Testing
             .filter { $0.pathExtension == "md" }
             .map { try String(contentsOf: $0, encoding: .utf8) }
         #expect(notes.contains { $0.contains("[@pavel-alay](https://github.com/pavel-alay)") && $0.contains("#155") })
+        #expect(notes.contains { $0.contains("Thanks to [@quetz](https://github.com/quetz) (#158)") })
     }
 }

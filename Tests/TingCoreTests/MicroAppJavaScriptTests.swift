@@ -39,6 +39,8 @@ private func issues(_ text: String, file: String = "sample.js") -> [MicroAppIssu
         ("// x\n" + script(), 1, "must start with"),
         ("/*---\nformat: ting.app/1\n", 1, "no closing"),
         (script("icon: */ evil()\n"), 6, "ends the metadata comment"),
+        // One Character with the `*` in Swift, but not in JavaScript.
+        (script("icon: \u{0600}*/ evil()\n"), 6, "ends the metadata comment"),
         (script("color: red\n"), 6, "unknown key `color`"),
         (script(permissions: "[clipboard]"), 5, "`clipboard` is not a permission"),
         (script(permissions: "[notify, notify]"), 5, "listed twice"),
@@ -159,11 +161,23 @@ private func issues(_ text: String, file: String = "sample.js") -> [MicroAppIssu
 
     // MARK: Approval
 
-    @Test func theApprovalWarningSaysWhatTheProcessDoesNotProtect() {
-        let text = MicroAppApprovalWarning.script.text
-        #expect(text.contains("process of its own"))
-        #expect(text.contains("limits its time and memory"))
-        #expect(text.contains("not a sandbox"))
+    /// The approval panel and the documents promise the same limits. The numbers of the engine itself are
+    /// those of `JavaScriptHost` and `MicroAppJavaScriptHelper`, which the engine tests run into.
+    @Test func theApprovalWarningAndTheDocumentsStateTheSameLimits() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var texts = ["MicroAppApprovalWarning.swift": MicroAppApprovalWarning.script.text]
+        for path in ["SECURITY.md", "README.md", "docs/micro-apps/JAVASCRIPT.md"] {
+            texts[path] = try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        for (name, text) in texts {
+            // The documents wrap their lines.
+            let flat = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            for fact in ["separate helper process", "5 seconds of processor time", "64 MiB JavaScript heap", "1 MiB stack",
+                         "independent time limit", "not a sandbox"] {
+                #expect(flat.contains(fact), "\(name) does not say: \(fact)")
+            }
+        }
     }
 
     // MARK: Result

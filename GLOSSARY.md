@@ -65,8 +65,9 @@ The terms used for Ting in code, documents and the interface.
 - **streaming step:** a `command` or `python` step with `stream: true`; it runs
   together with the step before it and reads its output while it comes.
 - **micro-app id:** the kebab-case name a micro-app is known by: the `id` key of
-  the file, or, without it, the file name without `.yaml`. Two files with one id:
-  the first by file name works, the second is broken.
+  the file, or, without it, the file name without `.yaml` or `.js`. Two files with
+  one id: the first by file name works, the second is broken; a YAML file always
+  comes before a JavaScript file.
 - **micro-app binding:** a binding with `"micro": "<id>"` that starts a
   micro-app. It holds no code; a binding to an id that is not loaded keeps the
   config valid and shows as not working.
@@ -91,7 +92,7 @@ The terms used for Ting in code, documents and the interface.
   (`~/.config/ting/micro-errors.log`), written again on each load of the folder,
   with one `file:line: message` line per problem of a micro-app file; empty when
   all files are good.
-- **check command:** `Ting --check <file.yaml> [more files]`, a mode of the Ting
+- **check command:** `Ting --check <file.yaml|file.js> [more files]`, a mode of the Ting
   executable (`Ting.app/Contents/MacOS/Ting`) that checks micro-app files without
   starting Ting or writing any file. It prints one `file:line: message` line per
   problem, with the text of the micro-app error log, or `<file>: ok`, and exits
