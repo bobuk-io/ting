@@ -27,7 +27,7 @@ enum WidgetSizing {
         self?.blocks[id]?.receive(event)
     }
     private lazy var badges = WidgetBadgeClient(writer: reporter)
-    // Records of blocks in `selecta` or `launcha` widgets go to Ting for its panels.
+    // Records of blocks in `selecta` or `launcha` widgets and of `menuBar` go to Ting.
     private lazy var panels = WidgetPanelWriter { [reporter] items in
         let lines = items.compactMap { try? $0.line() }
         reporter.async { for line in lines { try? FileHandle.standardOutput.write(contentsOf: line) } }
@@ -334,8 +334,9 @@ enum WidgetSizing {
             case .retry(let id):
                 guard let index = self.scheduledIDs.firstIndex(of: id),
                       let surface = self.blocks[id],
-                      surface.runtimeState.canRetry else { return }
+                      surface.canRun, surface.runtimeState.canRefresh else { return }
                 surface.beginRetry()
+                self.panels.request(id)
                 self.schedule?.retry(index)
             case .hidden(let ids):
                 self.hidden = ids
@@ -462,7 +463,7 @@ enum WidgetSizing {
     }
 
     /// The resident decides itself which blocks Ting's panels see: the content of enabled
-    /// widgets marked `selecta` or `launcha`. A newly marked block sends its last record.
+    /// widgets marked `selecta` or `launcha` and the block of a `menuBar`. A newly marked block sends its last record.
     private func markPanelBlocks() {
         for id in panels.mark(session.layer.panelBlocks(disabled: requestedSwitches)) {
             guard let block = blocks[id], block.canRun, let record = block.lastRecord else { continue }

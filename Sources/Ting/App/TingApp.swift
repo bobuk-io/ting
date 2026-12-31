@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let model = AppModel.shared
     private var widga: WidgaController?
     private var statusItem: StatusItemController?
+    private var widgetItems: WidgetStatusItemController?
     private lazy var restartPrompt = RestartPromptController(monitor: model.replacement)
     private lazy var welcome = WelcomeWindowController(model: model)
 
@@ -36,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = StatusItemController(model: model,
                                           openSettings: { SettingsOpener.open() },
                                           openWelcome: { [weak self] in self?.welcome.show() })
+        widgetItems = WidgetStatusItemController(model: model)
         if model.needsLeader { welcome.show() } else if model.config.leaders.isEmpty { SettingsOpener.open() }
         // Started by the Homebrew update helper: show the command, the output and the result of that run.
         HomebrewLaunch.showResultIfRequested(app: .ting, theme: .ting)
@@ -50,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { @MainActor [model] in model.replacement.terminationCancelled() }
             return .terminateCancel
         }
+        widgetItems?.stop()
         widga?.shutdown()
         widga = nil
         model.clipbawd.finishStorage { [model] in

@@ -85,7 +85,7 @@ public enum SettingsCatalog {
         .init(id: "links", page: .clipbawd, title: "Link previews", keywords: "clipboard clipbawd fetch titles icons images network"),
         .init(id: "chatta", page: .chatta, title: "Chatta agent chat", keywords: "chatta ai agent chat without history private temporary not saved acp antigravity codex claude pi kimi gemini opencode model effort hotkey idle timeout sandbox tools web search configure text size font zoom scale bigger smaller send return enter key"),
         .init(id: "micro-apps", page: .microApps, title: "Micro-apps and permissions", keywords: "folder yaml errors broken reload agent prompt accessibility automation timeout max width text font size panel result"),
-        .init(id: "widga", page: .widga, title: "Widga widgets and layout", keywords: "widgets bar desktop panel folder yaml status enable disable layout notch clock reload configure agent prompt renderer"),
+        .init(id: "widga", page: .widga, title: "Widga widgets and layout", keywords: "widgets bar menu desktop panel folder yaml status enable disable layout notch clock reload configure agent prompt renderer"),
         .init(id: "config", page: .advanced, title: "Configuration file", keywords: "json path location finder editor reload ting_config"),
         .init(id: "backup", page: .advanced, title: "Import and export", keywords: "backup configuration json restore"),
     ]

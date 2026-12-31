@@ -81,6 +81,18 @@ import TingWidga
         #expect(selection.widgets.contains("side") && selection.blocks.contains("jobs"))
         #expect(!selection.visible.contains("side") && selection.visible.contains("bar"))
         #expect(layout.panelWarnings.isEmpty)
+        // `menuBar` adds only its own block, for an enabled widget, also without a desktop window.
+        let status = try WidgetLayout.parse(layoutYAML.replacingOccurrences(of: "content: [secret]", with: """
+        desktop: false
+            content: [secret, extra]
+            menuBar:
+              block: secret
+              icon: tray
+        """))
+        #expect(status.panelBlocks(disabled: []) == ["clock", "jobs", "badge", "secret"])
+        #expect(status.panelBlocks(disabled: ["plain"]) == ["clock", "jobs", "badge"])
+        #expect(status.menuBarWidgets(disabled: []).map(\.id) == ["plain"])
+        #expect(status.panelWarnings.isEmpty)
         for bad in ["selecta: yes", "desktop: 0"] {
             #expect(throws: YAMLError.self) {
                 try WidgetLayout.parse(layoutYAML.replacingOccurrences(of: "selecta: true\n    content: [clock", with: bad + "\n    content: [clock"))
@@ -159,6 +171,45 @@ import TingWidga
         #expect(empty.blocks[1].failure == .timeout && empty.blocks[1].snapshot == nil && !empty.isStale && !empty.isWaiting)
     }
 
+    /// The menu bar item: a retry or a restart alone does not make the data of before the failure good again.
+    @Test func menuBarKeepsLastGoodDataMarkedUntilANewResult() {
+        var freshness = WidgetMenuBarFreshness()
+        func state(_ report: WidgetMenuBarState.Report, at: Date?, hidesErrors: Bool = false) -> WidgetMenuBarState {
+            var input = WidgetMenuBarState.Input(name: "jobs")
+            input.text = at.map { _ in "3  open\njobs" }
+            input.hasData = at != nil
+            input.report = report
+            input.isOutdated = freshness.observe(report, updated: at, hidesErrors: hidesErrors)
+            input.hidesErrors = hidesErrors
+            input.canRefresh = true
+            return WidgetMenuBarState(input)
+        }
+        let empty = state(.waiting, at: nil)
+        #expect(empty.title == "jobs" && empty.mark == .waiting && empty.accessibilityLabel == "jobs, Waiting for data")
+        // The first record comes just before the resident's report of it.
+        #expect(state(.waiting, at: now).mark == nil)
+        let good = state(.current, at: now)
+        #expect(good.title == "3 open jobs" && good.mark == nil && !good.isStale && good.tooltip == "jobs: Up to date")
+        #expect(!state(.refreshing, at: now).isStale)
+
+        let failed = state(.problem(.failed("Too slow.")), at: now)
+        #expect(failed.title == "3 open jobs" && failed.mark == .failure && failed.isStale)
+        #expect(failed.tooltip == "jobs: Update failed · showing old data\nToo slow.")
+        #expect(failed.accessibilityLabel == "jobs, 3 open jobs, Update failed · showing old data, Too slow.")
+        #expect(failed.enabledActions == [.refresh, .reload])
+        for report in [WidgetMenuBarState.Report.refreshing, .unknown, .waiting] {
+            #expect(state(report, at: now).mark == .stale, "\(report)")
+        }
+        #expect(state(.refreshing, at: now + 5).mark == nil)
+        #expect(state(.current, at: now + 5).mark == nil)
+        // Errors off hides the mark; the menu still says what happened.
+        let quiet = state(.problem(.failed("Too slow.")), at: now + 5, hidesErrors: true)
+        #expect(quiet.mark == nil && !quiet.isStale && quiet.status == "Update failed")
+        // A lock replaces the data, and only its own action is there.
+        let locked = state(.problem(.approval(micro: "job-status")), at: now + 5, hidesErrors: true)
+        #expect(locked.title == "jobs" && locked.mark == .locked && locked.enabledActions == [.approve])
+    }
+
     @Test func ageShowsOnlyWhenDataMayBeOld() throws {
         var input = try input(states: ["clock": .visible, "jobs": .visible])
         // A scheduled source (1m) is stale past two intervals; the clock never is.
@@ -166,6 +217,14 @@ import TingWidga
         #expect(WidgetPanels.selectaRows(input)[0].isStale == false)
         input.cache["jobs"] = try entry("jobs", "bad", age: 121, in: input)
         #expect(WidgetPanels.selectaRows(input)[0].age == 121)
+        // The menu bar uses the same rule and wakes up for it: exactly two intervals are still on time.
+        let clock = try #require(input.definitions["clock"]?.source), jobs = try #require(input.definitions["jobs"]?.source)
+        #expect(WidgetPanels.overdueDate(jobs, at: now) == now + 120)
+        #expect(!WidgetPanels.isOverdue(jobs, at: now - 120, now: now))
+        let once = WidgetDefinition.Source(micro: "once", interval: nil, decode: .auto)
+        for source in [clock, try #require(input.definitions["badge"]?.source), try #require(input.definitions["secret"]?.source), once] {
+            #expect(WidgetPanels.overdueDate(source, at: now) == nil)
+        }
         // After a resident restart, old data is dimmed until the first new record.
         input.cache = ["clock": try entry("clock", "1", age: 4, previousRun: true, in: input)]
         input.states = [:]

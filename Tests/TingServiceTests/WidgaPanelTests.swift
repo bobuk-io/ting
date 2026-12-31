@@ -275,4 +275,224 @@ import TingWidga
                        LaunchaRow.widgetPreviewRowHeight + 2 * PickerMetrics.rowHeight)
         XCTAssertEqual(LaunchaRow.listHeight([widget, app], previews: [:]), 2 * PickerMetrics.rowHeight)
     }
+
+    // MARK: Menu bar items
+
+    /// Records what the menu bar would show.
+    private final class RecordedItem: WidgetStatusItemPresenting {
+        let id: String
+        var menu: NSMenu?
+        private(set) var state: WidgetMenuBarState?
+        private(set) var removed = false
+
+        init(_ id: String) { self.id = id }
+        func show(_ state: WidgetMenuBarState) { self.state = state }
+        func remove() { removed = true }
+
+        /// Opens the menu and returns its rows; an unavailable action has a minus.
+        func rows() -> [String] {
+            guard let menu else { return [] }
+            menu.delegate?.menuNeedsUpdate?(menu)
+            return menu.items.map { $0.isSeparatorItem ? "—" : ($0.action != nil && !$0.isEnabled ? "-" : "") + $0.title }
+        }
+
+        func choose(_ title: String) throws {
+            _ = rows()
+            let row = try XCTUnwrap(menu?.items.first { $0.title == title })
+            _ = try XCTUnwrap(row.target as? NSObject).perform(XCTUnwrap(row.action), with: row)
+        }
+    }
+
+    @MainActor private struct MenuFixture {
+        let temp: TemporaryDirectory
+        let model: AppModel
+        let approvals: URL
+        let approvalPanel: LaunchaWidgetApprovalTests.RecordingApprovals
+    }
+
+    /// `jobs` has a `menuBar`, no desktop window and an unapproved one-shot or periodic micro-app; its
+    /// child `kid` puts the clock into the menu bar.
+    private func menuFixture(interval: String = "  interval: 1m\n", command: String = "echo '{}'") async throws -> MenuFixture {
+        _ = NSApplication.shared
+        let temp = try TemporaryDirectory()
+        let config = try temp.file("config.json")
+        try Data(#"{"widga":{"enabled":true},"showMenuBarIcon":false}"#.utf8).write(to: config)
+        let approvals = temp.url.appendingPathComponent("approvals.json")
+        let flow = MicroAppFlowController(approvals: MicroAppApprovalStore(url: approvals),
+                                          values: MicroAppValueStore(url: temp.url.appendingPathComponent("values.json")),
+                                          presentsWindow: false, frontmost: { nil })
+        let panel = LaunchaWidgetApprovalTests.RecordingApprovals()
+        let model = AppModel(presentsWindows: false, store: ConfigStore(url: config),
+                             hotkeys: HotkeyService(register: { _, _ in .active }), microAppFlow: flow, widgetApprovals: panel)
+        let micro = model.microStore.folderURL, widgets = model.widgaStore.folderURL
+        for folder in [micro, widgets] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        try Data("format: ting.microapp/2\nid: job-status\ndescription: Demo\ninput: none\ncommand: |\n  \(command)\n".utf8)
+            .write(to: micro.appendingPathComponent("job-status.yaml"))
+        try Data(Self.clock.utf8).write(to: widgets.appendingPathComponent("clock.yaml"))
+        try Data(Self.jobs.replacingOccurrences(of: "  interval: 1m\n", with: interval).utf8)
+            .write(to: widgets.appendingPathComponent("jobs.yaml"))
+        try Data("""
+        format: ting.widga.layer/1
+        widgets:
+          - id: jobs
+            relativeTo: screen:top
+            anchor: top
+            desktop: false
+            content: [jobs]
+            menuBar:
+              block: jobs
+              icon: tray
+              text: "{state}"
+              tooltip: "Jobs: {state}"
+          - id: kid
+            relativeTo: widget:jobs:bottom
+            anchor: top
+            content: [clock]
+            menuBar:
+              block: clock
+              text: "{time}"
+        """.utf8).write(to: widgets.appendingPathComponent("layout.yaml"))
+        model.start()
+        await model.widgaStore.pendingReload?.value
+        XCTAssertEqual(model.widgaCatalog?.issues, [])
+        return MenuFixture(temp: temp, model: model, approvals: approvals, approvalPanel: panel)
+    }
+
+    private func approveJobs(_ f: MenuFixture) throws {
+        let entry = try XCTUnwrap(f.model.microApps.first { $0.app?.id == "job-status" })
+        f.model.setMicroAppApproval(entry, approved: true)
+        XCTAssertTrue(f.model.isMicroAppApproved(entry))
+    }
+
+    private func wait(_ message: String, _ condition: () -> Bool) async throws {
+        // Up to 15 s: a busy machine starts the helper slowly.
+        for _ in 0..<750 where !condition() { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(condition(), message)
+    }
+
+    func testMenuBarItemsFollowTheSwitchesAndGateTheirActions() async throws {
+        let f = try await menuFixture()
+        let model = f.model
+        defer { model.widgaStore.stopWatching(); f.temp.remove() }
+        var made: [RecordedItem] = []
+        var performed: [String] = []
+        var time = Date(timeIntervalSince1970: 1_800_000_000)
+        let controller = WidgetStatusItemController(model: model, makeItem: { id in
+            made.append(RecordedItem(id))
+            return made[made.count - 1]
+        }, perform: { performed.append("\($0) \($1.id)") }, now: { time })
+        defer { controller.stop() }
+        func live() -> [String] { made.filter { !$0.removed }.map(\.id) }
+
+        // Ting's own icon is off and `jobs` has no desktop window: both items are there.
+        XCTAssertEqual(live(), ["jobs", "kid"])
+        let jobs = try XCTUnwrap(made.first)
+        XCTAssertEqual(jobs.rows(), ["jobs", "Needs approval", "Review the micro-app job-status before it can run.", "No data yet", "—",
+                                     "-Refresh Now", "Review Approval…", "-Reload Widga"])
+        XCTAssertEqual(jobs.state?.mark, .locked)
+        // Opening the menu does nothing by itself.
+        XCTAssertEqual(performed, [])
+        try jobs.choose("Refresh Now")
+        XCTAssertEqual(performed, [], "an unavailable action does nothing")
+        try jobs.choose("Review Approval…")
+        XCTAssertEqual(performed, ["approve jobs"])
+
+        // Approved, then a result; a minute source is late after two minutes without another result.
+        try approveJobs(f)
+        let data = Data(#"{"state":""}"#.utf8)
+        let block = try WidgetDefinition.parse(Self.jobs)
+        model.widgaStates = ["jobs": .hidden, "clock": .visible]
+        model.widgaPanelData["jobs"] = .init(data: data, snapshot: try WidgetSnapshot(widget: block, data: data), at: time)
+        controller.refresh()
+        XCTAssertEqual(jobs.state?.title, "")
+        XCTAssertEqual(jobs.state?.icon, "tray", "an empty text leaves the icon to click")
+        XCTAssertEqual(jobs.state?.tooltip, "Jobs:\njobs: Up to date")
+        XCTAssertEqual(jobs.rows().suffix(5), ["Updated 0 s ago", "—", "Refresh Now", "-Review Approval…", "-Reload Widga"])
+        XCTAssertEqual(controller.nextCheck, time + 120)
+        time += 121
+        controller.refresh()
+        XCTAssertEqual(jobs.state?.mark, .stale)
+        XCTAssertEqual(jobs.rows()[1...2], ["Update is overdue · showing old data", "Updated 2 min ago"])
+        model.widgaStates["jobs"] = .timeout
+        controller.refresh()
+        XCTAssertEqual(jobs.state?.mark, .failure)
+        XCTAssertEqual(jobs.rows()[2], "The micro-app exceeded its time limit.")
+        XCTAssertNotNil(NativeWidgetStatusItem.image(icon: "tray", mark: .failure))
+
+        // A reload keeps the items. Hiding one leaves the settings of the resident alone.
+        model.reloadWidgaCatalog()
+        await model.widgaStore.pendingReload?.value
+        controller.refresh()
+        XCTAssertEqual(made.count, 2)
+        let resident = model.config.widga.residentSettings
+        model.setWidgetMenuBarVisible(false, id: "jobs")
+        controller.refresh()
+        XCTAssertEqual(live(), ["kid"])
+        XCTAssertEqual(model.config.widga.residentSettings, resident)
+        XCTAssertEqual(try ConfigStore(url: model.store.url).load().get().widga.hiddenMenuBar, ["jobs"])
+        model.setWidgetMenuBarVisible(true, id: "jobs")
+        controller.refresh()
+        XCTAssertEqual(live(), ["kid", "jobs"])
+        // Desktop visibility does not matter; a disabled parent takes its child along.
+        model.toggleWidget("kid")
+        controller.refresh()
+        XCTAssertEqual(live(), ["kid", "jobs"])
+        model.setWidgetEnabled(false, id: "jobs")
+        controller.refresh()
+        XCTAssertEqual(live(), [])
+        model.setWidgetEnabled(true, id: "jobs")
+        controller.refresh()
+        XCTAssertEqual(live(), ["jobs", "kid"])
+        let layout = model.widgaStore.folderURL.appendingPathComponent("layout.yaml")
+        let yaml = try String(contentsOf: layout, encoding: .utf8)
+        // `kid` loses its last three lines, the `menuBar`.
+        try (yaml.split(separator: "\n").dropLast(3).joined(separator: "\n") + "\n")
+            .write(to: layout, atomically: true, encoding: .utf8)
+        model.reloadWidgaCatalog()
+        await model.widgaStore.pendingReload?.value
+        controller.refresh()
+        XCTAssertEqual(live(), ["jobs"])
+        model.update { $0.widga.enabled = false }
+        controller.refresh()
+        XCTAssertEqual(live(), [])
+    }
+
+    /// The whole way with the real resident: a result reaches the item, and Refresh Now runs the
+    /// healthy one-shot source again through the resident's schedule, once per click.
+    func testMenuBarShowsAResidentResultAndRefreshesIt() async throws {
+        let f = try await menuFixture(interval: "", command: #"echo run >> "$RUNS"; echo "{\"state\":\"run $(wc -l < "$RUNS" | tr -d ' ')\"}""#
+            .replacingOccurrences(of: "$RUNS", with: "RUNS_FILE"))
+        let model = f.model
+        defer { model.widgaStore.stopWatching(); f.temp.remove() }
+        let runs = f.temp.url.appendingPathComponent("runs")
+        let program = model.microStore.folderURL.appendingPathComponent("job-status.yaml")
+        try String(contentsOf: program, encoding: .utf8).replacingOccurrences(of: "RUNS_FILE", with: runs.path)
+            .write(to: program, atomically: true, encoding: .utf8)
+        model.reload()
+        await model.widgaStore.pendingReload?.value
+        let helper = Bundle(for: Self.self).bundleURL.deletingLastPathComponent().appendingPathComponent("ting-widgets")
+        let resident = WidgaController(model: model, helper: helper)
+        defer { resident.shutdown() }
+        var made: [RecordedItem] = []
+        let controller = WidgetStatusItemController(model: model, makeItem: { id in
+            made.append(RecordedItem(id))
+            return made[made.count - 1]
+        })
+        defer { controller.stop() }
+        let jobs = try XCTUnwrap(made.first { $0.id == "jobs" })
+
+        try await wait("the resident reports the lock") { model.widgaStates["jobs"] == .needsApproval }
+        try jobs.choose("Refresh Now")
+        try jobs.choose("Review Approval…")
+        try await wait("the existing approval panel opens") { !f.approvalPanel.reviews.isEmpty }
+        XCTAssertEqual(f.approvalPanel.reviews.first?.sources.map(\.id), ["job-status"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: runs.path), "nothing runs before the approval")
+        f.approvalPanel.approve()
+
+        try await wait("first result") { jobs.state?.title == "run 1" && jobs.state?.status == "Up to date" }
+        try jobs.choose("Refresh Now")
+        try await wait("second result") { jobs.state?.title == "run 2" && jobs.state?.status == "Up to date" }
+        XCTAssertEqual(try String(contentsOf: runs, encoding: .utf8), "run\nrun\n")
+        XCTAssertEqual(made.map(\.id), ["jobs", "kid"])
+    }
 }

@@ -84,6 +84,11 @@ import TingWidga
         #expect(feed.offer(id: "jobs", data: data, at: at + 90, freshness: 60, now: 90) == .skip)
         #expect(feed.offer(id: "jobs", data: Data("failed".utf8), at: at + 91, freshness: 60, now: 91)
                 == .send(.init(id: "jobs", data: Data("failed".utf8), at: at + 91)))
+        // Refresh Now on a one-shot: its unchanged answer moves the time once, within the same limit.
+        feed.request("jobs")
+        #expect(feed.offer(id: "jobs", data: Data("failed".utf8), at: at + 91.5, now: 91.5) == .wait(until: 92))
+        #expect(feed.due(now: 92) == [.init(id: "jobs", data: nil, at: at + 91.5)])
+        #expect(feed.offer(id: "jobs", data: Data("failed".utf8), at: at + 95, now: 95) == .skip)
     }
 
     @MainActor @Test func writerFlushesHeldLines() async throws {

@@ -396,7 +396,8 @@ public struct MicroAppsSettings: Equatable, Sendable, Codable {
 }
 
 /// Widga's global switch and per-widget overrides.
-/// JSON: {"enabled": Bool, "disabled": [widget id], "suppressedFailures": [block id]}.
+/// JSON: {"enabled": Bool, "disabled": [widget id], "suppressedFailures": [block id],
+///        "hiddenMenuBar": [widget id]}.
 /// The subsystem defaults to off.
 public struct WidgaSettings: Equatable, Sendable, Codable {
     public static let allWidgets = "widga"
@@ -411,6 +412,8 @@ public struct WidgaSettings: Equatable, Sendable, Codable {
     public var enabled = false
     public private(set) var disabled: [String] = []
     public private(set) var suppressedFailures: [String] = []
+    /// Widgets whose `menuBar` item is off. A new widget shows its item.
+    public private(set) var hiddenMenuBar: [String] = []
 
     public init() {}
 
@@ -430,13 +433,29 @@ public struct WidgaSettings: Equatable, Sendable, Codable {
 
     public func isFailureSuppressed(_ id: String) -> Bool { suppressedFailures.contains(id) }
 
-    private enum CodingKeys: String, CodingKey { case enabled, disabled, suppressedFailures }
+    public mutating func setMenuBarVisible(_ visible: Bool, for id: String) {
+        var ids = Set(hiddenMenuBar)
+        if visible { ids.remove(id) } else { ids.insert(id) }
+        hiddenMenuBar = ids.sorted()
+    }
+
+    public func isMenuBarVisible(_ id: String) -> Bool { !hiddenMenuBar.contains(id) }
+
+    /// The part that the resident runs by. Menu bar visibility never starts, stops or informs it.
+    public var residentSettings: Self {
+        var settings = self
+        settings.hiddenMenuBar = []
+        return settings
+    }
+
+    private enum CodingKeys: String, CodingKey { case enabled, disabled, suppressedFailures, hiddenMenuBar }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
         disabled = Array(Set(try container.decodeIfPresent([String].self, forKey: .disabled) ?? [])).sorted()
         suppressedFailures = Array(Set(try container.decodeIfPresent([String].self, forKey: .suppressedFailures) ?? [])).sorted()
+        hiddenMenuBar = Array(Set(try container.decodeIfPresent([String].self, forKey: .hiddenMenuBar) ?? [])).sorted()
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -444,6 +463,7 @@ public struct WidgaSettings: Equatable, Sendable, Codable {
         if enabled { try container.encode(true, forKey: .enabled) }
         if !disabled.isEmpty { try container.encode(disabled, forKey: .disabled) }
         if !suppressedFailures.isEmpty { try container.encode(suppressedFailures, forKey: .suppressedFailures) }
+        if !hiddenMenuBar.isEmpty { try container.encode(hiddenMenuBar, forKey: .hiddenMenuBar) }
     }
 }
 

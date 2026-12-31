@@ -102,6 +102,15 @@ import Testing
         #expect(config.widga.disabled == ["job", "weather"])
         #expect(try ConfigCodec.decode(ConfigCodec.encode(config)) == config)
         #expect(throws: ConfigError.self) { try decode(#"{"widga":{"enabled":"yes"}}"#) }
+        // An older file shows every menu bar item. Hiding one is saved and is no concern of the resident.
+        #expect(config.widga.hiddenMenuBar.isEmpty && config.widga.isMenuBarVisible("job"))
+        let before = config
+        config.widga.setMenuBarVisible(false, for: "job")
+        #expect(!config.widga.isMenuBarVisible("job") && config.widga.isMenuBarVisible("clock"))
+        #expect(try ConfigCodec.decode(ConfigCodec.encode(config)) == config)
+        #expect(config.widga.residentSettings == before.widga)
+        config.widga.setMenuBarVisible(true, for: "job")
+        #expect(config == before)
     }
     /// ⇧ with a key is a key of its own; "T" stays "t" (#73).
     @Test func shiftKeysAreDistinctBindings() throws {

@@ -138,9 +138,14 @@ public enum WidgetPanels {
 
     /// Only a scheduled micro-app goes stale by time. A quiet stream, the clock, badges and
     /// one-shot runs are normal.
-    static func isOverdue(_ source: WidgetDefinition.Source, at: Date, now: Date) -> Bool {
-        guard !source.isStream, source.system == nil, let interval = source.interval else { return false }
-        return now.timeIntervalSince(at) > 2 * interval
+    public static func isOverdue(_ source: WidgetDefinition.Source, at: Date, now: Date) -> Bool {
+        overdueDate(source, at: at).map { now > $0 } ?? false
+    }
+
+    /// The last moment when a record from `at` is still on time; nil when it never gets overdue.
+    public static func overdueDate(_ source: WidgetDefinition.Source, at: Date) -> Date? {
+        guard !source.isStream, source.system == nil, let interval = source.interval else { return nil }
+        return at + 2 * interval
     }
 
     /// "12 min ago", in the style of the Selecta meeting rows.

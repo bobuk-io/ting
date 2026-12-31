@@ -683,7 +683,7 @@ Only micro-apps launched in Ting can use this step. Widga sources and
 #### Lists from JSON: `entries` and `map`
 
 Two options of a `json` step turn the value at its path into a list, such as the
-options of `choose`. They need a Ting newer than 0.13.0; older versions refuse the file.
+options of `choose`. They need a Ting newer than 0.13.1; older versions refuse the file.
 
 | Key | Value |
 |---|---|
@@ -846,12 +846,12 @@ given. Inside, the library sees only its own params and steps.
 
 A `call` name with a `:` runs a function of Ting instead of a library. These use
 Lingva with the languages, engine and key of **Settings › Lingva**, which must be
-on. They need a Ting newer than 0.13.0.
+on. They need a Ting newer than 0.13.1.
 
 | Call | Params | Output |
 |---|---|---|
 | `lingva:languages` | none | Lingva's languages in their order: `[{"code": "en", "name": "English"}, …]`. |
-| `lingva:translate` | `text`, `from`, `to`, all optional | With `to`, the translation as text. Without it, one translation per language of Lingva: `{"en": "Hello", "ru": "Привет"}`. |
+| `lingva:translate` | `text`, `from`, `to`, all optional | With `to`, the translation as text. Without it, a JSON object keyed by language code, for every language of Lingva: `{"en": "Hello", "ru": "Привет"}`. |
 
 - `text` is the step's input by default. It is translated as given, without Lingva's
   layout and spelling fixes. Blank text fails.
@@ -952,7 +952,8 @@ or in `--libs DIR`.
 `/Applications/Ting.app/Contents/MacOS/Ting --check FILE.yaml` gives the same
 result.
 
-`calls` lists every name a `call` step can use, without running anything:
+`calls` lists every name a `call` step can use, without running anything. It needs a
+Ting newer than 0.13.1:
 
 ```text
 Built-in:
@@ -978,7 +979,8 @@ with your full rights.
 
 `--json` prints the same as one object: the list as `builtin`, `libraries` (both
 with full details) and `problems`, or the details of `NAME`. A library with
-problems is left out of the list and reported on stderr.
+problems is left out of the list and reported on stderr. A problem can quote the wrong
+value from the file, as with `check`.
 
 Exit codes of `calls`:
 

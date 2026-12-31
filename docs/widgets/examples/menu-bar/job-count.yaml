@@ -1,0 +1,9 @@
+format: ting.widga.block/1
+id: job-count
+description: Open jobs from a demo micro-app
+source:
+  micro: demo-jobs
+  interval: 5m
+  decode: json
+view:
+  text: "{open} open jobs"

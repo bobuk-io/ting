@@ -255,7 +255,7 @@ struct MicroAppInteractionBody: View {
         }
     }
 
-    private func row(_ choice: MicroAppInteraction.Choice) -> some View {
+    func row(_ choice: MicroAppInteraction.Choice) -> some View {
         let selected = model.selectedID == choice.id
         let marked = model.marked.contains(choice.id)
         return HStack(spacing: 0) {
@@ -284,19 +284,20 @@ struct MicroAppInteractionBody: View {
                         if let icon = choice.icon { IconView(icon, size: 28) } else { Color.clear.frame(width: 28, height: 28) }
                     }
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(choice.title).lineLimit(2)
+                        HStack(spacing: 10) {
+                            Text(choice.title).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+                            // On the title's line, so the subtitle has the whole width.
+                            if !model.hasTrailing { checkmark(selected) }
+                        }
                         if let subtitle = choice.subtitle {
                             Text(subtitle).font(.caption).foregroundStyle(Color.tingMuted).lineLimit(2)
                         }
                     }
-                    .frame(minWidth: 80, alignment: .leading)
-                    Spacer(minLength: 0)
+                    .frame(minWidth: 80, maxWidth: .infinity, alignment: .leading)
                     if let trailing = choice.trailing {
                         Text(trailing).monospacedDigit().foregroundStyle(Color.tingMuted).lineLimit(1).layoutPriority(1)
                     }
-                    if !model.isMultiple, selected || model.hasTrailing {
-                        Image(systemName: "checkmark").foregroundStyle(Color.tingAmber).opacity(selected ? 1 : 0)
-                    }
+                    if model.hasTrailing { checkmark(selected) }
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -307,6 +308,15 @@ struct MicroAppInteractionBody: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(selected ? Color.tingAmber.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    /// Always takes its place, so selecting a row never wraps its text anew. A `multiple` list has marks instead.
+    @ViewBuilder
+    private func checkmark(_ selected: Bool) -> some View {
+        if !model.isMultiple {
+            Image(systemName: "checkmark").foregroundStyle(Color.tingAmber).opacity(selected ? 1 : 0)
+                .accessibilityHidden(!selected)
+        }
     }
 }
 

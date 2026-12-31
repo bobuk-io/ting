@@ -1,6 +1,6 @@
 /// The state of one block, reported by the resident in its state map.
 /// Source data stays in the resident, except the records of blocks in widgets marked
-/// `selecta` or `launcha`: those reach Ting as `WidgetPanelData` lines for its panels.
+/// `selecta` or `launcha` and the block of a `menuBar`: those reach Ting as `WidgetPanelData` lines.
 public enum WidgetRuntimeState: String, Codable, Sendable {
     case needsApproval, waiting, retrying, visible, hidden, hiddenByStyle, failed
     case invalidJSON, bindingFailed, tooLarge, invalidSize, timeout, stepFailed
@@ -32,6 +32,15 @@ public enum WidgetRuntimeState: String, Codable, Sendable {
         switch self {
         case .accessibilityRequired, .dockUnavailable, .failed, .timeout, .stepFailed, .invalidJSON, .tooLarge, .bindingFailed: true
         default: false
+        }
+    }
+
+    /// A fresh result may be requested now: also from a healthy block, never past a missing
+    /// approval, a request in flight or a failed build, which waits for Reload.
+    public var canRefresh: Bool {
+        switch self {
+        case .visible, .hidden, .hiddenByStyle, .invalidSize: true
+        default: canRetry
         }
     }
 }

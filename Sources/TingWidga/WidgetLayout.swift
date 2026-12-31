@@ -14,6 +14,17 @@ public struct WidgetLayout: Equatable, Sendable {
         }
     }
 
+    /// The widget's item in the macOS menu bar: `icon`, `text` or both, from one block of the widget.
+    public struct MenuBar: Equatable, Sendable {
+        static let keys = ["block", "icon", "text", "tooltip"]
+        /// One of the widget's own `content` blocks.
+        public let block: String
+        /// An SF Symbol name.
+        public let icon: String?
+        public let text: WidgetTemplate?
+        public let tooltip: WidgetTemplate?
+    }
+
     public struct Widget: Equatable, Sendable {
         public enum Target: Equatable, Sendable {
             case area(WidgetDefinition.Placement.Area), widget(String), block(String)
@@ -30,6 +41,7 @@ public struct WidgetLayout: Equatable, Sendable {
         public let selecta: Bool
         /// False keeps the widget off the desktop. Its sources still run for the panels.
         public let desktop: Bool
+        public let menuBar: MenuBar?
         public let root: String
         public var parentID: String? {
             switch target {
@@ -54,7 +66,7 @@ public struct WidgetLayout: Equatable, Sendable {
     }
 
     static let widgetKeys = ["id", "relativeTo", "anchor", "offset", "content", "axis", "gap", "level",
-                             "launcha", "selecta", "desktop"]
+                             "launcha", "selecta", "desktop", "menuBar"]
     /// Older Tings reject keys they do not know. Say so instead of a bare "unknown key".
     static let newerTingHint = "Widgets accept \(widgetKeys.joined(separator: ", ")). " +
         "A layout written for a newer Ting may use more; update Ting or remove the key."
@@ -144,7 +156,8 @@ public struct WidgetLayout: Equatable, Sendable {
                 position: .init(area: area, level: level, anchor: anchor, dx: dx, dy: dy),
                 vertical: axis == "vertical", gap: f["gap"]?.number() ?? 0, content: ids,
                 launcha: f["launcha"]?.boolean() ?? false, selecta: f["selecta"]?.boolean() ?? false,
-                desktop: f["desktop"]?.boolean() ?? true, root: parent?.root ?? id)
+                desktop: f["desktop"]?.boolean() ?? true,
+                menuBar: f["menuBar"]?.menuBar(widget: id, content: ids), root: parent?.root ?? id)
             resolved[id] = placement
             sorted.append(placement)
         }
@@ -285,17 +298,25 @@ extension WidgetLayout {
         if !overflow.isEmpty {
             warnings.append("Selecta shows at most \(Self.selectaLimit) widgets. Not shown: \(overflow.joined(separator: ", ")).")
         }
-        for widget in widgets where !widget.desktop && !widget.selecta && !widget.launcha {
-            warnings.append("\(widget.id) has desktop: false without selecta or launcha. Its sources run, but it is shown nowhere.")
+        for widget in widgets where !widget.desktop && !widget.selecta && !widget.launcha && widget.menuBar == nil {
+            warnings.append("\(widget.id) has desktop: false without selecta, launcha or menuBar. Its sources run, but it is shown nowhere.")
         }
         return warnings
     }
 
-    /// Blocks whose data the resident sends to Ting for the panels: the content of enabled widgets
-    /// marked `selecta` (within the limit) or `launcha`. Other blocks never leave the resident.
+    /// Enabled widgets with a `menuBar`, in layout order. Desktop visibility does not matter.
+    public func menuBarWidgets(disabled: Set<String>) -> [Widget] {
+        let enabled = Selection(widgets, disabled: disabled).widgets
+        return widgets.filter { $0.menuBar != nil && enabled.contains($0.id) }
+    }
+
+    /// Blocks whose data the resident sends to Ting: the content of enabled widgets marked
+    /// `selecta` (within the limit) or `launcha`, and the one block of an enabled widget's
+    /// `menuBar`. Other blocks never leave the resident.
     public func panelBlocks(disabled: Set<String>) -> Set<String> {
         let shown = Set(selectaIDs(disabled: disabled) + launchaIDs(disabled: disabled))
         return Set(widgets.filter { shown.contains($0.id) }.flatMap(\.content))
+            .union(menuBarWidgets(disabled: disabled).compactMap { $0.menuBar?.block })
     }
 
     public var outline: [(widget: Widget, depth: Int)] {
@@ -317,6 +338,28 @@ private extension Field {
         guard case .scalar(let scalar) = node, scalar.style == .plain, let value = Bool(scalar.value)
         else { throw error("expected true or false") }
         return value
+    }
+
+    func menuBar(widget: String, content: [String]) throws -> WidgetLayout.MenuBar {
+        typealias MenuBar = WidgetLayout.MenuBar
+        let f = try fields(MenuBar.keys, unknownHint: "menuBar accepts \(MenuBar.keys.joined(separator: ", "))")
+        guard let block = f["block"] else { throw error("missing block") }
+        let id = try block.string()
+        guard content.contains(id) else {
+            throw block.error("\(id) is not in the content of \(widget). Use one of: \(content.joined(separator: ", "))")
+        }
+        guard f["icon"] != nil || f["text"] != nil else { throw error("expected icon, text or both") }
+        return try MenuBar(block: id, icon: f["icon"]?.symbol(), text: f["text"]?.template(), tooltip: f["tooltip"]?.template())
+    }
+
+    /// The form of an SF Symbol name. Only the Mac that draws it knows whether the symbol exists.
+    func symbol() throws -> String {
+        let name = try string()
+        let parts = name.split(separator: ".", omittingEmptySubsequences: false)
+        guard Bool(name) == nil, Double(name) == nil, parts.allSatisfy({ part in
+            !part.isEmpty && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        }) else { throw error("expected an SF Symbol name such as tray.full") }
+        return name
     }
 
     func identifiers() throws -> [String] {

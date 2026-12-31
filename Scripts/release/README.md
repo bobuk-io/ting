@@ -128,7 +128,10 @@ Nothing in the kit commits, pushes or touches a landing checkout.
       notary profile;
    2. runs `Scripts/release.sh`: first the locked dependencies (above); then the full test suite runs in the background in
       `.build/release-tests` while the universal app builds, is checked and notarized; nothing
-      is installed or published unless the tests pass;
+      is installed or published unless the tests pass. A request to Apple's notary service that ends with
+      a network error, HTTP 429 or 5xx is sent again (10 attempts, 15 s apart; `RELEASE_NOTARY_ATTEMPTS`,
+      `RELEASE_NOTARY_PAUSE`), and the wait goes on with the same submission; `Invalid` or a rejected
+      login stops at once;
    3. runs `Scripts/publish.sh`: first the same check of the commit, then
       the GitHub release with the archive, the checksums and (with Sparkle) `appcast.xml`; then
       a read-only check that

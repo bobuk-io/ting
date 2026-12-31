@@ -71,6 +71,49 @@ final class MicroAppCallsCommandTests: XCTestCase {
             XCTAssertEqual(json["returns"] as? String, call.descriptor.returns)
             XCTAssertEqual((json["params"] as? [[String: Any]])?.compactMap { $0["name"] as? String }, call.descriptor.params.map(\.name))
         }
+        // Apple's engine cannot detect a language, so the text must not promise that.
+        for args in [["lingva:translate"], ["lingva:translate", "--json"]] {
+            let shown = MicroAppCallsCommand.run(args, environment: environment).output.joined(separator: "\n")
+            for part in ["When omitted, Ting tries to detect it; Apple's engine may ask for `from` when a short text is ambiguous.",
+                         "With `to`, the translation as text. Without it, a JSON object keyed by language code"] {
+                XCTAssertTrue(shown.contains(part), shown)
+            }
+        }
+    }
+
+    /// The library would leave a marker file and read the keychain. A real run does both; inspection does neither.
+    func testInspectionRunsNothingAndReadsNoCredentials() async throws {
+        let marker = root.appendingPathComponent("ran")
+        let steps = "steps:\n  - command: 'touch \"$MARKER\"'\n    env:\n      MARKER: \(marker.path)\n"
+            + "  - text: ${SYNTHETIC_TOKEN} ${keychain.ting-synthetic}\n"
+        let head = "format: ting.microlib/1\ndescription: d\n"
+        try write("probe.yaml", head + steps)
+        try write("broken.yaml", head + steps + "  - call: absent\n")
+        environment["SYNTHETIC_TOKEN"] = "synthetic-env-value"
+
+        let reads = MicroAppStepsRunnerTests.Recorder()
+        let refuse: @Sendable (String) throws -> String = { reads.add($0); throw MicroAppServiceError("read in a test") }
+        try await MicroAppKeychain.$reader.withValue(refuse) {
+            for args in [[], ["probe"], ["broken"], ["probe", "--libs", libs.path]] {
+                for outcome in [args, args + ["--json"]].map({ MicroAppCallsCommand.run($0, environment: environment) }) {
+                    let shown = (outcome.output + outcome.errors).joined(separator: "\n")
+                    XCTAssertFalse(shown.isEmpty, "\(args)")
+                    XCTAssertFalse(shown.contains("synthetic-env-value") || shown.contains("touch"), shown)
+                }
+            }
+            XCTAssertEqual(reads.all, [])
+            XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
+
+            let text = "format: ting.microapp/2\ndescription: d\ninput: none\nsteps:\n  - call: probe\n"
+            let app = try MicroAppChecker.check(text, fileName: "app.yaml", libraries: MicroAppLibraries.read(folder: libs)).get()
+            var runner = MicroAppRunner()
+            runner.path = { "/usr/bin:/bin" }
+            runner.environment = environment
+            runner.workingDirectory = root.path
+            _ = await runner.run(app)
+            XCTAssertEqual(reads.all, ["ting-synthetic"])
+            XCTAssertTrue(FileManager.default.fileExists(atPath: marker.path))
+        }
     }
 
     func testABrokenLibraryIsReportedAndNotListed() throws {

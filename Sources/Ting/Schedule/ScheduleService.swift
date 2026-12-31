@@ -101,10 +101,37 @@ actor EventKitScheduleService: ScheduleServing {
         }
         guard !selected.isEmpty else { return ScheduleData(access: access, calendars: calendars) }
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: selected)
+        var knownSeries: [String: EKEvent?] = [:]
         let events = store.events(matching: predicate)
             .filter { $0.status != .canceled }
-            .map { Self.event($0, meetingHosts: meetingHosts, detectMeetings: detectMeetings) }
+            .map { Self.event($0, series: series(of: $0, known: &knownSeries), meetingHosts: meetingHosts,
+                              detectMeetings: detectMeetings) }
         return ScheduleData(access: access, calendars: calendars, events: events)
+    }
+
+    /// Apple does not document the date in the link, and it was checked only on macOS 27. Before, links have none.
+    static var linksNameTheDate: Bool {
+        if #available(macOS 27, *) { true } else { false }
+    }
+
+    /// The series of an occurrence that was changed on its own: the occurrence has its own identifier, but Calendar
+    /// finds it by the series and its first date there. Nil for any other event, and when links have no date.
+    private func series(of event: EKEvent, known: inout [String: EKEvent?]) -> EKEvent? {
+        guard Self.linksNameTheDate, event.isDetached, let calendarID = event.calendar?.calendarIdentifier,
+              let externalID = event.calendarItemExternalIdentifier.map(Self.seriesExternalID) else { return nil }
+        // An invitation can be in two calendars.
+        let key = "\(calendarID)/\(externalID)"
+        if let series = known[key] { return series }
+        let series = store.calendarItems(withExternalIdentifier: externalID).lazy.compactMap { $0 as? EKEvent }
+            .first { $0.hasRecurrenceRules && !$0.isDetached && $0.calendar?.calendarIdentifier == calendarID }
+        // Also when there is none, as with an invitation to some dates only.
+        known.updateValue(series, forKey: key)
+        return series
+    }
+
+    /// EventKit adds `/RID=` and the first date to the identifier of an occurrence that was changed on its own.
+    static func seriesExternalID(_ id: String) -> String {
+        id.range(of: "/RID=", options: .backwards).map { String(id[..<$0.lowerBound]) } ?? id
     }
 
     private static func access() -> ScheduleAccess {
@@ -123,7 +150,10 @@ actor EventKitScheduleService: ScheduleServing {
                              source: calendar.source.title, colorHex: colorHex(calendar.cgColor))
     }
 
-    static func event(_ event: EKEvent, meetingHosts: [ScheduleMeetingHost], detectMeetings: Bool = true) -> ScheduleEvent {
+    /// `series` is for an occurrence that was changed on its own; without it, that one opens by its own identifier.
+    static func event(_ event: EKEvent, series: EKEvent? = nil, linksNameTheDate: Bool = linksNameTheDate,
+                      meetingHosts: [ScheduleMeetingHost], detectMeetings: Bool = true) -> ScheduleEvent {
+        let linkedSeries = linksNameTheDate ? series ?? (event.hasRecurrenceRules && !event.isDetached ? event : nil) : nil
         let calendar = event.calendar
         let location = event.location
         let meeting = detectMeetings
@@ -139,7 +169,14 @@ actor EventKitScheduleService: ScheduleServing {
             title: event.title?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? "Untitled event",
             location: location.map(ScheduleText.singleLine)?.nilIfEmpty, meeting: meeting, start: event.startDate, end: event.endDate,
             isAllDay: event.isAllDay, isBusy: event.availability != .free, rsvp: rsvp,
-            calendarItemID: event.calendarItemIdentifier, eventURL: event.url, isDeclined: participantStatus == .declined)
+            calendarItemID: (linkedSeries ?? event).calendarItemIdentifier,
+            calendarOccurrence: linkedSeries.flatMap { calendarOccurrence(event, in: $0) },
+            eventURL: event.url, isDeclined: participantStatus == .declined)
+    }
+
+    /// Written as the series has it: the occurrence itself can have been changed to all-day or back.
+    private static func calendarOccurrence(_ event: EKEvent, in series: EKEvent) -> String? {
+        event.occurrenceDate.map { ScheduleEvent.occurrenceStamp($0, floating: series.isAllDay || series.timeZone == nil) }
     }
 
     static func response(for status: EKParticipantStatus?) -> ScheduleRSVP? {

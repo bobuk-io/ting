@@ -44,7 +44,7 @@ final class AppModel {
     private(set) var widgaRevision = 0
     var widgaStates: [String: WidgetRuntimeState] = [:]
     var widgaStopped = false
-    /// The last records of blocks in `selecta` and `launcha` widgets, by block ID, as the resident
+    /// The last records of blocks in `selecta` and `launcha` widgets and of `menuBar`, by block ID, as the resident
     /// sent them. Memory only: never written to disk or the log. Panels read only this.
     var widgaPanelData: [String: WidgetPanelEntry] = [:]
     @ObservationIgnored private(set) lazy var widgaPanels = WidgaPanels(model: self)
@@ -952,9 +952,14 @@ final class AppModel {
     /// widget's sources and shows it; the resident rereads the grants as usual. Settings →
     /// Micro-apps is the fallback when there is nothing to review there.
     func openWidgetRow(_ row: WidgetPanelRow) {
-        switch row.lock {
+        if let lock = row.lock { openWidgetLock(lock, widgetID: row.id) }
+    }
+
+    /// What a locked widget needs, for a Selecta row and a menu bar item alike.
+    func openWidgetLock(_ lock: WidgetPanelRow.Lock, widgetID: String) {
+        switch lock {
         case .approval(let micro):
-            if config.widga.enabled, let review = widgetApprovalReview(for: row.id), !review.sources.isEmpty {
+            if config.widga.enabled, let review = widgetApprovalReview(for: widgetID), !review.sources.isEmpty {
                 launcha.close(keepSearch: true)
                 widgetApprovals.present(review, showHeader: config.showPanelHeader,
                                         onApprove: { [weak self] in self?.approveWidgetSources(review) },
@@ -965,12 +970,15 @@ final class AppModel {
             }
         case .accessibility: accessibility.show()
         case .stopped: reloadWidgaCatalog()
-        case nil: break
         }
     }
 
     func setWidgetEnabled(_ enabled: Bool, id: String) {
         update { $0.widga.setEnabled(enabled, for: id) }
+    }
+
+    func setWidgetMenuBarVisible(_ visible: Bool, id: String) {
+        update { $0.widga.setMenuBarVisible(visible, for: id) }
     }
 
     func setWidgetFailureSuppressed(_ suppressed: Bool, id: String) {
