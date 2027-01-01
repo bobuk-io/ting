@@ -22,8 +22,8 @@ GitHub. Thank you!
 | [Oleh Lomaka](https://github.com/olomix) | First, Center and Last Two Thirds (#109) |
 | [DK](https://github.com/Dimentium) | Widga desktop widgets backed by built-in sources and approved micro-apps (#117) |
 | [Quet Zal](https://github.com/quetz) | One list of built-in actions with icons in Settings › Bindings, in the + menu and the picker of a binding (#147), built-in actions shared between selecta and launcha (#148), micro-apps that translate with Lingva and reshape JSON into lists to choose from (#152), a console command that lists what a micro-app can call (#153), the default audio devices and the output volume in Widga (#157), JavaScript micro-apps in a separate QuickJS-NG helper (#158) |
+| [Alexandr Bakurin](https://github.com/bakurin) | Keys and pasted text that reach the app you started from with a Choose Apps grant (#161) |
 
 Numbers are pull requests and issues in [bobuk-io/ting](https://github.com/bobuk-io/ting).
 The same list appears in **About Ting**; `Sources/TingCore/Contributors.swift` holds it, and a
 test keeps the two in step. When you merge a pull request from someone new, add them to both.
-- @bakurin

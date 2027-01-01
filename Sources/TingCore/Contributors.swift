@@ -49,5 +49,7 @@ public enum Contributors {
         // Pull request #117.
         Contributor(name: "DK", login: "Dimentium", contributions: "Widga desktop widgets"),
         Contributor(name: "Quet Zal", login: "quetz", contributions: "One list of built-in actions with icons in Settings › Bindings, built-in actions shared between selecta and launcha, micro-apps that translate with Lingva and reshape JSON into lists to choose from, a console command that lists what a micro-app can call, the default audio devices and the output volume in Widga, JavaScript micro-apps in a separate QuickJS-NG helper"), // Pull requests #147, #148, #152, #153, #157 and #158.
+        // Pull request #161.
+        Contributor(name: "Alexandr Bakurin", login: "bakurin", contributions: "Keys and pasted text that reach the app you started from with a Choose Apps grant"),
     ]
 }

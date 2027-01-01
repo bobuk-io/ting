@@ -331,7 +331,7 @@ context: [app, finder]
   allow. Without the Accessibility permission, the micro-app does not start and
   Ting opens a window that shows how to turn it on: drag Ting into System
   Settings › Privacy & Security › Accessibility. Settings › Micro-apps shows
-  whether Ting has it. From macOS 27, Ting is added under Privacy & Security ›
+  whether Ting has it. From macOS 27.3, Ting is added under Privacy & Security ›
   System & App Protection Override instead; with **Choose Apps**, Ting pastes
   and presses keys only in the apps on that list.
 - The approval panel shows what the micro-app reads. A library lists its own

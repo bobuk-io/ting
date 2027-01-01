@@ -14,7 +14,8 @@ printf 'format: ting.microapp/2\ndescription: Say hi.\ninput: none\ncommand: ech
 
 - Build (`ran`): `swift build --force-resolved-versions`
 - The console tool, no window, no hotkey (`ran`): `.build/debug/ting-micro check "$TING_CONFIG.micro/say-hi.yaml"` prints `ok`;
-  `.build/debug/ting-micro run "$TING_CONFIG.micro/say-hi.yaml"` prints `hi`
+  `.build/debug/ting-micro run "$TING_CONFIG.micro/say-hi.yaml" </dev/null` prints `hi`. Without
+  `</dev/null` it waits for input when a script or an agent starts it.
 - The same for the config (`ran`): `.build/debug/ting-micro check-config` says `No leader key yet.` for `{}` and exits with 1
 - Example widgets (`ran`): `.build/debug/ting-widgets check --folder docs/widgets/examples`
 - The app itself (`not run`): `TING_CONFIG="$TING_CONFIG" Scripts/run.sh` builds `build/Ting.app`, ad hoc signed, and starts it.

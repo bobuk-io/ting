@@ -40,6 +40,7 @@ import Testing
             ("pavel-alay", "My Schedule moved with the mouse and window hotkeys", "#159"),
             ("quetz", "the default audio devices and the output volume in Widga", "#157"),
             ("quetz", "JavaScript micro-apps in a separate QuickJS-NG helper", "#158"),
+            ("bakurin", "Keys and pasted text that reach the app you started from with a Choose Apps grant", "#161"),
         ] {
             let row = try #require(lines.first { $0.contains("](https://github.com/\(login)) |") })
             let entry = try #require(Contributors.all.first { $0.login == login })
@@ -55,5 +56,6 @@ import Testing
         #expect(notes.contains { $0.contains("[@pavel-alay](https://github.com/pavel-alay)") && $0.contains("#155") })
         #expect(notes.contains { $0.contains("Thanks to [@quetz](https://github.com/quetz) (#158)") })
         #expect(notes.contains { $0.contains("Thanks to [@pavel-alay](https://github.com/pavel-alay) (#159)") })
+        #expect(notes.contains { $0.contains("Thanks to [@bakurin](https://github.com/bakurin) (#161)") })
     }
 }

@@ -144,6 +144,13 @@ private func refusedBlocks(of markdown: String, examples: [(name: String, text: 
         #expect(refused.first?.issues.isEmpty == false, "\(form)")
     }
 
+    /// The context rules say where macOS 27.3 keeps the permission, and that Choose Apps limits it to the chosen apps.
+    @Test func explainsChooseAppsAndItsLimit() throws {
+        let words = try document().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        #expect(words.contains("From macOS 27.3, Ting is added under Privacy & Security › System & App Protection Override instead;"))
+        #expect(words.contains("with **Choose Apps**, Ting pastes and presses keys only in the apps on that list."))
+    }
+
     @Test func hasNoLocalPaths() throws {
         let text = try document() + (try String(contentsOf: root.appendingPathComponent("docs/CONFIGURING.md"), encoding: .utf8))
         for path in ["/Users/", "/home/", "/var/folders/"] {
