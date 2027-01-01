@@ -37,5 +37,7 @@ printf 'format: ting.microapp/2\ndescription: Say hi.\ninput: none\ncommand: ech
 - `TING_CONFIG` moves files only. The clipboard, calendars, other apps' windows and the login Keychain are the real ones.
 - Window commands, the selected text, and keys and paste steps need Accessibility; My Schedule needs Calendars. An ad hoc build has
   neither until a person allows it, and macOS may forget that after a rebuild.
+- From macOS 27.3 a person can allow only chosen apps (Choose Apps). Settings then says Accessibility is Limited, and its button
+  opens the steps. Older macOS never shows this state; `AccessibilityWindowTests` checks it with a fake permission.
 - lowkey sites need lowkey installed. Chatta and DeepL need accounts. Updates are off in a development build.
 - `TingPickerStyle` colours follow `ThemeStore.ting.appearance`, not only `NSApp.appearance`: a light picture needs both.

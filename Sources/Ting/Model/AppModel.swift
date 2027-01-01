@@ -202,7 +202,9 @@ final class AppModel {
         windowLayouts = layoutService
             ?? WindowLayoutService(system: presentsWindows ? MacWindowLayoutSystem() : NoWindowLayoutSystem(), gate: gate)
         let accessCheck = accessibilityCheck ?? { AccessibilityPermission.isTrusted }
-        let access = AccessibilityAccess(check: accessCheck)
+        // An injected check answers for posting too, so tests do not depend on the grants of this Mac.
+        let access = AccessibilityAccess(check: accessCheck,
+                                         postingCheck: accessibilityCheck ?? { EventPostingPermission.reachesKeyboardFocus })
         self.accessibility = AccessibilityWindowController(access: access, presentsWindow: presentsWindows)
         // Tests (no windows) never read the person's windows.
         let windowSource = openWindows ?? (presentsWindows ? SystemOpenWindows(gate: gate) : NoOpenWindows())

@@ -25,10 +25,28 @@ extension MicroAppKeyboardSending {
     func checkSecureInput(_ outcome: String) throws {}
 }
 
+/// Whether macOS lets Ting post keys to the keyboard focus, and so to any app.
+///
+/// With a Choose Apps grant (Privacy & Security › System & App Protection Override, macOS 27.3)
+/// `AXIsProcessTrusted()` is true and this is false: macOS drops keys posted to the keyboard focus
+/// without an error, and passes keys sent to the process of a chosen app (#160).
+///
+/// Nothing here tells in advance that one app is refused. macOS 27.3 can be asked about one app
+/// (`kAXTrustedCheckOptionTargetBundleIdentifier`, not in the macOS 26 SDK), but other developers
+/// measured that without a prompt it says no both for an app that was not chosen and for a chosen
+/// one set to Ask First, which the person may still allow. So Ting does not stop on that answer, and
+/// a clipboard that does not change proves nothing either.
+enum EventPostingPermission {
+    /// Never prompts. Ask only while Ting is trusted: macOS can keep the first answer for as long as Ting runs.
+    static var reachesKeyboardFocus: Bool { CGPreflightPostEventAccess() }
+}
+
 /// What the keyboard reads from macOS and posts to it; tests replace it and post nothing.
 @MainActor
 struct MicroAppKeyboardSystem {
     var isTrusted: () -> Bool = { AccessibilityPermission.isTrusted }
+    /// `false`: macOS drops keys sent to the keyboard focus, so they go to the target's process.
+    var mayPostToFocus: () -> Bool = { EventPostingPermission.reachesKeyboardFocus }
     var isSecureInput: () -> Bool = { IsSecureEventInputEnabled() }
     var frontmostPID: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     var hasKeyWindow: () -> Bool = { NSApp.keyWindow != nil }
@@ -70,16 +88,16 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
         if let target, let editor = target.editor, case .paste(let text, _) = action {
             return try insert(text, into: editor, of: target)
         }
-        try await ready(target)
+        let pid = route(to: try await ready(target))
         switch action {
         case .keys(let keys):
             for (index, key) in keys.enumerated() {
                 if index > 0 { try await Task.sleep(nanoseconds: UInt64(Self.keyPause * 1_000_000_000)) }
-                try post(key)
+                try post(key, to: pid)
             }
             try await Task.sleep(nanoseconds: UInt64(Self.keySettle * 1_000_000_000))
         case .paste(let text, let keep):
-            try await paste(text, keep: keep)
+            try await paste(text, keep: keep, pid: pid)
         }
     }
 
@@ -113,7 +131,7 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
     }
 
     /// `pid` sends ⌘V to that process; nil to the keyboard focus.
-    private func paste(_ text: String, keep: Bool, pid: pid_t? = nil) async throws {
+    private func paste(_ text: String, keep: Bool, pid: pid_t?) async throws {
         // Before the clipboard changes: a paste that cannot happen leaves it alone.
         try gate.require(MicroAppInputError.restartRequired)
         let saved = keep ? nil : MicroAppPasteboardSnapshot(pasteboard)
@@ -138,19 +156,20 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
 
     /// Presses ⌘V in `target` to paste what is on the clipboard now (a clipbawd item).
     func pressPaste(in target: MicroAppTarget?) async throws {
-        try await ready(target)
-        try post(.combo(keyCode: KeyCodes.ansi["v"]!, modifiers: .command))
+        let pid = route(to: try await ready(target))
+        try post(.combo(keyCode: KeyCodes.ansi["v"]!, modifiers: .command), to: pid)
     }
 
     /// The selected text of `target` by ⌘C, with the clipboard put back; `nil` when nothing was copied.
     /// clipbawd does not record this copy.
     func copySelection(from target: MicroAppTarget) async -> String? {
-        guard (try? await ready(target)) != nil else { return nil }
+        guard let ready = try? await ready(target) else { return nil }
+        let pid = route(to: ready)
         ClipboardQuiet.begin()
         defer { ClipboardQuiet.end() }
         let saved = MicroAppPasteboardSnapshot(pasteboard)
         let before = pasteboard.changeCount
-        guard (try? post(.combo(keyCode: KeyCodes.ansi["c"]!, modifiers: .command))) != nil else { return nil }
+        guard (try? post(.combo(keyCode: KeyCodes.ansi["c"]!, modifiers: .command), to: pid)) != nil else { return nil }
         var text: String?
         let deadline = Date().addingTimeInterval(Self.copyWait)
         while Date() < deadline {
@@ -167,7 +186,7 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
 
     /// Waits until `target` is in front with the keyboard: Ting's panels are gone. Throws when it
     /// is not, when Ting may not send keys or when a password field holds the keyboard.
-    private func ready(_ target: MicroAppTarget?) async throws {
+    private func ready(_ target: MicroAppTarget?) async throws -> MicroAppTarget {
         guard let target, target.pid != ProcessInfo.processInfo.processIdentifier else {
             throw MicroAppInputError(message: "Ting was in front, so there is no app to send to.")
         }
@@ -176,12 +195,19 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
         // Ting's panels never activate Ting: once they are closed, the keyboard is back with the app.
         let deadline = Date().addingTimeInterval(1)
         while Date() < deadline {
-            if !system.hasKeyWindow(), system.frontmostPID() == target.pid { return }
+            if !system.hasKeyWindow(), system.frontmostPID() == target.pid { return target }
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         guard system.frontmostPID() == target.pid else {
             throw MicroAppInputError(message: "\(target.name) is no longer in front, so Ting sent nothing to it.")
         }
+        return target
+    }
+
+    /// Where the keys for `target` go: nil is the keyboard focus, which `target` has now; its
+    /// process when macOS lets Ting send keys only to chosen apps.
+    private func route(to target: MicroAppTarget) -> pid_t? {
+        system.mayPostToFocus() ? nil : target.pid
     }
 
     /// Ting may send keys now: it was not replaced, has the permission and no password field is active.
@@ -194,7 +220,7 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
     /// types it in the ASCII-capable layout, so `cmd+s` is Save in Dvorak too. `pid` sends it to that
     /// process instead of the keyboard focus. Every key checks first that Ting was not replaced:
     /// macOS drops the events of a replaced Ting without an error (#137).
-    private func post(_ key: Hotkey, to pid: pid_t? = nil) throws {
+    private func post(_ key: Hotkey, to pid: pid_t?) throws {
         try gate.require(MicroAppInputError.restartRequired)
         guard case .combo(var keyCode, let modifiers) = key else { return }
         if let name = KeyCodes.name(for: keyCode), name.count == 1, let local = KeyTranslator.keyCode(forLatin: name) { keyCode = local }

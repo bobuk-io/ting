@@ -1,5 +1,6 @@
 @testable import TingRuntime
 import AppKit
+import BobukSystem
 import BobukTestSupport
 import XCTest
 import TingCore
@@ -113,17 +114,26 @@ final class AppReplacementFeatureTests: XCTestCase {
 
     // MARK: Keys and pasted text
 
+    /// One key press that would go to macOS; `pid` nil is the keyboard focus.
+    private struct Post: Equatable {
+        var key: UInt16
+        var flags: CGEventFlags
+        var pid: pid_t?
+    }
+
     @MainActor private final class Posts {
-        var keys: [UInt16] = []
+        var all: [Post] = []
+        var keys: [UInt16] { all.map(\.key) }
         var onPost: () -> Void = {}
         var onFrontmost: () -> Void = {}
     }
 
-    private func keyboard(_ disk: FakeAppOnDisk, _ posts: Posts, trusted: Bool = true) -> MicroAppKeyboard {
+    private func keyboard(_ disk: FakeAppOnDisk, _ posts: Posts, trusted: Bool = true, mayPostToFocus: Bool = true,
+                          secureInput: Bool = false, frontmost: pid_t? = nil) -> MicroAppKeyboard {
         MicroAppKeyboard(pasteboard: pasteboard, gate: disk.gate, system: MicroAppKeyboardSystem(
-            isTrusted: { trusted }, isSecureInput: { false },
-            frontmostPID: { [target] in posts.onFrontmost(); return target.pid }, hasKeyWindow: { false },
-            post: { key, _, _ in posts.keys.append(key); posts.onPost() }))
+            isTrusted: { trusted }, mayPostToFocus: { mayPostToFocus }, isSecureInput: { secureInput },
+            frontmostPID: { [target] in posts.onFrontmost(); return frontmost ?? target.pid }, hasKeyWindow: { false },
+            post: { key, flags, pid in posts.all.append(Post(key: key, flags: flags, pid: pid)); posts.onPost() }))
     }
 
     private let copyKey = Hotkey(string: "cmd+c")!, pasteKey = Hotkey(string: "cmd+v")!
@@ -135,16 +145,90 @@ final class AppReplacementFeatureTests: XCTestCase {
         } catch { XCTAssertEqual(error as? MicroAppInputError, .restartRequired, what, line: line) }
     }
 
+    /// The key that types `name` in the layout of this Mac, as the keyboard presses it.
+    private func code(_ name: String) -> UInt16 { KeyTranslator.keyCode(forLatin: name) ?? KeyCodes.ansi[name]! }
+
+    /// The keyboard focus takes the keys when macOS allows it. With a Choose Apps grant macOS drops them
+    /// there, so each goes to the process of the target (#160). The clipboard comes back either way.
     func testAnUnchangedTingSendsKeysAndPastes() async throws {
-        let posts = Posts(), keyboard = keyboard(FakeAppOnDisk(), posts)
-        try await keyboard.send(.keys([copyKey, pasteKey]), to: target)
-        XCTAssertEqual(posts.keys.count, 2)
-        var pasted: String?
-        posts.onPost = { pasted = self.clipboard }
+        for mayPostToFocus in [true, false] {
+            let posts = Posts(), keyboard = keyboard(FakeAppOnDisk(), posts, mayPostToFocus: mayPostToFocus)
+            let pid = mayPostToFocus ? nil : target.pid
+            let paste = Post(key: code("v"), flags: .maskCommand, pid: pid)
+
+            try await keyboard.send(.keys([Hotkey(string: "a")!, Hotkey(string: "cmd+shift+s")!, Hotkey(string: "return")!]), to: target)
+            XCTAssertEqual(posts.all, [Post(key: code("a"), flags: [], pid: pid),
+                                       Post(key: code("s"), flags: [.maskCommand, .maskShift], pid: pid),
+                                       Post(key: VirtualKey.returnKey, flags: [], pid: pid)], "keys, focus: \(mayPostToFocus)")
+
+            posts.all = []
+            var pasted: String?
+            posts.onPost = { pasted = self.clipboard }
+            try await keyboard.send(.paste("text", keepOnClipboard: false), to: target)
+            XCTAssertEqual(posts.all, [paste], "paste, focus: \(mayPostToFocus)")
+            XCTAssertEqual(pasted, "text")
+            XCTAssertEqual(clipboard, "old")
+
+            posts.all = []
+            try await keyboard.pressPaste(in: target)
+            XCTAssertEqual(posts.all, [paste], "Clipbawd paste, focus: \(mayPostToFocus)")
+            XCTAssertEqual(pasted, "old", "it pastes what is on the clipboard")
+
+            posts.all = []
+            posts.onPost = { self.put("selected") }
+            let copied = await keyboard.copySelection(from: target)
+            XCTAssertEqual(posts.all, [Post(key: code("c"), flags: .maskCommand, pid: pid)], "copy, focus: \(mayPostToFocus)")
+            XCTAssertEqual(copied, "selected")
+            XCTAssertEqual(clipboard, "old", "the clipboard of before the copy is back")
+
+            // A panel of Ting has the keyboard focus, so this one never goes there.
+            posts.all = []
+            posts.onPost = { pasted = self.clipboard }
+            try await keyboard.pasteKeepingPanel("emoji", in: target)
+            XCTAssertEqual(posts.all, [Post(key: code("v"), flags: .maskCommand, pid: target.pid)], "panel paste, focus: \(mayPostToFocus)")
+            XCTAssertEqual(pasted, "emoji")
+            XCTAssertEqual(clipboard, "old")
+        }
+    }
+
+    func testAPasteLeavesTheTextOrANewerCopyOnTheClipboard() async throws {
+        let posts = Posts(), keyboard = keyboard(FakeAppOnDisk(), posts, mayPostToFocus: false)
+        posts.onPost = { self.put("newer") }
         try await keyboard.send(.paste("text", keepOnClipboard: false), to: target)
-        XCTAssertEqual(posts.keys.count, 3)
-        XCTAssertEqual(pasted, "text")
-        XCTAssertEqual(clipboard, "old")
+        XCTAssertEqual(clipboard, "newer", "another app copied during the paste")
+        posts.onPost = {}
+        try await keyboard.send(.paste("text", keepOnClipboard: true), to: target)
+        XCTAssertEqual(clipboard, "text")
+    }
+
+    func testNothingIsSentWithoutTrustInAPasswordFieldOrToAnotherApp() async {
+        let target = target, posts = Posts()
+        let refusals: [(String, MicroAppKeyboard)] = [
+            ("not trusted", keyboard(FakeAppOnDisk(), posts, trusted: false, mayPostToFocus: false)),
+            ("secure input", keyboard(FakeAppOnDisk(), posts, mayPostToFocus: false, secureInput: true)),
+            ("another app in front", keyboard(FakeAppOnDisk(), posts, mayPostToFocus: false, frontmost: target.pid + 1)),
+        ]
+        let count = pasteboard.changeCount
+        for (why, keyboard) in refusals {
+            let actions: [(String, () async throws -> Void)] = [
+                ("keys", { [pasteKey] in try await keyboard.send(.keys([pasteKey]), to: target) }),
+                ("paste", { try await keyboard.send(.paste("x", keepOnClipboard: false), to: target) }),
+                ("panel paste", { try await keyboard.pasteKeepingPanel("x", in: target) }),
+                ("Clipbawd paste", { try await keyboard.pressPaste(in: target) }),
+            ]
+            for (name, action) in actions {
+                do {
+                    try await action()
+                    XCTFail("\(why), \(name): expected an error")
+                } catch {
+                    XCTAssertEqual(error.needsAccessibility, why == "not trusted", "\(why), \(name)")
+                }
+            }
+            let copied = await keyboard.copySelection(from: target)
+            XCTAssertNil(copied, why)
+        }
+        XCTAssertEqual(posts.all, [])
+        XCTAssertEqual(pasteboard.changeCount, count, "the clipboard is not touched")
     }
 
     func testATrustedButReplacedTingPostsNothing() async {

@@ -6,15 +6,19 @@ struct AccessibilitySettingsRow: View {
 
     var body: some View {
         let access = model.accessibility.access
-        LabeledContent("Accessibility") {
+        let state = access.state
+        LabeledContent {
             HStack(spacing: 8) {
-                if access.isTrusted {
-                    Label("Allowed", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                if state == .on {
+                    Label(state.status, systemImage: "checkmark.circle").foregroundStyle(.secondary)
                 } else {
-                    Text("Not allowed").foregroundStyle(Color.tingAmber)
-                    Button("Allow…") { model.accessibility.show() }
+                    Text(state.status).foregroundStyle(Color.tingAmber)
                 }
+                if let title = state.guideButton { Button(title) { model.accessibility.showGuide() } }
             }
+        } label: {
+            Text("Accessibility")
+            if let note = state.note { Text(note) }
         }
         .onAppear { access.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

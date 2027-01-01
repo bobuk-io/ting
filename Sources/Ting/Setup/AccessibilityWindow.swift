@@ -1,29 +1,123 @@
 // The Accessibility window: shown when a micro-app needs Accessibility and Ting does not have it,
 // or from Settings. It opens Privacy & Security › Accessibility and lets the person drag Ting
-// into its list, then closes by itself once macOS gives Ting access.
+// into its list, then closes by itself once macOS gives Ting access. When macOS lets Ting reach only
+// chosen apps, it explains that instead and stays open.
 import AppKit
 import BobukSystem
 import SwiftUI
 import BobukUI
 
-/// Whether Ting may use Accessibility. Read again while the window is open.
+/// Whether Ting may use Accessibility and post keys to any app. Read again while the window is open.
 @MainActor
 @Observable
 final class AccessibilityAccess {
-    private(set) var isTrusted: Bool
-    @ObservationIgnored private let check: () -> Bool
-
-    init(check: @escaping () -> Bool = { AccessibilityPermission.isTrusted }) {
-        self.check = check
-        isTrusted = check()
+    enum State: Equatable {
+        /// macOS does not trust Ting.
+        case off
+        /// Trusted, but macOS drops keys posted to the keyboard focus: a Choose Apps grant. Which
+        /// apps were chosen is not known.
+        case limited
+        case on
     }
 
-    /// Reads the state again. `true` when access has just turned on.
+    private(set) var isTrusted: Bool
+    /// Ting may post keys to the keyboard focus. Asked only while Ting is trusted.
+    private(set) var canPostEvents: Bool
+    @ObservationIgnored private let check: () -> Bool
+    @ObservationIgnored private let postingCheck: () -> Bool
+
+    var state: State { !isTrusted ? .off : canPostEvents ? .on : .limited }
+
+    init(check: @escaping () -> Bool = { AccessibilityPermission.isTrusted },
+         postingCheck: @escaping () -> Bool = { EventPostingPermission.reachesKeyboardFocus }) {
+        self.check = check
+        self.postingCheck = postingCheck
+        let trusted = check()
+        isTrusted = trusted
+        canPostEvents = trusted && postingCheck()
+    }
+
+    /// Reads both answers again. `true` when trust has just turned on.
     @discardableResult
     func refresh() -> Bool {
         let was = isTrusted
         isTrusted = check()
+        canPostEvents = isTrusted && postingCheck()
         return !was && isTrusted
+    }
+}
+
+/// What the Settings row and the Accessibility window say in each state. No text promises that
+/// Ting reaches every app or that keys arrive: macOS reports neither.
+extension AccessibilityAccess.State {
+    /// The Settings row.
+    var status: String {
+        switch self {
+        case .off: "Not allowed"
+        case .limited: "Limited"
+        case .on: "Allowed"
+        }
+    }
+
+    /// Under the title of the Settings row.
+    var note: String? {
+        self == .limited ? "Ting may reach only the apps you chose in System Settings." : nil
+    }
+
+    /// The button of the Settings row that opens the window.
+    var guideButton: String? {
+        switch self {
+        case .off: "Allow…"
+        case .limited: "How to Allow an App…"
+        case .on: nil
+        }
+    }
+
+    var guideTitle: String {
+        self == .limited ? "Ting’s access is limited." : "Let Ting use Accessibility."
+    }
+
+    var guideText: String {
+        switch self {
+        case .off, .on:
+            "Window commands move and resize the focused window, and Switch Window lists and raises open windows. Micro-apps may also read context, press keys or paste. "
+                + "macOS allows these actions only for apps in Privacy & Security › Accessibility. "
+                + "From macOS 27.3, add Ting in Privacy & Security › System & App Protection Override instead; with Choose Apps there, Ting may reach only the apps you choose."
+        case .limited:
+            "macOS trusts Ting, but does not let it send keys to every app. That is what Choose Apps in Privacy & Security › System & App Protection Override does. "
+                + "Ting then sends paste, copy and keys straight to the app in front. If that app is not allowed, macOS may drop them without an error. "
+                + "Ting cannot see which apps you chose or whether the keys arrived."
+        }
+    }
+
+    var guideSteps: [String] {
+        switch self {
+        case .off, .on:
+            ["Click Open Accessibility Settings.",
+             "Drag the Ting icon into the list of apps, or click + and choose Ting.",
+             "Turn on the switch next to Ting."]
+        case .limited:
+            ["Click Open System Settings, then System & App Protection Override.",
+             "Click ⓘ next to Ting and add the app that should get the text or keys.",
+             "Choose At Any Time for that app. With Ask First, macOS asks you before Ting may control it.",
+             "Try again in that app. Restart Ting if nothing changes, or if you allowed all apps and still see this."]
+        }
+    }
+
+    var guideStatus: String {
+        switch self {
+        case .off: "waiting for access"
+        case .limited: "limited access"
+        case .on: "access on"
+        }
+    }
+
+    var settingsButton: String? {
+        switch self {
+        case .off: "Open Accessibility Settings"
+        case .limited: "Open System Settings"
+        case .on: nil
+        }
     }
 }
 
@@ -35,7 +129,7 @@ final class AccessibilityWindowController {
     static let pollInterval: TimeInterval = 1
 
     let access: AccessibilityAccess
-    /// Called once each time access turns on while the window is open.
+    /// Called each time access turns on or stops being limited while the window is open.
     var onGranted: (() -> Void)?
 
     private let appURL: URL
@@ -75,12 +169,25 @@ final class AccessibilityWindowController {
     /// The window is on screen (or would be, in tests).
     private(set) var isOpen = false
 
-    /// Shows the window, unless Ting has access already.
+    /// The built window, also when it is not on screen.
+    var window: NSWindow? { hosted.window }
+
+    /// Shows the window for an action that failed without the permission; nothing when Ting is trusted.
     func show() {
         access.refresh()
-        guard !access.isTrusted else { return }
+        if !access.isTrusted { open() }
+    }
+
+    /// Shows the window when it has something to explain: also limited access (Settings).
+    func showGuide() {
+        access.refresh()
+        if access.state != .on { open() }
+    }
+
+    private func open() {
         // Built also without presenting it (tests), never shown then.
         let window = hosted.prepare()
+        fitWindow()
         isOpen = true
         startPolling()
         guard presentsWindow else { return }
@@ -102,12 +209,28 @@ final class AccessibilityWindowController {
         window.setFrameOrigin(NSPoint(x: visible.minX + 24, y: visible.midY - window.frame.height / 2))
     }
 
-    /// One check of the open window: on access it says so, then closes.
+    /// One check of the open window: with access on it says so, then closes. With limited access
+    /// it stays open and explains that.
     func poll() {
-        guard access.refresh() else { return }
-        stopPolling()
+        let before = access.state
+        access.refresh()
+        let now = access.state
+        guard now != before else { return }
+        fitWindow()
+        guard now != .off else { return }
         onGranted?()
+        guard now == .on else { return }
+        stopPolling()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.close() }
+    }
+
+    /// The texts of the states differ in height. The top edge stays.
+    private func fitWindow() {
+        guard let window = hosted.window as? ChromeWindow, let content = window.body.subviews.first else { return }
+        content.layoutSubtreeIfNeeded()
+        let top = window.frame.maxY
+        window.setContentSize(window.contentSize(forBody: content.fittingSize))
+        window.setFrameOrigin(NSPoint(x: window.frame.minX, y: top - window.frame.height))
     }
 
     private func didClose() {
@@ -134,7 +257,7 @@ struct AccessibilityGuideView: View {
     let onOpenSettings: () -> Void
 
     var body: some View {
-        let granted = access.isTrusted
+        let state = access.state
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 TingMark(size: 14)
@@ -142,50 +265,30 @@ struct AccessibilityGuideView: View {
                 Spacer()
                 MonoLabel("accessibility", size: 10, weight: .regular, tracking: 1).foregroundStyle(Color.tingMuted)
             }
-            Text("Let Ting use Accessibility.").font(.system(size: 24, weight: .medium)).tracking(-0.6).padding(.top, 18)
-            Text("Window commands move and resize the focused window, and Switch Window lists and raises open windows. Micro-apps may also read context, press keys or paste. "
-                + "macOS allows these actions only for apps in Privacy & Security › Accessibility.")
+            Text(state.guideTitle).font(.system(size: 24, weight: .medium)).tracking(-0.6).padding(.top, 18)
+            Text(state.guideText)
                 .font(.system(size: 12)).foregroundStyle(Color.tingMuted).padding(.top, 7)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack(spacing: 14) {
-                AppIconDragSource(url: appURL)
-                    .frame(width: 64, height: 64)
-                    .accessibilityLabel("Ting app icon. Drag it into the Accessibility list.")
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Ting").font(.system(size: 13, weight: .semibold))
-                    Text("Drag this icon into the list of apps in Accessibility.")
-                        .font(.system(size: 12)).foregroundStyle(Color.tingMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.tingAmber)
-                    .accessibilityHidden(true)
-            }
-            .padding(14)
-            .background(Color.tingInk.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.tingAmber.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
-            .padding(.top, 18)
+            // With limited access Ting is in the list already.
+            if state != .limited { dragCard.padding(.top, 18) }
 
             VStack(alignment: .leading, spacing: 9) {
-                step("1", "Click Open Accessibility Settings.")
-                step("2", "Drag the Ting icon into the list of apps, or click + and choose Ting.")
-                step("3", "Turn on the switch next to Ting.")
+                ForEach(Array(state.guideSteps.enumerated()), id: \.offset) { index, text in step("\(index + 1)", text) }
             }
             .padding(.top, 16)
 
             Rectangle().fill(Color.tingInk.opacity(0.12)).frame(height: 1).padding(.top, 18)
             HStack(spacing: 8) {
-                if granted {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.tingAmber).accessibilityHidden(true)
-                    MonoLabel("access on", size: 9, weight: .regular, tracking: 1).foregroundStyle(Color.tingAmber)
-                } else {
-                    MonoLabel("waiting for access", size: 9, weight: .regular, tracking: 1).foregroundStyle(Color.tingMuted)
+                if state != .off {
+                    Image(systemName: state == .on ? "checkmark.circle.fill" : "exclamationmark.circle")
+                        .foregroundStyle(Color.tingAmber).accessibilityHidden(true)
                 }
+                MonoLabel(state.guideStatus, size: 9, weight: .regular, tracking: 1)
+                    .foregroundStyle(state == .off ? Color.tingMuted : Color.tingAmber)
                 Spacer()
-                if !granted {
-                    Button("Open Accessibility Settings", action: onOpenSettings)
+                if let title = state.settingsButton {
+                    Button(title, action: onOpenSettings)
                         .buttonStyle(.tingQuiet(prominent: true))
                         .keyboardShortcut(.defaultAction)
                 }
@@ -198,6 +301,27 @@ struct AccessibilityGuideView: View {
         .padding(.top, 8)
         .frame(width: 460)
         .background(Color.tingPanel)
+    }
+
+    private var dragCard: some View {
+        HStack(spacing: 14) {
+            AppIconDragSource(url: appURL)
+                .frame(width: 64, height: 64)
+                .accessibilityLabel("Ting app icon. Drag it into the Accessibility list.")
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Ting").font(.system(size: 13, weight: .semibold))
+                Text("Drag this icon into the list of apps in Accessibility.")
+                    .font(.system(size: 12)).foregroundStyle(Color.tingMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.tingAmber)
+                .accessibilityHidden(true)
+        }
+        .padding(14)
+        .background(Color.tingInk.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Color.tingAmber.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 
     private func step(_ number: String, _ text: String) -> some View {
