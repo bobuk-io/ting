@@ -41,8 +41,7 @@ import TingWidga
     }
 
     var displayPath: String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return folderURL.path.hasPrefix(home + "/") ? "~" + folderURL.path.dropFirst(home.count) : folderURL.path
+        AppPaths.abbreviated(folderURL.path, home: FileManager.default.homeDirectoryForCurrentUser.path)
     }
 
     func watch(microIDs: Set<String>, microFolderIssue: String? = nil, onChange: @escaping (WidgetCatalog) -> Void) {

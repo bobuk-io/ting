@@ -1,3 +1,4 @@
+import BobukCore
 import Foundation
 
 /// The agent prompt: a ready English text for a coding agent (Claude Code, Codex, pi, …) that
@@ -42,13 +43,13 @@ public enum AgentPrompt {
         } else {
             read = "1. Read the guide \(guideLink) and follow it. For micro-apps it points to the format document \(link)."
         }
-        let folder = shellQuoted(microAppsFolder)
+        let folder = ShellWord.quoted(microAppsFolder)
         let bin = (executable as NSString).deletingLastPathComponent
         // Even the default config path can select an isolated profile via TING_CONFIG.
-        let environment = microAppsFolder == config + ".micro" ? "TING_CONFIG=\(shellQuoted(config))" : "env -u TING_CONFIG"
-        let micro = "\(environment) \(shellQuoted(bin + "/ting-micro"))"
-        let libs = shellQuoted(microAppsFolder + "/libs")
-        let check = "\(shellQuoted(bin + "/ting-widgets")) check --folder \(shellQuoted(widgetsFolder))"
+        let environment = microAppsFolder == config + ".micro" ? "TING_CONFIG=\(ShellWord.quoted(config))" : "env -u TING_CONFIG"
+        let micro = "\(environment) \(ShellWord.quoted(bin + "/ting-micro"))"
+        let libs = ShellWord.quoted(microAppsFolder + "/libs")
+        let check = "\(ShellWord.quoted(bin + "/ting-widgets")) check --folder \(ShellWord.quoted(widgetsFolder))"
         let timeout = maxTimeout.map { " --max-timeout \($0)" } ?? ""
         let timeoutNote = maxTimeout == nil ? " If microApps.maxTimeout is set in the active config, append --max-timeout with its value." : ""
         let widgetGuide = formatDocument.map { "`\(($0 as NSString).deletingLastPathComponent)/WIDGETS.md`" }
@@ -70,10 +71,5 @@ public enum AgentPrompt {
             "",
             "My task: ",
         ].joined(separator: "\n")
-    }
-
-    /// A path for the shell, in single quotes; a single quote inside becomes `'\''`.
-    public static func shellQuoted(_ path: String) -> String {
-        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }

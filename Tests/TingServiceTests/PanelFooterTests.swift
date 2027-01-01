@@ -573,9 +573,9 @@ final class PanelFooterTests: XCTestCase {
             available -= label.fittingSize.width + 8 * scale
         }
         if item.settings != nil { available -= (PanelFooter.targetHeight + 8) * scale }
-        let frames = PanelFooterFlow.frames(sizes: sizes, width: available,
-                                            spacing: (PickerMetrics.footerSpacing - 2 * PanelFooter.platePadding) * scale,
-                                            lineSpacing: PickerMetrics.footerLineSpacing * scale)
+        let frames = FlowLayout.frames(sizes: sizes, width: available,
+                                       spacing: (PickerMetrics.footerSpacing - 2 * PanelFooter.platePadding) * scale,
+                                       lineSpacing: PickerMetrics.footerLineSpacing * scale)
         return (frames, available)
     }
 

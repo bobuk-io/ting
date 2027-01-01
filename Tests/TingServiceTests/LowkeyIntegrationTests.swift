@@ -69,6 +69,50 @@ import TingCore
         XCTAssertEqual(failed, .failed)
     }
 
+    /// Every end of the helper reaches the person once; none is tried again or sent as a URL.
+    func testControlWaitsForTheHelperAndNeverRepeatsAFailedOrUncertainToggle() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let helper = root.appendingPathComponent("Contents/Helpers/lowkeyctl")
+        let runs = root.appendingPathComponent("runs")
+        try FileManager.default.createDirectory(at: helper.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let runner = ActionRunner(locateLowkey: { root }, launchLowkey: { _, _ in XCTFail("unexpected URL launch") })
+        var errors: [String] = []
+        runner.onError = { errors.append($0) }
+        let refused = "lowkeyctl could not HA toggle.", unopened = "lowkey: cannot open Work."
+        let began = "#!/bin/sh\necho run >> '\(runs.path)'\n"
+        // Name, helper, runs, error. The first also needs Ting's own environment and more output than a pipe holds.
+        let cases: [(String, String, Int, String?)] = [
+            ("success", began + "head -c 200000 /dev/zero; head -c 200000 /dev/zero >&2; [ \"$HOME\" = '\(NSHomeDirectory())' ]\n", 1, nil),
+            ("failure", began + "exit 3\n", 1, refused),
+            ("signal", began + "kill -9 $$\n", 1, refused),
+            ("no start", "#!/no/such/interpreter\n", 0, unopened),
+        ]
+        for (name, script, count, error) in cases {
+            errors = []
+            try Data().write(to: runs)
+            try script.write(to: helper, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+            let outcome = await runner.run(.url("w", "Work", "lowkey://HA/toggle"))
+            XCTAssertEqual(outcome, error == nil ? .opened : .failed, name)
+            XCTAssertEqual(errors, error.map { [$0] } ?? [], name)
+            XCTAssertEqual(try String(contentsOf: runs, encoding: .utf8), String(repeating: "run\n", count: count), name)
+        }
+        // A caller that is cancelled does not stop a toggle on its way.
+        errors = []
+        try (began + "sleep 0.3; echo done >> '\(runs.path)'\n").write(to: helper, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
+        try Data().write(to: runs)
+        let call = Task { await runner.run(.url("w", "Work", "lowkey://HA/toggle")) }
+        let end = ContinuousClock.now + .seconds(5)
+        while try Data(contentsOf: runs).isEmpty, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(10)) }
+        call.cancel()
+        let outcome = await call.value
+        XCTAssertEqual(outcome, .opened)
+        XCTAssertEqual(errors, [])
+        XCTAssertEqual(try String(contentsOf: runs, encoding: .utf8), "run\ndone\n")
+    }
+
     func testRemovedLowkeyAndLaunchFailuresAreReportedWithoutOpeningOtherApps() async {
         var installed = true
         var attempts = 0

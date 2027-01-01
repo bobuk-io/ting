@@ -82,8 +82,8 @@ struct PanelFooter: View {
                 .padding(.top, Self.ruleSpacing)
                 .accessibilityHidden(true)
             HStack(alignment: .center, spacing: 8 * scale) {
-                PanelFooterFlow(spacing: (PickerMetrics.footerSpacing - 2 * Self.platePadding) * scale,
-                                lineSpacing: PickerMetrics.footerLineSpacing * scale) {
+                FlowLayout(spacing: (PickerMetrics.footerSpacing - 2 * Self.platePadding) * scale,
+                           lineSpacing: PickerMetrics.footerLineSpacing * scale) {
                     ForEach(commands) { PanelFooterButton(command: $0) }
                 }
                 // The first key lines up with the panel's content; its plate reaches into the card's padding.
@@ -226,47 +226,4 @@ private struct PanelFooterLitGear: View {
 private struct PanelFooterGearMarker: NSViewRepresentable {
     func makeNSView(context: Context) -> PanelActionsGearView { PanelActionsGearView() }
     func updateNSView(_ view: PanelActionsGearView, context: Context) {}
-}
-
-/// Footer targets in a row; whole targets wrap onto another row only when the panel is too narrow.
-struct PanelFooterFlow: Layout {
-    var spacing: CGFloat
-    var lineSpacing: CGFloat
-
-    /// Deterministic placement, also measured by tests.
-    static func frames(sizes: [CGSize], width: CGFloat, spacing: CGFloat, lineSpacing: CGFloat) -> [CGRect] {
-        var x: CGFloat = 0
-        var y: CGFloat = 0
-        var lineHeight: CGFloat = 0
-        return sizes.map { size in
-            if x > 0 && x + size.width > width {
-                x = 0
-                y += lineHeight + lineSpacing
-                lineHeight = 0
-            }
-            let frame = CGRect(origin: CGPoint(x: x, y: y), size: size)
-            x += size.width + spacing
-            lineHeight = max(lineHeight, size.height)
-            return frame
-        }
-    }
-
-    private func frames(width: CGFloat?, subviews: Subviews) -> [CGRect] {
-        Self.frames(sizes: subviews.map { $0.sizeThatFits(.unspecified) }, width: width ?? .infinity,
-                    spacing: spacing, lineSpacing: lineSpacing)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let frames = frames(width: proposal.width, subviews: subviews)
-        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? frames.map(\.maxX).max() ?? 0
-        return CGSize(width: width, height: frames.map(\.maxY).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let frames = frames(width: bounds.width, subviews: subviews)
-        for (view, frame) in zip(subviews, frames) {
-            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                       anchor: .topLeading, proposal: ProposedViewSize(frame.size))
-        }
-    }
 }

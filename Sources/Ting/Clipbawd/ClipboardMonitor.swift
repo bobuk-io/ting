@@ -1,6 +1,7 @@
 // Watches the clipboard for clipbawd. macOS has no change notification, so the monitor reads
 // only `changeCount` twice a second and loads the data of a few known types after a change.
 import AppKit
+import BobukSystem
 import Carbon
 import ImageIO
 import TingCore
@@ -28,7 +29,7 @@ final class ClipPrivacyChecker: ClipPrivacyChecking {
     private let isTrusted: () -> Bool
     private let windowTitle: (pid_t) -> String
 
-    init(gate: AppReplacementGate = .shared, isTrusted: @escaping () -> Bool = { AXIsProcessTrusted() },
+    init(gate: AppReplacementGate = .shared, isTrusted: @escaping () -> Bool = { AccessibilityPermission.isTrusted },
          windowTitle: @escaping (pid_t) -> String = { MicroAppAccessibility.window(pid: $0).title }) {
         self.gate = gate
         self.isTrusted = isTrusted

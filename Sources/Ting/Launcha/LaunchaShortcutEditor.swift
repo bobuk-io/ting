@@ -38,7 +38,7 @@ final class LaunchaShortcutEditor: HotkeyRecordingOwner {
     /// After capture, Tab/Space can reach the buttons; Return saves without becoming a new key.
     func handlePanelEvent(_ event: NSEvent) -> Bool {
         if !isListening, event.type == .keyDown,
-           event.keyCode == 48 || event.keyCode == 49 { return false }
+           event.keyCode == VirtualKey.tab || event.keyCode == VirtualKey.space { return false }
         capture(event)
         return true
     }
@@ -53,9 +53,9 @@ final class LaunchaShortcutEditor: HotkeyRecordingOwner {
 
     func capture(_ event: NSEvent) {
         guard !isFinished else { return }
-        if event.type == .keyDown, event.keyCode == 53 { cancel(); return }
+        if event.type == .keyDown, event.keyCode == VirtualKey.escape { cancel(); return }
         if !isListening {
-            if event.type == .keyDown, event.keyCode == 36 || event.keyCode == 76,
+            if event.type == .keyDown, VirtualKey.isReturn(event.keyCode),
                event.modifierFlags.intersection([.command, .shift, .control, .option]).isEmpty { save() }
             return
         }

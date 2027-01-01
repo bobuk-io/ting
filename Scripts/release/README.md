@@ -1,6 +1,6 @@
 # bobuk.io release kit
 
-One release scheme for every native `bobuk-io` app (Ting, Splash Finish, HAScS, lowkey, Groundwork).
+One release scheme for every native `bobuk-io` app (Ting, Splash Finish, HAScS, lowkey, Groundwork, Ahti).
 The files in `Scripts/release/` and the entry points in `Scripts/` (listed in `ENTRIES`) are the
 same in every app at the same kit revision. The canonical copy is `BobukKit/ReleaseKit` (`release/` and `entry/`), next to the
 shared Swift package. Change it there, run `ReleaseKit/release/test_kit.sh` and raise the kit's

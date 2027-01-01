@@ -51,8 +51,8 @@ final class MicroAppLock {
 }
 
 /// Callers prepare the parent directory. Acquire the lock as part of open so
-/// a failed attempt never owns (or closes) a descriptor. The kit's `FileLock`
-/// (0.26.1) closes it twice then, and `SwiftProgram` tries a busy lock again and again.
+/// a failed attempt never owns (or closes) a descriptor. Not the kit's `FileLock`: it reports every
+/// failed lock as a busy one, and `SwiftProgram` tries a busy lock again and again.
 func microAppLock(at url: URL) throws -> MicroAppLock {
     try SafeFile.check(url)
     let fd = open(url.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_EXLOCK | O_NONBLOCK, 0o600)

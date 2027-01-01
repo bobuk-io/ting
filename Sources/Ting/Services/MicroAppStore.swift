@@ -14,6 +14,9 @@ final class MicroAppStore {
     /// Called on each load of the folder, also the loads that the watch makes.
     var onLoad: (() -> Void)?
 
+    /// Not BobukKit's `FileWatcher(folder:)`: that one skips symbolic links, which dotfile managers use here, and
+    /// loads again for every file of the folder, also a log that a micro-app keeps there. One `FileWatcher(url:)` for
+    /// each micro-app would do, but opens the folder once more for each of them.
     private var sources: [DispatchSourceFileSystemObject] = []
     private var pendingReload: DispatchWorkItem?
     private var onChange: ((_ previous: MicroAppCatalog, _ current: MicroAppCatalog) -> Void)?
@@ -46,8 +49,7 @@ final class MicroAppStore {
     var logDisplayPath: String { Self.display(logURL) }
 
     private static func display(_ url: URL) -> String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return url.path.hasPrefix(home + "/") ? "~" + url.path.dropFirst(home.count) : url.path
+        AppPaths.abbreviated(url.path, home: FileManager.default.homeDirectoryForCurrentUser.path)
     }
 
     /// Reads every `*.yaml` and `*.js` file of the folder. A missing folder gives an empty list, not an error.

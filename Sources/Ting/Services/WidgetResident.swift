@@ -108,7 +108,7 @@ final class WidgetPanelDefinitions: Sendable {
                     }
                     defer { line.removeAll(keepingCapacity: true) }
                     guard line.count <= 65536 else {
-                        NSLog("Widga status exceeds 64 KiB. Reduce the number of enabled blocks.")
+                        TingLog.widga.error("Widga status exceeds 64 KiB. Reduce the number of enabled blocks.")
                         continue
                     }
                     let decoder = JSONDecoder()
@@ -200,7 +200,7 @@ final class WidgetPanelDefinitions: Sendable {
         guard var body = try? JSONEncoder().encode(command) else { return false }
         if body.count > WidgetCommand.byteLimit {
             guard case .badges(let response) = command else {
-                NSLog("Widga control message exceeds 64 KiB (%ld bytes)", body.count)
+                TingLog.widga.error("Widga control message exceeds 64 KiB (\(body.count) bytes)")
                 return false
             }
             var fallback = WidgetBadgeResponse(badgeRequest: response.badgeRequest)

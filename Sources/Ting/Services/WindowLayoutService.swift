@@ -5,6 +5,7 @@
 // names) and NSWorkspace to start apps without activating them.
 import AppKit
 import ApplicationServices
+import BobukSystem
 import TingCore
 
 /// A running app whose windows a layout reads or moves.
@@ -264,7 +265,7 @@ final class NoWindowLayoutSystem: WindowLayoutSystem {
 final class MacWindowLayoutSystem: WindowLayoutSystem {
     private let worker = WindowAccessibilityWorker()
 
-    var isTrusted: Bool { AXIsProcessTrusted() }
+    var isTrusted: Bool { AccessibilityPermission.isTrusted }
 
     func screens() -> [LayoutScreen] {
         NSScreen.screens.map { screen in

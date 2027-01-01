@@ -133,8 +133,7 @@ final class LingvaStore: ObservableObject {
 
     /// Nil: back to `lingva-anki.csv` next to config.json.
     func setLearnFile(_ url: URL?) {
-        let home = NSHomeDirectory()
-        let path = url.map { $0.path.hasPrefix(home + "/") ? "~" + $0.path.dropFirst(home.count) : $0.path }
+        let path = url.map { AppPaths.abbreviated($0.path, home: NSHomeDirectory()) }
         onUpdate? { $0.learnFile = path }
         learnProblem = nil
     }

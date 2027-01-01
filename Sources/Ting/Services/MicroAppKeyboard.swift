@@ -28,7 +28,7 @@ extension MicroAppKeyboardSending {
 /// What the keyboard reads from macOS and posts to it; tests replace it and post nothing.
 @MainActor
 struct MicroAppKeyboardSystem {
-    var isTrusted: () -> Bool = { AXIsProcessTrusted() }
+    var isTrusted: () -> Bool = { AccessibilityPermission.isTrusted }
     var isSecureInput: () -> Bool = { IsSecureEventInputEnabled() }
     var frontmostPID: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     var hasKeyWindow: () -> Bool = { NSApp.keyWindow != nil }

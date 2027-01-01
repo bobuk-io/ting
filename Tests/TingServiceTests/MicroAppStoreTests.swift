@@ -157,6 +157,44 @@ final class MicroAppStoreTests: XCTestCase {
         XCTAssertEqual(try log(store), "")
     }
 
+    /// What BobukKit's `FileWatcher(folder:)` does not do, so the store keeps its own watcher: a file kept
+    /// as a symbolic link reloads on an edit of its target, and a file that is no micro-app reloads nothing.
+    func testWatchFollowsLinksAndLibrariesButNotOtherFiles() async throws {
+        let store = MicroAppStore(configURL: try temporaryConfig(), environment: [:])
+        defer { store.stopWatching() }
+        try makeFolder(store)
+        try FileManager.default.createDirectory(at: store.librariesURL, withIntermediateDirectories: true)
+        let target = store.folderURL.deletingLastPathComponent().appendingPathComponent("dotfiles/linked.yaml")
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(Self.good.utf8).write(to: target)
+        try FileManager.default.createSymbolicLink(at: store.folderURL.appendingPathComponent("linked.yaml"), withDestinationURL: target)
+        let library = store.librariesURL.appendingPathComponent("tool.yaml")
+        try Data("broken: 1\n".utf8).write(to: library)
+        try put("line\n", "run.log", in: store)
+        XCTAssertEqual(store.load().apps.map(\.id), ["linked"])
+
+        func append(_ text: String, to url: URL) throws {
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.seekToEnd()
+            try handle.write(contentsOf: Data(text.utf8))
+            try handle.close()
+        }
+        var step = try await change(store, "edit the target of a link in place") { try append("unknown: 1\n", to: target) }
+        XCTAssertEqual(step.current.brokenFiles, ["linked.yaml"])
+        step = try await change(store, "edit a library in place") { try append("other: 2\n", to: library) }
+        XCTAssertNotEqual(step.current.libraryIssues, step.previous.libraryIssues)
+
+        // Longer than the debounce: a log that a micro-app keeps beside itself never loads the folder again.
+        var loads = 0
+        store.onLoad = { loads += 1 }
+        for _ in 0..<5 {
+            try append("line\n", to: store.folderURL.appendingPathComponent("run.log"))
+            try await Task.sleep(for: .milliseconds(80))
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(loads, 0)
+    }
+
     func testMaxTimeLimitControlsCatalogValidationAndAppModelReloadsOnChange() throws {
         let configURL = try temporaryConfig()
         let store = MicroAppStore(configURL: configURL, environment: [:])

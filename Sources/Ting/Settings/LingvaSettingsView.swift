@@ -265,7 +265,7 @@ private struct LingvaSettingsForm: View {
             Text("What I typed").tag(LingvaSettings.LearnFront.typed)
         }
         LabeledContent("File") {
-            Text(store.learnURL.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).foregroundStyle(.secondary)
+            Text(AppPaths.abbreviated(store.learnURL.path, home: NSHomeDirectory())).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
         }
         HStack {

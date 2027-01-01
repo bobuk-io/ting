@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import BobukSystem
 import TingCore
 
 @MainActor
@@ -106,7 +107,7 @@ final class WindowManager: WindowManaging {
 
     /// The defaults act on this Mac; tests pass their own.
     init(gate: AppReplacementGate = .shared, api: WindowAccessibilityAPI = WindowAccessibilityAPI(),
-         isTrusted: @escaping () -> Bool = { AXIsProcessTrusted() },
+         isTrusted: @escaping () -> Bool = { AccessibilityPermission.isTrusted },
          frontmostPID: @escaping () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }) {
         worker = WindowAccessibilityWorker(gate: gate, api: api)
         self.gate = gate

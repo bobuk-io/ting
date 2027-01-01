@@ -1,3 +1,4 @@
+import BobukUI
 import SwiftUI
 import TingCore
 
@@ -270,8 +271,8 @@ private struct ScheduleChipLayout: Layout {
         guard let busy = sizes.first else { return [] }
         let chips = sizes.dropFirst(1 + shapeCount)
         let titles = shapeCount == chips.count ? sizes.dropFirst().prefix(shapeCount) : chips
-        let lines = PanelFooterFlow.frames(sizes: titles.map { CGSize(width: max($0.width, busy.width), height: $0.height) },
-                                           width: width, spacing: spacing, lineSpacing: 4)
+        let lines = FlowLayout.frames(sizes: titles.map { CGSize(width: max($0.width, busy.width), height: $0.height) },
+                                      width: width, spacing: spacing, lineSpacing: 4)
         var x: CGFloat = 0
         return zip(lines, chips).map { line, size in
             if line.minX == 0 { x = 0 }

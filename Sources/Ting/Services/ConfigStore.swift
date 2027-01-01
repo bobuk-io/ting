@@ -53,8 +53,7 @@ final class ConfigStore {
     }
 
     var displayPath: String {
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return url.path.hasPrefix(home + "/") ? "~" + url.path.dropFirst(home.count) : url.path
+        AppPaths.abbreviated(url.path, home: FileManager.default.homeDirectoryForCurrentUser.path)
     }
 
     var fileExists: Bool { FileManager.default.fileExists(atPath: url.path) }

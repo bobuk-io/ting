@@ -2,6 +2,7 @@
 // the selected text and the front window. Ting reads only what the file lists in `context:`.
 import AppKit
 import ApplicationServices
+import BobukSystem
 import CoreServices
 import TingCore
 import TingRuntime
@@ -55,7 +56,7 @@ final class MicroAppContextReader: MicroAppContextReading {
     /// The running apps' bundle ids.
     var runningApps: @MainActor () -> [String] = { NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier) }
     /// Whether Ting may use Accessibility, and what it reads with it.
-    var isTrusted: @MainActor () -> Bool = { AXIsProcessTrusted() }
+    var isTrusted: @MainActor () -> Bool = { AccessibilityPermission.isTrusted }
     var selectedText: @MainActor (pid_t) -> String? = { MicroAppAccessibility.selectedText(pid: $0) }
     var window: @MainActor (pid_t) -> (title: String, document: String) = { MicroAppAccessibility.window(pid: $0) }
     private let gate: AppReplacementGate

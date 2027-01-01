@@ -147,9 +147,9 @@ struct SequenceRecorder: View {
         rejected = nil
         saveError = nil
         switch event.keyCode {
-        case 53:
+        case VirtualKey.escape:
             finish()
-        case 51, 117:
+        case VirtualKey.delete, VirtualKey.forwardDelete:
             if !keys.isEmpty { keys.removeLast() }
         default:
             if let key = SequenceKey.name(keyCode: event.keyCode, latin: KeyTranslator.latin(event.keyCode)) {

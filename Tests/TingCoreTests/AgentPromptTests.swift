@@ -97,9 +97,4 @@ import Testing
         #expect(text.contains("`TING_CONFIG='/private/tmp/ting spec.json' '/Users/some one/Apps/My Ting.app/Contents/MacOS/ting-micro' check --libs '\(spacedFolder)/libs' <file>`"))
         #expect(text.contains("`mkdir -p '\(spacedFolder)' && mv <file> '\(spacedFolder)'/`"))
     }
-
-    @Test func shellQuotingKeepsSingleQuotes() {
-        #expect(AgentPrompt.shellQuoted("/a b/c") == "'/a b/c'")
-        #expect(AgentPrompt.shellQuoted("/it's/here") == "'/it'\\''s/here'")
-    }
 }

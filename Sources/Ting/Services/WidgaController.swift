@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import TingCore
 import TingWidga
 
@@ -84,7 +85,7 @@ import TingWidga
         failures.removeAll { $0.duration(to: now) > .seconds(60) }
         guard failures.count < 3 else {
             model.widgaStopped = true
-            NSLog("Widga stopped after repeated failures. Reload Widga to retry.")
+            TingLog.widga.error("Widga stopped after repeated failures. Reload Widga to retry.")
             return
         }
         let delay = 1 << failures.count
@@ -194,7 +195,7 @@ import TingWidga
             editing = nextEditing
             if editing && !resident.send(.editing(enabled: true)) { restartWithCurrentSettings() }
         } catch {
-            NSLog("Could not start Widga: %@", error.localizedDescription)
+            TingLog.widga.error("Could not start Widga: \(error.localizedDescription, privacy: .public)")
             recover()
         }
     }

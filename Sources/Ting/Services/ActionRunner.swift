@@ -57,19 +57,16 @@ final class ActionRunner: LaunchaOpening {
         }
     }
 
+    /// Waits until the helper ends by itself: no time limit, and a cancelled caller does not stop it, because a
+    /// toggle on its way may already have taken effect. Throws only when the helper did not start.
     private func runControl(at helper: URL, arguments: [String]) async throws -> Bool {
-        let process = Process()
-        process.executableURL = helper
-        process.arguments = arguments
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        return try await withCheckedThrowingContinuation { done in
-            process.terminationHandler = { child in
-                done.resume(returning: child.terminationReason == .exit && child.terminationStatus == 0)
-            }
-            do { try process.run() } catch { done.resume(throwing: error) }
-        }
+        let request = ChildProcessRequest(executable: helper.path, arguments: arguments,
+                                          environment: ProcessInfo.processInfo.environment,
+                                          workingDirectory: FileManager.default.currentDirectoryPath,
+                                          timeLimit: .infinity, outputLimit: 0)
+        let end = await Task.detached { await ChildProcess.run(request).end }.value
+        if case .notStarted(let code) = end { throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO) }
+        return end == .exited(0)
     }
 
     func prepare(_ items: [Item]) {
