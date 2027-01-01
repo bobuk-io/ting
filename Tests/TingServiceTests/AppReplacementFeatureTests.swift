@@ -124,6 +124,8 @@ final class AppReplacementFeatureTests: XCTestCase {
     @MainActor private final class Posts {
         var all: [Post] = []
         var keys: [UInt16] { all.map(\.key) }
+        /// The app that comes to the front while the keyboard works; nil leaves the one of `keyboard(_:_:)`.
+        var front: pid_t?
         var onPost: () -> Void = {}
         var onFrontmost: () -> Void = {}
     }
@@ -132,7 +134,7 @@ final class AppReplacementFeatureTests: XCTestCase {
                           secureInput: Bool = false, frontmost: pid_t? = nil) -> MicroAppKeyboard {
         MicroAppKeyboard(pasteboard: pasteboard, gate: disk.gate, system: MicroAppKeyboardSystem(
             isTrusted: { trusted }, mayPostToFocus: { mayPostToFocus }, isSecureInput: { secureInput },
-            frontmostPID: { [target] in posts.onFrontmost(); return frontmost ?? target.pid }, hasKeyWindow: { false },
+            frontmostPID: { [target] in posts.onFrontmost(); return posts.front ?? frontmost ?? target.pid }, hasKeyWindow: { false },
             post: { key, flags, pid in posts.all.append(Post(key: key, flags: flags, pid: pid)); posts.onPost() }))
     }
 
@@ -189,6 +191,16 @@ final class AppReplacementFeatureTests: XCTestCase {
             XCTAssertEqual(pasted, "emoji")
             XCTAssertEqual(clipboard, "old")
         }
+    }
+
+    /// `ready` checked one app, and all keys of the step are for it: another app in front between two keys, or Ting
+    /// itself, gets none of them.
+    func testEveryKeyGoesToTheCheckedTargetWhenAnotherAppComesToTheFront() async throws {
+        let posts = Posts(), keyboard = keyboard(FakeAppOnDisk(), posts, mayPostToFocus: false)
+        let next = [target.pid + 1, ProcessInfo.processInfo.processIdentifier]
+        posts.onPost = { if posts.all.count <= next.count { posts.front = next[posts.all.count - 1] } }
+        try await keyboard.send(.keys([copyKey, Hotkey(string: "a")!, pasteKey]), to: target)
+        XCTAssertEqual(posts.all.map(\.pid), [target.pid, target.pid, target.pid])
     }
 
     func testAPasteLeavesTheTextOrANewerCopyOnTheClipboard() async throws {
