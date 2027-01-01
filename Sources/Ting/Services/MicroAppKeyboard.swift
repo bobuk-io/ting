@@ -33,7 +33,7 @@ struct MicroAppKeyboardSystem {
     var frontmostPID: () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     var hasKeyWindow: () -> Bool = { NSApp.keyWindow != nil }
     // A macOS 27 grant limited to chosen apps keeps `AXIsProcessTrusted()` true but silently drops
-    // events posted to the keyboard focus; events sent to a chosen app's process still arrive
+    // events posted to the keyboard focus; events sent to a chosen app's process still arrive.
     var mayPostToFocus: () -> Bool = { CGPreflightPostEventAccess() }
     /// Presses and releases a key; `pid` sends it to that process instead of the keyboard focus.
     var post: (_ keyCode: UInt16, _ flags: CGEventFlags, _ pid: pid_t?) -> Void = { keyCode, flags, pid in
@@ -209,7 +209,7 @@ final class MicroAppKeyboard: MicroAppKeyboardSending {
         system.post(keyCode, flags, pid ?? focusPID())
     }
 
-    /// nil sends to the keyboard focus; otherwise the app in front, which `ready` has checked is the target.
+    /// nil sends to the keyboard focus; otherwise the app in front, which is the target by then.
     private func focusPID() -> pid_t? {
         guard !system.mayPostToFocus(), let pid = system.frontmostPID(),
               pid != ProcessInfo.processInfo.processIdentifier else { return nil }
