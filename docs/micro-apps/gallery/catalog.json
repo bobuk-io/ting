@@ -98,10 +98,21 @@
       "title": "Toggle Microphone",
       "description": "Mute or unmute the default macOS microphone and verify the change.",
       "dataAccess": "Reads and changes the default input’s mute switch. Unmuting can make you audible to apps using that input. Does not record audio, change input gain or make network requests.",
-      "requirements": "Xcode or Command Line Tools and a microphone with a writable main mute switch. The optional Widga menu bar indicator requires separate setup.",
+      "requirements": "Xcode or Command Line Tools and a microphone with a writable main mute switch. For a read-only check, install Microphone Status separately.",
       "minimumTingVersion": "0.11.0",
       "sha256": "6968e2887878d249f5ea256e7be568ad9f3934760fadb3ff08b878b447e3a463",
       "icon": "mic.slash",
+      "author": "@Disconnecter"
+    },
+    {
+      "id": "microphone-status",
+      "title": "Microphone Status",
+      "description": "Check whether the default macOS microphone is muted.",
+      "dataAccess": "Reads the default input and its mute setting. Does not record audio, change device settings or make network requests.",
+      "requirements": "Xcode or Command Line Tools and a microphone with a writable main mute switch. Optional menu bar display requires Widga setup as described in the Gallery README.",
+      "minimumTingVersion": "0.11.0",
+      "sha256": "c027f2d86d758d31e186bebfd5f770e9b36f866e406679ab9f7869f10e6c172f",
+      "icon": "mic",
       "author": "@Disconnecter"
     },
     {

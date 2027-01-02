@@ -79,36 +79,6 @@ profile, install `demo-jobs.yaml` in the micro-app folder and approve it from th
 item's own menu. See [Status in the menu bar](WIDGETS.md#status-in-the-menu-bar)
 for the fields, the states and the difference between hiding and disabling.
 
-### Microphone mute
-
-The [microphone widget](examples/microphone/) adds a live menu bar indicator
-for the **default macOS input**, inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
-It works with or without the [Toggle Microphone](../micro-apps/gallery/README.md#toggle-microphone)
-Gallery app. The first Swift build needs Xcode or Command Line Tools.
-
-1. Copy [microphone-status.yaml](examples/microphone/micro/microphone-status.yaml)
-   into your active micro-app folder. This hidden stream only reads settings.
-2. Copy [mic-state.yaml](examples/microphone/widgets/mic-state.yaml) to your
-   widgets folder. Merge the `microphone` entry from [layout.yaml](examples/microphone/widgets/layout.yaml)
-   into the existing `widgets:` list. Use the whole file only for a new layout.
-3. Enable **Use Widga** in **Settings → Widga**. Click the locked menu bar item
-   and choose **Review Approval…** for `microphone-status`.
-4. To control mute, install **Toggle Microphone** from **App Gallery** and
-   review it. Assign an unused hotkey (for example, `⌃⌥M`) in **Settings →
-   Micro-apps** or run it in Launcha. Clicking the icon opens Widga’s menu,
-   not the toggle. Unmuting can make you audible to apps using that input.
-
-🟢 means unmuted, 🔴 muted, and `?` unavailable. Hover for device and state.
-Unmuted does not mean recording. A warning badge means the last reading may
-be stale. The toggle reads back the change and reports failure if it cannot
-verify it. Inputs without a writable main mute switch, including devices with
-only per-channel controls, are unsupported. Neither micro-app records audio
-or changes input gain.
-
-One read-only Swift process listens for Core Audio mute and default input
-changes. Disable the widget to stop it; hiding the menu bar item alone keeps
-it running. The toggle runs only when invoked.
-
 ## Offline validation
 
 Run from the checkout or use `Ting.app/Contents/MacOS/ting-widgets`.
@@ -124,7 +94,6 @@ swift run ting-widgets check --folder "$d/audio"
 swift run ting-widgets check --folder "$d/bar/widgets" --micro-dir "$d/bar/micro"
 swift run ting-widgets check --folder "$d/dashboard/widgets" --micro-dir "$d/dashboard/micro"
 swift run ting-widgets check --folder "$d/menu-bar" --micro-dir "$d/menu-bar/micro"
-swift run ting-widgets check --folder "$d/microphone/widgets" --micro-dir "$d/microphone/micro"
 swift run ting-widgets check --folder "$d/workspaces" --micro-dir "$d/micro"
 swift run ting-widgets check --folder "$d/stream/widgets" --micro-dir "$d/stream/micro"
 swift run ting-widgets check --micro-dir "$d/micro" "$d"/*.yaml
