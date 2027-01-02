@@ -81,21 +81,22 @@ for the fields, the states and the difference between hiding and disabling.
 
 ### Microphone mute
 
-The [microphone example](examples/microphone/) pairs a menu bar indicator with
-**Toggle Microphone**, inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
-It controls the **default macOS input**, not a meeting app’s own mute button.
-Unmuting can make that input audible to any app already using it.
+The [microphone widget](examples/microphone/) adds a live menu bar indicator
+for the **default macOS input**, inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
+It works with or without the [Toggle Microphone](../micro-apps/gallery/README.md#toggle-microphone)
+Gallery app. The first Swift build needs Xcode or Command Line Tools.
 
-1. Copy both files from [micro/](examples/microphone/micro/) into your active
-   micro-app folder. The first Swift build needs Xcode or Command Line Tools.
+1. Copy [microphone-status.yaml](examples/microphone/micro/microphone-status.yaml)
+   into your active micro-app folder. This hidden stream only reads settings.
 2. Copy [mic-state.yaml](examples/microphone/widgets/mic-state.yaml) to your
    widgets folder. Merge the `microphone` entry from [layout.yaml](examples/microphone/widgets/layout.yaml)
    into the existing `widgets:` list. Use the whole file only for a new layout.
 3. Enable **Use Widga** in **Settings → Widga**. Click the locked menu bar item
    and choose **Review Approval…** for `microphone-status`.
-4. Review `toggle-microphone` in **Settings → Micro-apps**. Assign an unused
-   hotkey there (for example, `⌃⌥M`) or run **Toggle Microphone** in Launcha.
-   Clicking the icon opens Widga’s menu, not the toggle.
+4. To control mute, install **Toggle Microphone** from **App Gallery** and
+   review it. Assign an unused hotkey (for example, `⌃⌥M`) in **Settings →
+   Micro-apps** or run it in Launcha. Clicking the icon opens Widga’s menu,
+   not the toggle. Unmuting can make you audible to apps using that input.
 
 🟢 means unmuted, 🔴 muted, and `?` unavailable. Hover for device and state.
 Unmuted does not mean recording. A warning badge means the last reading may

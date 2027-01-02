@@ -1,7 +1,8 @@
 format: ting.microapp/2
 id: toggle-microphone
 name: Toggle Microphone
-description: Toggle and verify mute on the default macOS microphone.
+author: "@Disconnecter"
+description: Mute or unmute the default macOS microphone and verify the change.
 icon: mic.slash
 input: none
 running_panel: toast
