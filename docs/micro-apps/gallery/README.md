@@ -42,16 +42,26 @@ listing, not automatically approved to run. Local files are never overwritten.
 ## Microphone tools
 
 Search for `microphone` in **App Gallery**. Install either tool or both, then
-review and run them from Launcha. Both use Core Audio and require Xcode or
+review and run them from launcha. Both use Core Audio and require Xcode or
 Command Line Tools. Neither records audio, changes gain or controls a meeting
 app’s own mute button. Inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
 
-- **Toggle Microphone** changes the default input’s mute switch and verifies the
-  result. Unmuting can make you audible to apps already using that input. Assign
-  a hotkey in **Settings → Micro-apps** if you want to toggle during a call.
+Ting 0.16.1 and older do not list them: they come with the next release, whose tag
+has these files.
+
+Both need an input with a writable main mute switch. Many devices have none, or only
+per-channel controls. The automatic checks use a simulated microphone; no physical
+device is confirmed yet. Try your built-in, USB or Bluetooth input outside a call first.
+
+- **Toggle Microphone** changes the default input’s mute switch once and waits a
+  moment to verify the result. Without a usable switch it changes nothing and shows
+  an error. If it reports that the change was rejected or not verified, check the
+  microphone yourself. Unmuting can make you audible to apps already using that
+  input. Assign a hotkey in **Settings → Micro-apps** if you want to toggle during
+  a call.
 - **Microphone Status** reads the current state once and exits. 🟢 means unmuted,
-  🔴 muted. Unmuted does not mean recording. `?` means no input or no usable
-  main mute switch, including devices with only per-channel controls.
+  🔴 muted. Unmuted does not mean recording. `?` means no input, no usable main
+  mute switch, or an input that changed during the check.
 
 ### Microphone menu bar indicator
 
