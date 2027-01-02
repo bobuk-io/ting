@@ -1,0 +1,9 @@
+format: ting.widga.block/1
+id: mic-state
+description: Mute state of the default macOS microphone
+source:
+  micro: microphone-status
+  mode: stream
+  decode: json
+view:
+  text: "{indicator} {detail}"

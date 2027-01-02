@@ -79,6 +79,35 @@ profile, install `demo-jobs.yaml` in the micro-app folder and approve it from th
 item's own menu. See [Status in the menu bar](WIDGETS.md#status-in-the-menu-bar)
 for the fields, the states and the difference between hiding and disabling.
 
+### Microphone mute
+
+The [microphone example](examples/microphone/) pairs a menu bar indicator with
+**Toggle Microphone**, inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
+It controls the **default macOS input**, not a meeting app’s own mute button.
+Unmuting can make that input audible to any app already using it.
+
+1. Copy both files from [micro/](examples/microphone/micro/) into your active
+   micro-app folder. The first Swift build needs Xcode or Command Line Tools.
+2. Copy [mic-state.yaml](examples/microphone/widgets/mic-state.yaml) to your
+   widgets folder. Merge the `microphone` entry from [layout.yaml](examples/microphone/widgets/layout.yaml)
+   into the existing `widgets:` list. Use the whole file only for a new layout.
+3. Enable **Use Widga** in **Settings → Widga**. Click the locked menu bar item
+   and choose **Review Approval…** for `microphone-status`.
+4. Review `toggle-microphone` in **Settings → Micro-apps**. Assign an unused
+   hotkey there (for example, `⌃⌥M`) or run **Toggle Microphone** in Launcha.
+   Clicking the icon opens Widga’s menu, not the toggle.
+
+🟢 means unmuted, 🔴 muted, and `?` unavailable. Hover for device and state.
+Unmuted does not mean recording. A warning badge means the last reading may
+be stale. The toggle reads back the change and reports failure if it cannot
+verify it. Inputs without a writable main mute switch, including devices with
+only per-channel controls, are unsupported. Neither micro-app records audio
+or changes input gain.
+
+One read-only Swift process listens for Core Audio mute and default input
+changes. Disable the widget to stop it; hiding the menu bar item alone keeps
+it running. The toggle runs only when invoked.
+
 ## Offline validation
 
 Run from the checkout or use `Ting.app/Contents/MacOS/ting-widgets`.
@@ -94,6 +123,7 @@ swift run ting-widgets check --folder "$d/audio"
 swift run ting-widgets check --folder "$d/bar/widgets" --micro-dir "$d/bar/micro"
 swift run ting-widgets check --folder "$d/dashboard/widgets" --micro-dir "$d/dashboard/micro"
 swift run ting-widgets check --folder "$d/menu-bar" --micro-dir "$d/menu-bar/micro"
+swift run ting-widgets check --folder "$d/microphone/widgets" --micro-dir "$d/microphone/micro"
 swift run ting-widgets check --folder "$d/workspaces" --micro-dir "$d/micro"
 swift run ting-widgets check --folder "$d/stream/widgets" --micro-dir "$d/stream/micro"
 swift run ting-widgets check --micro-dir "$d/micro" "$d"/*.yaml

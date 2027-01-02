@@ -1,0 +1,97 @@
+format: ting.microapp/2
+id: microphone-status
+description: Watch the default microphone's mute switch without recording.
+icon: mic
+hidden: true
+input: none
+steps:
+  - swift: |
+      import CoreAudio
+      import Foundation
+
+      let system = AudioObjectID(kAudioObjectSystemObject)
+      func address(_ selector: AudioObjectPropertySelector,
+                   _ scope: AudioObjectPropertyScope =
+                      kAudioObjectPropertyScopeGlobal
+      ) -> AudioObjectPropertyAddress {
+          .init(mSelector: selector, mScope: scope,
+                mElement: kAudioObjectPropertyElementMain)
+      }
+      var input = address(kAudioHardwarePropertyDefaultInputDevice)
+      var mute = address(kAudioDevicePropertyMute,
+                         kAudioDevicePropertyScopeInput)
+      var restart = address(kAudioHardwarePropertyServiceRestarted)
+      var device = AudioObjectID(kAudioObjectUnknown)
+      var last: [String: String] = [:]
+
+      func emit(_ indicator: String, _ detail: String) {
+          let record = ["indicator": indicator, "detail": detail]
+          guard record != last else { return }
+          last = record
+          let data = try! JSONSerialization.data(withJSONObject: record)
+          FileHandle.standardOutput.write(data + Data([10]))
+      }
+
+      func publish() {
+          guard device != kAudioObjectUnknown else { return }
+          var name = address(kAudioObjectPropertyName)
+          var label: Unmanaged<CFString>?
+          var size = UInt32(MemoryLayout.size(ofValue: label))
+          let ok = AudioObjectGetPropertyData(
+              device, &name, 0, nil, &size, &label) == noErr
+          let title = (ok ? label?.takeRetainedValue() as String? : nil)
+              ?? "Microphone"
+          var writable: DarwinBoolean = false
+          var value: UInt32 = 0
+          size = UInt32(MemoryLayout<UInt32>.size)
+          guard AudioObjectIsPropertySettable(
+                    device, &mute, &writable) == noErr, writable.boolValue,
+                AudioObjectGetPropertyData(
+                    device, &mute, 0, nil, &size, &value) == noErr,
+                size == MemoryLayout<UInt32>.size else {
+              emit("?", "\(title): mute control unavailable")
+              return
+          }
+          let state = value == 0 ? "unmuted" : "muted"
+          emit(value == 0 ? "🟢" : "🔴", "\(title): \(state)")
+      }
+
+      // Only the main queue owns the current device.
+      let changed: AudioObjectPropertyListenerProc = { _, _, _, _ in
+          DispatchQueue.main.async { publish() }
+          return noErr
+      }
+      func followInput() {
+          if device != kAudioObjectUnknown {
+              AudioObjectRemovePropertyListener(device, &mute, changed, nil)
+          }
+          device = AudioObjectID(kAudioObjectUnknown)
+          var id = AudioObjectID(kAudioObjectUnknown)
+          var size = UInt32(MemoryLayout<AudioObjectID>.size)
+          guard AudioObjectGetPropertyData(
+                    system, &input, 0, nil, &size, &id) == noErr,
+                size == MemoryLayout<AudioObjectID>.size,
+                id != kAudioObjectUnknown else {
+              emit("?", "No default microphone available")
+              return
+          }
+          guard AudioObjectAddPropertyListener(
+              id, &mute, changed, nil) == noErr else {
+              emit("?", "Cannot monitor mute on this microphone")
+              return
+          }
+          device = id
+          publish()
+      }
+
+      // Core Audio restarts discard observers. Widga restarts the stream.
+      guard AudioObjectAddPropertyListenerBlock(
+                system, &restart, .main, { _, _ in exit(1) }) == noErr,
+            AudioObjectAddPropertyListenerBlock(
+                system, &input, .main, { _, _ in followInput() }) == noErr
+      else {
+          emit("?", "Cannot monitor the default microphone")
+          exit(1)
+      }
+      followInput()
+      dispatchMain()

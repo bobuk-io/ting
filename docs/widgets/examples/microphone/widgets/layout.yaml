@@ -1,0 +1,12 @@
+format: ting.widga.layer/1
+widgets:
+  - id: microphone
+    relativeTo: visibleFrame:top
+    anchor: top
+    desktop: false
+    content: [mic-state]
+    menuBar:
+      block: mic-state
+      icon: mic
+      text: "{indicator}"
+      tooltip: "{detail}"
