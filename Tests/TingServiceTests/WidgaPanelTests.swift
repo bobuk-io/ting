@@ -489,7 +489,10 @@ import TingWidga
         XCTAssertFalse(FileManager.default.fileExists(atPath: runs.path), "nothing runs before the approval")
         f.approvalPanel.approve()
 
-        try await wait("first result") { jobs.state?.title == "run 1" && jobs.state?.status == "Up to date" }
+        // The record comes before the state that enables Refresh Now, and a disabled row ignores a click.
+        try await wait("first result") {
+            jobs.state?.title == "run 1" && jobs.state?.status == "Up to date" && jobs.state?.enabledActions.contains(.refresh) == true
+        }
         try jobs.choose("Refresh Now")
         try await wait("second result") { jobs.state?.title == "run 2" && jobs.state?.status == "Up to date" }
         XCTAssertEqual(try String(contentsOf: runs, encoding: .utf8), "run\nrun\n")

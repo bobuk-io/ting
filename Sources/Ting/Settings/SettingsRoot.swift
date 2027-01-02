@@ -490,7 +490,7 @@ private struct LaunchaSettingsSection: View {
             .disabled(!launcha.doubleTap)
             SettingsToggle("Calculate in launcha", detail: "Try 2*(3+4). Return copies the result.",
                            isOn: model.binding(\.launcha.calculator))
-            SettingsToggle("Convert in launcha", detail: "Units, number bases, dates and currencies. Try 5 yd to m, now + 2 days or 500 usd in uah. Currency rates come from Frankfurter; what you type stays on this Mac.",
+            SettingsToggle("Convert in launcha", detail: "Units, number bases, dates, currencies and crypto. Try 5 yd to m, now + 2 days, 500 usd in uah or 0.05 btc in usd. Currency rates come from Frankfurter, coin prices from CoinLore; what you type stays on this Mac.",
                            isOn: model.binding(\.launcha.converter))
             SettingsToggle("Open windows", detail: "Find open windows by title or app, below the apps. Return switches to the window. Needs Accessibility; titles are never stored.",
                            isOn: model.binding(\.launcha.windows))

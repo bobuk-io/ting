@@ -299,7 +299,7 @@ final class LaunchaModel {
         }
     }
     /// A conversion such as `5 yd to m`, `now + 2 days` or `500 usd in uah` shows its value first
-    /// (`launcha.converter`). Off, no currency rates are fetched.
+    /// (`launcha.converter`). Off, no rates are fetched.
     var converter = true {
         didSet { if converter != oldValue, isOpen { recompute(keepSelection: true) } }
     }
@@ -373,11 +373,11 @@ final class LaunchaModel {
     @ObservationIgnored private let loadShortcuts: @Sendable () async -> [AppleShortcut]
     @ObservationIgnored private var shortcutSerial = 0
     /// nil: no currency conversions.
-    @ObservationIgnored private let currencyRates: CurrencyRateStore?
-    @ObservationIgnored private var currencyState = CurrencyRateState()
-    /// The currency query on screen that asked for rates, and its wait for them.
+    @ObservationIgnored private let rateStores: ExchangeRateStores?
+    @ObservationIgnored private var rateState = ExchangeRateState()
+    /// The currency query on screen that asked for rates, and its wait for each source.
     @ObservationIgnored private var currencyQuery: Converter.CurrencyQuery?
-    @ObservationIgnored private var currencyTask: Task<Void, Never>?
+    @ObservationIgnored private var currencyTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var history = LaunchHistory()
     @ObservationIgnored private var spotlightQuery: String?
     /// The user put the selection on a file (⌘↓, arrows): it stays on files while the query changes.
@@ -427,7 +427,7 @@ final class LaunchaModel {
          runningAppIDs: @escaping () -> LaunchaRunningApps = { LaunchaRunningApps() },
          windows: OpenWindowsSource? = nil,
          windowsAccess: @escaping () -> Bool = { false },
-         currencyRates: CurrencyRateStore? = nil,
+         rates: ExchangeRateStores? = nil,
          makeServices: ServiceFactory? = nil,
          requestFolderAccess: @escaping FolderAccess = LaunchaModel.readFolders) {
         self.opener = opener
@@ -443,7 +443,7 @@ final class LaunchaModel {
         self.loadShortcuts = shortcuts
         self.windowSource = windows ?? NoOpenWindows()
         self.windowsAccess = windowsAccess
-        self.currencyRates = currencyRates
+        rateStores = rates
         let factory = makeServices ?? { policy in
             Services(index: LaunchaAppIndex(home: home, protectedFolders: policy),
                      spotlight: LaunchaSpotlight(home: home, protectedFolders: policy))
@@ -817,7 +817,7 @@ final class LaunchaModel {
         } else if converter, let result = Converter.evaluate(trimmed) {
             nextRows.insert(LaunchaRow(id: LaunchaRow.calculationID, kind: .calculation(value: result.value),
                                        name: result.display, detail: result.detail), at: 0)
-        } else if converter, currencyRates != nil, let query = Converter.currencyQuery(trimmed) {
+        } else if converter, rateStores != nil, let query = Converter.currencyQuery(trimmed) {
             currency = query
             nextRows.insert(currencyRow(query), at: 0)
         }
@@ -845,7 +845,7 @@ final class LaunchaModel {
     }
 
     private func currencyRow(_ query: Converter.CurrencyQuery) -> LaunchaRow {
-        switch Converter.answer(query, currencyState) {
+        switch Converter.answer(query, rateState) {
         case .result(let result):
             LaunchaRow(id: LaunchaRow.calculationID, kind: .calculation(value: result.value), name: result.display, detail: result.detail)
         case .notice(let title, let detail):
@@ -859,23 +859,29 @@ final class LaunchaModel {
     private func askForRates(_ query: Converter.CurrencyQuery?) {
         guard query != currencyQuery else { return }
         currencyQuery = query
-        currencyTask?.cancel()
-        currencyTask = nil
-        guard let store = currencyRates, let query, query.unknownCodes.isEmpty else { return }
-        currencyTask = Task { [weak self] in
+        currencyTasks.forEach { $0.cancel() }
+        currencyTasks = []
+        guard let stores = rateStores, let query, query.unknownCodes.isEmpty else { return }
+        // Only the sources of this query. They answer apart: a slow one does not hold back the other.
+        if query.needsCurrencies { currencyTasks.append(follow(stores.currencies, \.currencies)) }
+        if query.needsCoins { currencyTasks.append(follow(stores.coins, \.coins)) }
+    }
+
+    private func follow<Table>(_ store: RateStore<Table>, _ source: WritableKeyPath<ExchangeRateState, RateState<Table>> & Sendable) -> Task<Void, Never> {
+        Task { [weak self] in
             let known = await store.current()
             guard !Task.isCancelled else { return }
-            self?.applyRates(known)
+            self?.applyRates(known, source)
             guard known.isLoading else { return }
             let updated = await store.updated()
             guard !Task.isCancelled else { return }
-            self?.applyRates(updated)
+            self?.applyRates(updated, source)
         }
     }
 
-    private func applyRates(_ state: CurrencyRateState) {
-        guard state != currencyState else { return }
-        currencyState = state
+    private func applyRates<Table>(_ state: RateState<Table>, _ source: WritableKeyPath<ExchangeRateState, RateState<Table>>) {
+        guard state != rateState[keyPath: source] else { return }
+        rateState[keyPath: source] = state
         recompute(keepSelection: true)
     }
 

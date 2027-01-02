@@ -219,12 +219,23 @@ latest published version.
   its network provider learn your IP address and the time. Ting checks the table, takes it whole or not at
   all, and calculates on the Mac. It keeps the last valid table and the time of the download in
   `~/Library/Application Support/Ting/currency-rates.json`, which holds nothing you typed, and asks again only
-  with a currency query after 12 hours, or 30 seconds after a failure. Arithmetic, units, number bases, dates and
-  incomplete queries never start a request; with **Convert in launcha** off there is none at all. The rates have
-  no signature: whoever controls that service can change the numbers you see, so check an important amount with
-  your bank.
+  with a currency query after 12 hours, or 30 seconds after a failure.
+- The first complete query with a coin, such as `0.05 btc in usd`, sends one GET to
+  `https://api.coinlore.net/api/v2/price/?ids=90,80,518,33285,2710,48543,58,54683,2,257,2713,1`, the prices of all 12
+  supported coins (data provided by [CoinLore](https://www.coinlore.com/)). It follows the same rules: the same request
+  for every query and every copy of Ting, no account, key, cookies or identifier, no redirect, and the query, the amount
+  and the chosen coins are never sent. CoinLore and its network provider learn your IP address and the time, and that
+  someone there converts some coin. Ting takes the prices whole or not at all, keeps them with the time of their snapshot,
+  of the download and of a failed attempt in `~/Library/Application Support/Ting/coin-rates.json`, and asks at most
+  once in 5 minutes, also after a failure or a restart, and only with such a query. Two coins, or a coin and USD, need only
+  CoinLore; a coin and another currency also need the table of Frankfurter; currencies alone never ask CoinLore. When one
+  of the two fails, its saved rates stay and the other still works.
+- Arithmetic, units, number bases, dates and incomplete queries never start a request for rates, and nothing is requested
+  in the background; with **Convert in launcha** off there is no request at all. The rates are reference rates with at
+  most two decimal places for money and eight significant digits for a coin, and have no signature: whoever controls a
+  service can change the numbers you see, so check an important amount with your bank or exchange.
 - Ting has no accounts, analytics or project servers. Apart from what your
-  approved micro-apps do, the gallery, the link previews above, the currency rates, and Lingva with
+  approved micro-apps do, the gallery, the link previews above, the currency rates and coin prices, and Lingva with
   DeepL or Google (off by default, see
   [Privacy and permissions](README.md#privacy-and-permissions)), its only network access is Sparkle's update
   check against the public feed `https://bobuk.io/apps/ting/appcast.xml`

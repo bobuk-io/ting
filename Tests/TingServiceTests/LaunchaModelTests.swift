@@ -172,7 +172,7 @@ final class LaunchaModelTests: XCTestCase {
     private var folderRequests: [[String]] = []
 
     private func makeModel(files: [URL] = [], spotlightDelay: Duration = .zero, running: LaunchaRunningApps = LaunchaRunningApps(),
-                           currencyRates: CurrencyRateStore? = nil) throws -> Fixture {
+                           rates: ExchangeRateStores? = nil) throws -> Fixture {
         let apps = root.appendingPathComponent("Applications")
         try FileManager.default.createDirectory(at: apps, withIntermediateDirectories: true)
         let opener = FakeOpener()
@@ -182,7 +182,7 @@ final class LaunchaModelTests: XCTestCase {
         let consentURL = root.appendingPathComponent("consent.json")
         let model = LaunchaModel(opener: opener, historyStore: LaunchaHistoryStore(url: historyURL),
                                  consent: LaunchaConsentStore(url: consentURL), home: home,
-                                 runningAppIDs: { running }, currencyRates: currencyRates, makeServices: { [weak self] policy in
+                                 runningAppIDs: { running }, rates: rates, makeServices: { [weak self] policy in
             self?.policies.append(policy)
             let desktop = home.appendingPathComponent("Desktop")
             return LaunchaModel.Services(
@@ -895,9 +895,11 @@ extension LaunchaModelTests {
         model.close()
     }
 
-    /// A fake Frankfurter. While it is held, requests wait.
+    /// A fake Frankfurter and CoinLore. While it is held, requests wait.
     private actor RateServer {
+        /// Those to Frankfurter, and those to CoinLore.
         private(set) var requests = 0
+        private(set) var coinRequests = 0
         private var held = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
         private var works = true
@@ -911,10 +913,16 @@ extension LaunchaModelTests {
         }
 
         func load(_ request: URLRequest) async throws -> (Data, URLResponse) {
-            requests += 1
+            let isCoinLore = request.url == CoinRateStore.endpoint
+            if isCoinLore { coinRequests += 1 } else { requests += 1 }
             if held { await withCheckedContinuation { waiting.append($0) } }
             guard works, let url = request.url,
                   let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else { throw URLError(.notConnectedToInternet) }
+            if isCoinLore {
+                let coins = ["90": "100000", "80": "2500", "518": "0.999", "33285": "1", "2710": "447", "48543": "57", "58": "0.72", "54683": "0.67",
+                             "2": "0.04", "257": "0.12", "2713": "0.28", "1": "38"].map { #""\#($0)":{"id":"\#($0)","prices":{"USD":"\#($1)"}}"# }
+                return (Data(#"{"data":{\#(coins.joined(separator: ","))},"meta":{"synced_at":"2027-01-02T13:07:02Z"}}"#.utf8), response)
+            }
             return (Data("""
                 [{"date":"2027-01-02","base":"USD","quote":"USD","rate":1},{"date":"2027-01-02","base":"USD","quote":"UAH","rate":40},
                  {"date":"2027-01-01","base":"USD","quote":"EUR","rate":0.8}]
@@ -922,15 +930,27 @@ extension LaunchaModelTests {
         }
     }
 
-    private func rateStore(_ server: RateServer, now: @escaping @Sendable () -> Date = { Date() }) -> CurrencyRateStore {
-        CurrencyRateStore(file: root.appendingPathComponent("rates.json"), now: now) { try await server.load($0) }
+    private func rateStores(_ server: RateServer, _ clock: Clock) -> ExchangeRateStores {
+        ExchangeRateStores(
+            currencies: CurrencyRateStore(file: root.appendingPathComponent("rates.json"), now: { clock.now }) { try await server.load($0) },
+            coins: CoinRateStore(file: root.appendingPathComponent("coins.json"), now: { clock.now }) { try await server.load($0) })
     }
+
+    /// The moment as launcha writes it, in the time zone of this Mac.
+    private func local(_ date: Date) -> String {
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        return String(format: "%04d-%02d-%02d %02d:%02d", parts.year!, parts.month!, parts.day!, parts.hour!, parts.minute!)
+    }
+    private static let snapshot = Date(timeIntervalSince1970: 1_798_895_222)
 
     func testAConversionComesFirstAndReturnCopiesTheNumber() async throws {
         let server = RateServer()
+        let clock = Clock()
+        let retrieved = "\nFrankfurter · retrieved \(local(clock.now))", snapshot = "CoinLore · snapshot \(local(Self.snapshot))"
         let note = root.appendingPathComponent("500 usd in uah.txt")
-        try Data().write(to: note)
-        let fixture = try makeModel(files: [note], currencyRates: rateStore(server))
+        let coinNote = root.appendingPathComponent("0.05 btc in usd.txt")
+        for file in [note, coinNote] { try Data().write(to: file) }
+        let fixture = try makeModel(files: [note, coinNote], rates: rateStores(server, clock))
         let model = fixture.model
         var copied: [String] = []
         var expressions: [String] = []
@@ -954,16 +974,34 @@ extension LaunchaModelTests {
         try await wait("the rates and the file") { model.rows.first?.isCalculation == true && model.rows.count == 2 }
         XCTAssertEqual(model.rows.map(\.kind), [.calculation(value: "20000"), .file(note)])
         XCTAssertEqual(model.rows.first?.name, "20000 UAH")
-        XCTAssertEqual(model.rows.first?.detail, "1 USD = 40 UAH · Frankfurter · 2027-01-02")
+        XCTAssertEqual(model.rows.first?.detail, "1 USD = 40 UAH\nFrankfurter · 2027-01-02" + retrieved)
         XCTAssertEqual(model.selection, 0)
         // The next query has the rates at once.
         model.query = "12,5 EUR to UAH"
-        XCTAssertEqual(model.rows.first?.detail, "1 EUR = 50 UAH · Frankfurter · 2027-01-01")
+        XCTAssertEqual(model.rows.first?.detail, "1 EUR = 50 UAH\nFrankfurter · 2027-01-01" + retrieved)
         _ = await model.activateSelection()
         XCTAssertEqual(copied, ["4.572", "625"])
         XCTAssertEqual(expressions.last, "12,5 EUR to UAH")
-        let requests = await server.requests
-        XCTAssertEqual(requests, 1)
+        var requests = await [server.requests, server.coinRequests]
+        XCTAssertEqual(requests, [1, 0])
+
+        // A coin in dollars: the same row, with CoinLore as its only source.
+        model.open()
+        model.query = "0.05 btc in usd"
+        try await wait("the prices and the file") { model.rows.first?.isCalculation == true && model.rows.count == 2 }
+        XCTAssertEqual(model.rows.map(\.kind), [.calculation(value: "5000"), .file(coinNote)])
+        XCTAssertEqual(model.rows.first?.name, "5000 USD")
+        XCTAssertEqual(model.rows.first?.detail, "1 BTC = 100000 USD\n" + snapshot)
+        // In another currency: both sources, each on its line.
+        model.query = "0.05 btc in uah"
+        XCTAssertEqual(model.rows.first?.name, "200000 UAH")
+        XCTAssertEqual(model.rows.first?.detail, "1 BTC = 4000000 UAH\n\(snapshot)\nFrankfurter · 2027-01-02" + retrieved)
+        model.query = "10 usd in btc"
+        XCTAssertEqual(model.rows.first?.name, "0.0001 BTC")
+        _ = await model.activateSelection()
+        XCTAssertEqual(copied, ["4.572", "625", "0.0001"])
+        requests = await [server.requests, server.coinRequests]
+        XCTAssertEqual(requests, [1, 1])
 
         // A bare 0xff converts too; plain words with "to" are not a conversion.
         model.open()
@@ -992,7 +1030,7 @@ extension LaunchaModelTests {
     func testCurrencyNoticesCannotBeCopiedAndLateRatesAreIgnored() async throws {
         let server = RateServer()
         let clock = Clock()
-        let model = try makeModel(currencyRates: rateStore(server, now: { clock.now })).model
+        let model = try makeModel(rates: rateStores(server, clock)).model
         var copied: [String] = []
         var closed = 0
         model.onCopyValue = { value, _ in copied.append(value) }
@@ -1009,11 +1047,13 @@ extension LaunchaModelTests {
 
         // No request for other, incomplete and unknown text, nor with the converter off.
         for query in ["2+2", "5 yd to m", "500 usd", "500 usd in ua", "2 cat in hat"] { model.query = query }
-        model.query = "1 btc to usd"
-        await assertNotice("No exchange rate for BTC")
+        model.query = "1 xmr to usd"
+        await assertNotice("No exchange rate for XMR")
         model.converter = false
-        model.query = "500 usd in uah"
-        XCTAssertFalse(model.rows.contains(where: \.isNotice))
+        for query in ["1 btc in uah", "500 usd in uah"] {
+            model.query = query
+            XCTAssertFalse(model.rows.contains(where: \.isNotice))
+        }
         try await Task.sleep(for: .milliseconds(50))
         var requests = await server.requests
         XCTAssertEqual(requests, 0)
@@ -1049,6 +1089,40 @@ extension LaunchaModelTests {
         XCTAssertEqual(model.rows.first?.name, "0.8 EUR")
         requests = await server.requests
         XCTAssertEqual(requests, 2)
+        requests = await server.coinRequests
+        XCTAssertEqual(requests, 0, "no coin in any query so far")
+
+        // A coin waits for CoinLore alone. Its late answer is for no other query, and its failure leaves currencies as they are.
+        await server.hold()
+        model.query = "1 btc in uah"
+        await assertNotice("Loading exchange rates…")
+        XCTAssertEqual(model.rows.first?.detail, "Reference rates from CoinLore")
+        while await server.coinRequests == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        model.query = "1 usd in eur"
+        let before = model.rows
+        await server.release(works: false)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(model.rows, before)
+        XCTAssertEqual(model.rows.first?.name, "0.8 EUR")
+        model.query = "1 btc in uah"
+        try await wait("the failure of CoinLore") { model.rows.first?.name == "Exchange rates unavailable" }
+        await assertNotice("Exchange rates unavailable")
+        XCTAssertEqual(model.rows.first?.detail, "CoinLore did not answer. Try again later.")
+
+        // Five minutes later it works; five more later it does not, and only its own line says so.
+        let currencyLines = "Frankfurter · 2027-01-02\nFrankfurter · retrieved \(local(clock.now))"
+        clock.advance(CoinRateStore.retryDelay)
+        await server.release()
+        model.query = "2 btc in uah"
+        try await wait("the prices") { model.rows.first?.name == "8000000 UAH" }
+        clock.advance(CoinRateStore.maxAge)
+        await server.release(works: false)
+        model.query = "3 btc in uah"
+        XCTAssertEqual(model.rows.first?.name, "12000000 UAH", "the saved prices show at once")
+        let cached = "1 BTC = 4000000 UAH\nCoinLore · cached snapshot \(local(Self.snapshot))\n" + currencyLines
+        try await wait("the cached mark") { model.rows.first?.detail == cached }
+        requests = await server.coinRequests
+        XCTAssertEqual(requests, 3)
         model.close()
     }
 

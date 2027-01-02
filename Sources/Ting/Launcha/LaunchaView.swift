@@ -317,13 +317,24 @@ extension LaunchaRow {
         return previews[id]
     }
 
-    /// The unscaled height of the list: preview rows are taller than the others.
+    /// The unscaled height of the list.
     static func listHeight(_ rows: [LaunchaRow], previews: [String: WidgetPanelRow]) -> CGFloat {
         rows.reduce(0) { total, row in
-            total + (row.widgetPreview(in: previews)?.lock == nil && row.widgetPreview(in: previews) != nil
-                ? widgetPreviewRowHeight : PickerMetrics.rowHeight)
+            total + (row.height(preview: row.widgetPreview(in: previews)) ?? PickerMetrics.rowHeight)
         }
     }
+
+    /// A conversion of currencies has a line for the rate and more for its sources.
+    var detailLines: [Substring] { isCalculation ? detail.split(separator: "\n") : [Substring(detail)] }
+
+    /// The unscaled height of a row that is taller than the others: a widget preview, or more than one line of detail.
+    func height(preview: WidgetPanelRow?) -> CGFloat? {
+        if let preview, preview.lock == nil { return Self.widgetPreviewRowHeight }
+        let more = detailLines.count - 1
+        return more > 0 ? PickerMetrics.rowHeight + CGFloat(more) * Self.detailLineHeight : nil
+    }
+
+    private static let detailLineHeight: CGFloat = 14
 
     /// Character offsets of the first of `layouts` in `name`, matched as the file search does; nil
     /// when `name` contains none of them.
@@ -382,13 +393,17 @@ private struct ResultRow: View {
                         Label(message, systemImage: "lock.fill").scaledFont(size: 10.5)
                             .foregroundStyle(Color.tingAmber).lineLimit(1).truncationMode(.middle)
                     } else if !row.detail.isEmpty {
-                        Text(row.detail).scaledFont(size: 10.5)
-                            .foregroundStyle(row.isWorking ? Color.tingMuted : Color.tingAmber)
-                            .lineLimit(1).truncationMode(.middle)
-                            .background { marker(.subtitle) }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(row.detailLines.enumerated()), id: \.offset) { _, line in
+                                Text(line).scaledFont(size: 10.5)
+                                    .foregroundStyle(row.isWorking ? Color.tingMuted : Color.tingAmber)
+                                    .lineLimit(1).truncationMode(.middle)
+                            }
+                        }
+                        .background { marker(.subtitle) }
                     }
                 }
-                .frame(height: preview.map { $0.lock == nil ? LaunchaRow.widgetPreviewRowHeight * scale : nil } ?? nil)
+                .frame(height: row.height(preview: preview).map { $0 * scale })
                 Spacer(minLength: 8)
                 if let shortcut {
                     Text(shortcut.display).scaledFont(size: 10, design: .monospaced)

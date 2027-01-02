@@ -1,19 +1,19 @@
-// The live side of launcha's currency rates: the file beside Ting's other data and the one request to Frankfurter.
+// The live side of launcha's rates: the files beside Ting's other data and the one request of each source, Frankfurter
+// for currencies and CoinLore for coins.
 import Foundation
 import TingCore
 
-extension CurrencyRateStore {
-    /// `currency-rates.json` in Application Support, or `<$TING_CONFIG>.currency-rates.json`.
-    nonisolated static func defaultURL(environment: [String: String] = ProcessInfo.processInfo.environment,
-                                       home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        AppPaths.ting(environment: environment, home: home).dataFile("currency-rates.json")
+extension ExchangeRateStores {
+    /// `currency-rates.json` and `coin-rates.json` in Application Support, or `<$TING_CONFIG>.currency-rates.json` and
+    /// `<$TING_CONFIG>.coin-rates.json`.
+    static func live(environment: [String: String]) -> ExchangeRateStores {
+        let paths = AppPaths.ting(environment: environment, home: FileManager.default.homeDirectoryForCurrentUser)
+        return ExchangeRateStores(
+            currencies: CurrencyRateStore(file: paths.dataFile("currency-rates.json")) { try await Live.load($0) },
+            coins: CoinRateStore(file: paths.dataFile("coin-rates.json")) { try await Live.load($0) })
     }
 
-    static func live(environment: [String: String]) -> CurrencyRateStore {
-        CurrencyRateStore(file: defaultURL(environment: environment)) { try await Live.load($0) }
-    }
-
-    /// No cookies, no cache and no redirects: nothing but the fixed request goes out, and only to Frankfurter.
+    /// No cookies, no cache and no redirects: nothing but the fixed request goes out, and only to its source.
     private enum Live {
         static let session: URLSession = {
             let configuration = URLSessionConfiguration.ephemeral

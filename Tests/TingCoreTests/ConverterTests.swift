@@ -118,8 +118,28 @@ import Testing
         """
     static let rates = try! CurrencyRates.decode(Data(table.utf8), fetchedAt: now)
 
-    func currency(_ query: String, _ state: CurrencyRateState = CurrencyRateState(rates: rates, isLoading: false)) -> Converter.CurrencyAnswer? {
-        Converter.currencyQuery(query).map { Converter.answer($0, state) }
+    /// The answer of CoinLore as it came on 2027-01-02 for the fixed request, with other prices for BTC, ETH and USDT.
+    static let coinTable = """
+        {"data":{"90":{"id":"90","symbol":"BTC","name":"Bitcoin","nameid":"bitcoin","prices":{"USD":"100000"}},
+        "80":{"id":"80","symbol":"ETH","name":"Ethereum","nameid":"ethereum","prices":{"USD":"2500"}},
+        "518":{"id":"518","symbol":"USDT","name":"Tether","nameid":"tether","prices":{"USD":"0.999"}},
+        "33285":{"id":"33285","symbol":"USDC","name":"USD Coin","nameid":"usd-coin","prices":{"USD":"1.0010489833653"}},
+        "2710":{"id":"2710","symbol":"BNB","name":"Binance Coin","nameid":"binance-coin","prices":{"USD":"447.79169673712"}},
+        "48543":{"id":"48543","symbol":"SOL","name":"Solana","nameid":"solana","prices":{"USD":"57.5175625"}},
+        "58":{"id":"58","symbol":"XRP","name":"XRP","nameid":"ripple","prices":{"USD":"0.7202"}},
+        "54683":{"id":"54683","symbol":"TON","name":"TON Coin","nameid":"toncoin","prices":{"USD":"0.67199522978343"}},
+        "2":{"id":"2","symbol":"DOGE","name":"Dogecoin","nameid":"dogecoin","prices":{"USD":"0.043793789473684"}},
+        "257":{"id":"257","symbol":"ADA","name":"Cardano","nameid":"cardano","prices":{"USD":"0.11814470588235"}},
+        "2713":{"id":"2713","symbol":"TRX","name":"TRON","nameid":"tron","prices":{"USD":"0.28371910035493"}},
+        "1":{"id":"1","symbol":"LTC","name":"Litecoin","nameid":"litecoin","prices":{"USD":"38.655210526316"}}},
+        "meta":{"synced_at":"2027-01-02T13:07:02Z","vs":["USD"],"not_found":[]}}
+        """
+    static let coins = try! CoinRates.decode(Data(coinTable.utf8), fetchedAt: now)
+
+    /// Both sources known, unless the test says otherwise.
+    func currency(_ query: String, _ state: CurrencyRateState = CurrencyRateState(rates: rates, isLoading: false),
+                  coins: CoinRateState = CoinRateState(rates: coins, isLoading: false)) -> Converter.CurrencyAnswer? {
+        Converter.currencyQuery(query).map { Converter.answer($0, ExchangeRateState(currencies: state, coins: coins), timeZone: Self.berlin) }
     }
 
     func currencyText(_ query: String) -> String? {
@@ -154,7 +174,9 @@ import Testing
         "500", "500 usd", "500 usd in", "500 usd in ua", "usd in uah", "500 usd uah", "500 usd to eur uah", "500 $ in uah",
         "1,000.50 usd to uah", "5. usd to uah", "500 dollars in uah", "2 cat in hat", "1234567890123456789012345 usd to uah",
         // The calculator, units, number bases and dates keep their queries; CUP is also a cup.
-        "2+2", "5 yd to m", "5 cup in cup", "255 to hex", "now + 2 days", "5 mph to kmh",
+        "2+2", "5 yd to m", "5 cup in cup", "255 to hex", "now + 2 days", "5 mph to kmh", "1 ton in kg",
+        // A coin does not make other long words codes.
+        "1 usdt", "1 usdt in", "1 usdt in us", "1 usd in usdtt", "1 usd in cash", "2 dogs in usd",
     ])
     func notCurrencies(query: String) {
         #expect(Converter.currencyQuery(query) == nil, "\(query)")
@@ -165,10 +187,11 @@ import Testing
             guard case .result(let result)? = currency(query, CurrencyRateState(rates: Self.rates, failed: failed, isLoading: false)) else { return nil }
             return result.detail
         }
-        #expect(detail("500 usd in uah") == "1 USD = 40 UAH · Frankfurter · 2027-01-02")
-        #expect(detail("5 uah to eur") == "1 UAH = 0.02 EUR · Frankfurter · 2026-12-31", "the older day of the two")
-        #expect(detail("5 idr to usd") == "1 IDR = 0.000054136 USD · Frankfurter · 2027-01-02")
-        #expect(detail("500 usd in uah", failed: true) == "1 USD = 40 UAH · Frankfurter · cached 2027-01-02")
+        let retrieved = "\nFrankfurter · retrieved 2026-11-17 14:30"
+        #expect(detail("500 usd in uah") == "1 USD = 40 UAH\nFrankfurter · 2027-01-02" + retrieved)
+        #expect(detail("5 uah to eur") == "1 UAH = 0.02 EUR\nFrankfurter · 2026-12-31" + retrieved, "the older day of the two")
+        #expect(detail("5 idr to usd") == "1 IDR = 0.000054136 USD\nFrankfurter · 2027-01-02" + retrieved)
+        #expect(detail("500 usd in uah", failed: true) == "1 USD = 40 UAH\nFrankfurter · cached 2027-01-02" + retrieved)
 
         func notice(_ query: String, _ state: CurrencyRateState) -> [String] {
             guard case .notice(let title, let detail)? = currency(query, state) else { return [] }
@@ -178,8 +201,8 @@ import Testing
         #expect(notice("1 usd to uah", CurrencyRateState()).first == "Loading exchange rates…")
         #expect(notice("1 usd to uah", CurrencyRateState(failed: true, isLoading: false)).first == "Exchange rates unavailable")
         #expect(notice("1 usd to gbp", known) == ["No exchange rate for GBP", "Not in the current Frankfurter table"])
-        // In the table, but no currency; a typo. Both are known without rates.
-        for (query, code) in [("1 btc to usd", "BTC"), ("1 usd to xau", "XAU"), ("1 usd to zzz", "ZZZ")] {
+        // In the table, but no currency; another coin; a typo. All are known without rates.
+        for (query, code) in [("1 usd to xau", "XAU"), ("1 xmr to btc", "XMR"), ("1 usd to zzz", "ZZZ")] {
             for state in [known, CurrencyRateState()] {
                 #expect(notice(query, state) == ["No exchange rate for \(code)", "Not a supported currency code"])
             }
@@ -197,20 +220,156 @@ import Testing
         #expect(throws: CurrencyRates.Problem.self) { try CurrencyRates.decode(Data(table.utf8), fetchedAt: Self.now) }
     }
 
-    /// A fake Frankfurter, clock and file.
+    @Test func cryptoCrossRatesAndPrecision() {
+        for (query, expected) in [
+            ("0.05 btc in usd", "5000 USD"), ("500 usd in eth", "0.2 ETH"), ("1 eth in btc", "0.025 BTC"),
+            // USDT has its own price; it is no dollar.
+            ("100 usdt to uah", "3996 UAH"), ("1 USDT = usd", "1 USD"), ("1000 usdt -> usd", "999 USD"),
+            // At most eight significant digits, however small, without zeros at the end.
+            ("10 usd in btc", "0.0001 BTC"), ("0.01 uah in btc", "0.0000000025 BTC"), ("0.0001 usdt in btc", "0.000000000999 BTC"),
+            ("1 xrp in btc", "0.000007202 BTC"), ("1 usd in xrp", "1.3885032 XRP"), ("1 btc in doge", "2283428.8 DOGE"),
+            ("123456789 btc in btc", "123456790 BTC"), ("0 usd in btc", "0 BTC"),
+            // Money keeps its two decimal places.
+            ("1 doge in usd", "0.04 USD"), ("1 doge in uah", "1.75 UAH"), ("0.001 doge in usd", "0 USD"), ("1 sol to eur", "46.01 EUR"),
+            // The same input as for currencies, and a unit only where both sides are units.
+            ("0,05BTC into Usd", "5000 USD"), ("2.5usdc as usd", "2.5 USD"), ("-.5 eth → usdt", "-1251.2513 USDT"), ("1 ton in usd", "0.67 USD"),
+        ] {
+            #expect(currencyText(query) == expected, "\(query)")
+        }
+        #expect(value("1 ton in kg") == "907.18474")
+    }
+
+    @Test func coinLoreFixedRequestAndSnapshot() throws {
+        let request = CoinRateStore.request
+        #expect(request.url?.absoluteString == "https://api.coinlore.net/api/v2/price/?ids=90,80,518,33285,2710,48543,58,54683,2,257,2713,1")
+        #expect(request.httpMethod == "GET" && request.httpBody == nil)
+        #expect(request.allHTTPHeaderFields == ["Accept": "application/json", "Accept-Language": "en", "User-Agent": "Ting"])
+
+        // Each coin has the price of its own number, to the last digit.
+        let prices = ["BTC": "100000", "ETH": "2500", "USDT": "0.999", "USDC": "1.0010489833653", "BNB": "447.79169673712",
+                      "SOL": "57.5175625", "XRP": "0.7202", "TON": "0.67199522978343", "DOGE": "0.043793789473684",
+                      "ADA": "0.11814470588235", "TRX": "0.28371910035493", "LTC": "38.655210526316"]
+        #expect(Self.coins.prices.mapValues(\.description) == prices)
+        #expect(Self.coins.syncedAt == Date(timeIntervalSince1970: 1_798_895_222))
+
+        // The sources a query needs, and only their lines.
+        func lines(_ query: String, currenciesFailed: Bool = false, coinsFailed: Bool = false) -> [String] {
+            guard case .result(let result)? = currency(query, CurrencyRateState(rates: Self.rates, failed: currenciesFailed, isLoading: false),
+                                                       coins: CoinRateState(rates: Self.coins, failed: coinsFailed, isLoading: false)) else { return [] }
+            return result.detail.components(separatedBy: "\n")
+        }
+        let snapshot = "CoinLore · snapshot 2027-01-02 14:07", day = ["Frankfurter · 2027-01-02", "Frankfurter · retrieved 2026-11-17 14:30"]
+        #expect(lines("2 btc in usd", currenciesFailed: true) == ["1 BTC = 100000 USD", snapshot])
+        #expect(lines("2 usd in btc") == ["1 USD = 0.00001 BTC", snapshot])
+        #expect(lines("2 eth in usdt") == ["1 ETH = 2502.5025 USDT", snapshot])
+        #expect(lines("2 btc in uah") == ["1 BTC = 4000000 UAH", snapshot] + day)
+        #expect(lines("2 uah in doge", coinsFailed: true) == ["1 UAH = 0.5708572 DOGE", "CoinLore · cached snapshot 2027-01-02 14:07"] + day)
+
+        // Without a source that it needs, a query has nothing to copy; the other source alone does not matter.
+        func notice(_ query: String, _ currencies: CurrencyRateState, _ coins: CoinRateState) -> [String] {
+            guard case .notice(let title, let detail)? = currency(query, currencies, coins: coins) else { return [] }
+            return [title, detail]
+        }
+        let known = CurrencyRateState(rates: Self.rates, isLoading: false)
+        let down = CoinRateState(failed: true, isLoading: false)
+        #expect(notice("1 btc in uah", CurrencyRateState(), CoinRateState()) == ["Loading exchange rates…", "Reference rates from CoinLore and Frankfurter"])
+        #expect(notice("1 btc in usd", CurrencyRateState(), CoinRateState()) == ["Loading exchange rates…", "Reference rates from CoinLore"])
+        #expect(notice("1 btc in uah", known, down) == ["Exchange rates unavailable", "CoinLore did not answer. Try again later."])
+        #expect(notice("1 usd in uah", known, down).isEmpty)
+    }
+
+    @Test func coinLoreRefreshAndCacheIsolation() async throws {
+        let server = RateServer()
+        let store = server.coinStore()
+        #expect(await store.current() == CoinRateState())
+
+        // Queries at the same time share one request.
+        server.hold()
+        async let first = store.updated()
+        while server.requests.isEmpty { await Task.yield() }
+        async let second = store.updated()
+        for _ in 0..<50 { await Task.yield() }
+        server.release()
+        let loaded = CoinRateState(rates: Self.coins, isLoading: false)
+        #expect(await [first, second] == [loaded, loaded])
+        #expect(server.requests == [CoinRateStore.request])
+
+        // For five minutes nothing is asked again, also after a restart.
+        let start = server.now
+        server.now = start + 299
+        #expect(await store.updated() == loaded)
+        #expect(await server.coinStore().updated() == loaded)
+        #expect(server.requests.count == 1)
+
+        // Every kind of failure keeps the good prices, and it too is one attempt in five minutes, in Ting as it runs and
+        // after a restart.
+        func changed(_ old: String, _ new: String) -> (Int, String) { (200, Self.coinTable.replacingOccurrences(of: old, with: new)) }
+        let failures: [(status: Int, body: String)?] = [
+            nil, (503, Self.coinTable), (200, "<html>"), (200, "{}"), changed(#""257":{"id":"257""#, #""257":{"id":"258""#),
+            changed(#""1":{"id""#, #""3":{"id""#), changed(#""0.7202""#, "null"), changed(#""0.7202""#, #""0""#), changed(#""0.7202""#, #""-1""#),
+            changed(#""0.7202""#, #""1,5""#), changed("2027-01-02T13:07:02Z", "yesterday"),
+        ]
+        var attempt = start
+        for (index, answer) in failures.enumerated() {
+            attempt += 300
+            server.now = attempt
+            server.coinAnswer = answer
+            #expect(await store.current() == CoinRateState(rates: Self.coins, failed: index > 0, isLoading: true), "the saved prices show at once")
+            let kept = CoinRateState(rates: Self.coins, failed: true, isLoading: false)
+            #expect(await store.updated() == kept, "failure \(index)")
+            server.now = attempt + 299
+            #expect(await store.updated() == kept, "failure \(index)")
+            #expect(await server.coinStore().updated() == kept, "failure \(index), after a restart")
+            #expect(server.requests.count == 2 + index)
+        }
+
+        // Ting quits before the answer: that attempt counts as well.
+        server.now = attempt + 300
+        server.coinAnswer = (200, Self.coinTable.replacingOccurrences(of: #""100000""#, with: #""100001""#))
+        server.hold()
+        let waiting = server.coinStore()
+        let lost = Task { await waiting.updated() }
+        while server.requests.count < 2 + failures.count { await Task.yield() }
+        #expect(await server.coinStore().updated().failed)
+        #expect(server.requests.count == 2 + failures.count)
+
+        server.release()
+        #expect(await lost.value.rates?.prices["BTC"] == 100_001)
+
+        // Each source has its own file, times and failures: the currencies work while CoinLore is down, and a broken file is
+        // only the lost cache of its own source.
+        server.coinAnswer = nil
+        let currencies = await server.store().updated()
+        #expect(currencies.rates?.fetchedAt == server.now && !currencies.failed)
+        try Data("broken".utf8).write(to: server.coinFile)
+        #expect(await server.coinStore().updated() == CoinRateState(failed: true, isLoading: false))
+        #expect(await server.store().current() == currencies)
+        server.now += 300
+        server.coinAnswer = (200, Self.coinTable)
+        let repaired = await server.coinStore().updated()
+        #expect(repaired.rates?.fetchedAt == server.now && !repaired.failed)
+        try Data("broken".utf8).write(to: server.file)
+        #expect(await server.store().current().rates == nil)
+        #expect(await server.coinStore().current() == repaired)
+    }
+
+    /// A fake Frankfurter and CoinLore, a clock and files.
     final class RateServer: @unchecked Sendable {
         private let lock = NSLock()
         private var _requests: [URLRequest] = []
         private var _now = ConverterTests.now
         private var _answer: (status: Int, body: String)? = (200, ConverterTests.table)
+        private var _coinAnswer: (status: Int, body: String)? = (200, ConverterTests.coinTable)
         private var waiting: [CheckedContinuation<Void, Never>] = []
         private var held = false
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("ting-rates-\(UUID().uuidString)/rates.json")
+        var coinFile: URL { file.deletingLastPathComponent().appendingPathComponent("coins.json") }
 
         var requests: [URLRequest] { lock.withLock { _requests } }
         var now: Date { get { lock.withLock { _now } } set { lock.withLock { _now = newValue } } }
         /// nil: no connection.
         var answer: (status: Int, body: String)? { get { lock.withLock { _answer } } set { lock.withLock { _answer = newValue } } }
+        var coinAnswer: (status: Int, body: String)? { get { lock.withLock { _coinAnswer } } set { lock.withLock { _coinAnswer = newValue } } }
 
         func hold() { lock.withLock { held = true } }
         func release() {
@@ -219,15 +378,21 @@ import Testing
         }
 
         func store() -> CurrencyRateStore {
-            CurrencyRateStore(file: file, now: { self.now }) { request in
-                self.lock.withLock { self._requests.append(request) }
-                await withCheckedContinuation { continuation in
-                    let waits = self.lock.withLock { if self.held { self.waiting.append(continuation) }; return self.held }
-                    if !waits { continuation.resume() }
-                }
-                guard let answer = self.answer else { throw URLError(.notConnectedToInternet) }
-                return (Data(answer.body.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: nil, headerFields: nil)!)
+            CurrencyRateStore(file: file, now: { self.now }) { try await self.load($0) { self.answer } }
+        }
+
+        func coinStore() -> CoinRateStore {
+            CoinRateStore(file: coinFile, now: { self.now }) { try await self.load($0) { self.coinAnswer } }
+        }
+
+        private func load(_ request: URLRequest, _ answer: () -> (status: Int, body: String)?) async throws -> (Data, URLResponse) {
+            lock.withLock { _requests.append(request) }
+            await withCheckedContinuation { continuation in
+                let waits = lock.withLock { if held { waiting.append(continuation) }; return held }
+                if !waits { continuation.resume() }
             }
+            guard let answer = answer() else { throw URLError(.notConnectedToInternet) }
+            return (Data(answer.body.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: nil, headerFields: nil)!)
         }
 
         deinit { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
@@ -260,6 +425,12 @@ import Testing
         let restarted = server.store()
         #expect(await restarted.current() == loaded)
         #expect(await restarted.updated() == loaded)
+        #expect(server.requests.count == 1)
+
+        // The file of Ting 0.17, which knew only currencies, and the same fields now.
+        try? Data(#"{"fetchedAt":"2026-11-17T13:30:00Z","rates":[{"base":"USD","date":"2027-01-02","quote":"UAH","rate":40}]}"#.utf8).write(to: server.file)
+        let old = await server.store().updated()
+        #expect(old.rates?.fetchedAt == Self.now && old.rates?.table["UAH"]?.value == 40 && !old.isLoading)
         #expect(server.requests.count == 1)
 
         // A broken file is only a lost cache.

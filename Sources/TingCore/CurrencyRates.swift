@@ -1,20 +1,27 @@
-// Currency conversion of launcha: the query, the reference rates of Frankfurter with USD as their base, and
-// the store that fetches them at most every 12 hours and keeps the last valid table.
+// Currency conversion of launcha: the query, the reference rates of Frankfurter for currencies, the market prices of
+// CoinLore for coins, and the store that fetches each of them when it is due and keeps its last valid table.
 //
-// The one request is always the same and asks for the whole table: the amount, the query and the chosen
-// currencies never leave the Mac. Every cross-rate is calculated here.
+// Each source has one request, always the same, that asks for its whole table: the amount, the query and the chosen
+// currencies never leave the Mac. Every cross-rate is calculated here, through the US dollar.
 import Foundation
 
 extension Converter {
-    /// `500 usd in uah`: an amount and two three-letter codes, in capitals.
+    /// `500 usd in uah` or `0.05 btc in usdt`: an amount and two codes, in capitals.
     public struct CurrencyQuery: Equatable, Sendable {
         public var amount: Decimal
         public var from: String
         public var to: String
 
-        /// The codes that are no supported currency: crypto, metals or a typo. No request is needed to say so.
+        /// The codes that are no supported currency or coin: other crypto, metals or a typo. No request is needed to say so.
         public var unknownCodes: [String] {
-            (from == to ? [from] : [from, to]).filter { !CurrencyRates.currencies.contains($0) }
+            (from == to ? [from] : [from, to]).filter { !CurrencyRates.currencies.contains($0) && !CoinRates.isCoin($0) }
+        }
+
+        /// A coin always has its price from CoinLore.
+        public var needsCoins: Bool { CoinRates.isCoin(from) || CoinRates.isCoin(to) }
+        /// CoinLore prices coins in dollars, so a coin needs Frankfurter only for another currency.
+        public var needsCurrencies: Bool {
+            !needsCoins || [from, to].contains { !CoinRates.isCoin($0) && $0 != CurrencyRates.base }
         }
     }
 
@@ -54,31 +61,100 @@ extension Converter {
                        locale: Locale(identifier: "en_US_POSIX"))
     }
 
+    /// Three letters, or the longer code of a coin (`USDT`): another word of four letters is a search.
     private static func currencyCode(_ text: String) -> String? {
-        text.count == 3 && text.allSatisfy { $0.isASCII && $0.isLetter } ? text.uppercased() : nil
+        let code = text.uppercased()
+        return text.count == 3 && text.allSatisfy { $0.isASCII && $0.isLetter } || CoinRates.isCoin(code) ? code : nil
     }
 
-    /// The answer to `query` with what is known now.
-    public static func answer(_ query: CurrencyQuery, _ state: CurrencyRateState) -> CurrencyAnswer {
+    /// The answer to `query` with what is known now. Times are shown in `timeZone`.
+    public static func answer(_ query: CurrencyQuery, _ state: ExchangeRateState, timeZone: TimeZone = .current) -> CurrencyAnswer {
         if !query.unknownCodes.isEmpty { return noRate(query.unknownCodes, "Not a supported currency code") }
-        guard let rates = state.rates else {
-            return state.isLoading
-                ? .notice(title: "Loading exchange rates…", detail: "Reference rates from Frankfurter")
-                : .notice(title: "Exchange rates unavailable", detail: "Frankfurter did not answer. Try again later.")
+        // What is missing, by source: a source that is not needed says nothing.
+        var loading: [String] = [], unavailable: [String] = []
+        func check<Table>(_ source: RateState<Table>, _ name: String, needed: Bool) {
+            guard needed, source.rates == nil else { return }
+            if source.isLoading { loading.append(name) } else { unavailable.append(name) }
         }
-        let missing = [query.from, query.to].filter { rates.table[$0] == nil }
-        guard missing.isEmpty, let conversion = rates.convert(query) else {
+        check(state.coins, CoinRates.sourceName, needed: query.needsCoins)
+        check(state.currencies, CurrencyRates.sourceName, needed: query.needsCurrencies)
+        if !unavailable.isEmpty {
+            return .notice(title: "Exchange rates unavailable",
+                           detail: "\(unavailable.joined(separator: " and ")) did not answer. Try again later.")
+        }
+        if !loading.isEmpty {
+            return .notice(title: "Loading exchange rates…", detail: "Reference rates from \(loading.joined(separator: " and "))")
+        }
+
+        func dollars(_ code: String) -> Dollars? {
+            if CoinRates.isCoin(code) { return state.coins.rates?.prices[code].map { Dollars(dollars: $0, units: 1) } }
+            if !query.needsCurrencies { return Dollars(dollars: 1, units: 1) }
+            return state.currencies.rates?.table[code].map { Dollars(dollars: 1, units: $0.value) }
+        }
+        let missing = [query.from, query.to].filter { dollars($0) == nil }
+        guard missing.isEmpty, let from = dollars(query.from), let to = dollars(query.to),
+              let amount = Dollars.convert(query.amount, from, to), let unit = Dollars.convert(1, from, to) else {
             return noRate(missing, "Not in the current Frankfurter table")
         }
-        let date = state.failed ? "cached \(conversion.date)" : conversion.date
-        return .result(Result(value: conversion.amount, display: "\(conversion.amount) \(query.to)",
-                              detail: "1 \(query.from) = \(conversion.unitRate) \(query.to) · Frankfurter · \(date)"))
+        // Only the two numbers shown are rounded, each once.
+        let value: String, unitRate: String
+        if CoinRates.isCoin(query.to) {
+            (value, unitRate) = (amount.rounded(significant: coinDigits), unit.rounded(significant: coinDigits))
+        } else {
+            (value, unitRate) = (amount.rounded(places: 2), unit.rounded(places: max(2, 5 - unit.orderOfMagnitude)))
+        }
+        // The rate, then each source with its time. Short lines: launcha cuts one that is wider than its row.
+        let moment = DateFormatter()
+        moment.locale = Locale(identifier: "en_US_POSIX")
+        moment.calendar = Calendar(identifier: .gregorian)
+        moment.timeZone = timeZone
+        moment.dateFormat = "yyyy-MM-dd HH:mm"
+        var lines = ["1 \(query.from) = \(unitRate) \(query.to)"]
+        if query.needsCoins, let coins = state.coins.rates {
+            lines.append("\(CoinRates.sourceName) · \(state.coins.failed ? "cached " : "")snapshot \(moment.string(from: coins.syncedAt))")
+        }
+        if query.needsCurrencies, let rates = state.currencies.rates, let day = rates.day(of: query) {
+            lines.append("\(CurrencyRates.sourceName) · \(state.currencies.failed ? "cached " : "")\(day)")
+            lines.append("\(CurrencyRates.sourceName) · retrieved \(moment.string(from: rates.fetchedAt))")
+        }
+        return .result(Result(value: value, display: "\(value) \(query.to)", detail: lines.joined(separator: "\n")))
     }
+
+    /// An amount of a coin has at most this many significant digits, however small it is.
+    private static let coinDigits = 8
 
     private static func noRate(_ codes: [String], _ reason: String) -> CurrencyAnswer {
         let names = codes.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }.joined(separator: " and ")
         return .notice(title: "No exchange rate for \(names)", detail: reason)
     }
+}
+
+/// What one unit of a currency is worth: `dollars` US dollars for `units` of it. A fraction, so that a rate such as 40
+/// UAH for a dollar is never turned into a rounded 0.025.
+private struct Dollars {
+    var dollars: Decimal
+    var units: Decimal
+
+    /// Multiplied first: 500 EUR at 0.8 and 40 is exact. nil when it does not fit in a `Decimal`.
+    static func convert(_ amount: Decimal, _ from: Dollars, _ to: Dollars) -> Decimal? {
+        let result = amount * from.dollars * to.units / (from.units * to.dollars)
+        return result.isFinite ? result : nil
+    }
+}
+
+private extension Decimal {
+    /// The place of the first digit that is not zero: 2 for 400, -3 for 0.004.
+    var orderOfMagnitude: Int { isZero ? 0 : magnitude.significand.description.count - 1 + exponent }
+
+    /// Plain digits without grouping or zeros at the end: `20000`, `12.5`.
+    func rounded(places: Int) -> String {
+        var source = self
+        var result = Decimal()
+        NSDecimalRound(&result, &source, places, .plain)
+        return result.isZero ? "0" : result.description
+    }
+
+    func rounded(significant digits: Int) -> String { rounded(places: digits - 1 - orderOfMagnitude) }
 }
 
 /// A valid table of Frankfurter: how much of each currency one US dollar buys.
@@ -102,9 +178,10 @@ public struct CurrencyRates: Equatable, Sendable {
     }
 
     static let base = "USD"
+    static let sourceName = "Frankfurter"
 
     /// The codes of type `currency` in the table of Frankfurter v2 (`/v2/currencies`). The table itself does not
-    /// say which of its codes are crypto (`BTC`) or metals (`XAU`); those are left out.
+    /// say which of its codes are crypto (`BTC`) or metals (`XAU`); those are left out. Coins come from `CoinRates`.
     public static let currencies = Set("""
         AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF \
         CLP CMD CNH CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GGP GHS GIP GMD GNF GTQ \
@@ -132,38 +209,16 @@ public struct CurrencyRates: Equatable, Sendable {
         self.fetchedAt = fetchedAt
     }
 
-    /// Reads a response of `CurrencyRateStore.endpoint`.
+    /// Reads a response of `endpoint`.
     public static func decode(_ data: Data, fetchedAt: Date) throws -> CurrencyRates {
         guard let rows = try? JSONDecoder().decode([Row].self, from: data) else { throw Problem.malformed }
         return try CurrencyRates(rows: rows, fetchedAt: fetchedAt)
     }
 
-    struct Conversion: Equatable {
-        /// Two decimal places at most, no grouping: `20000`, `12.5`.
-        var amount: String
-        var unitRate: String
-        var date: String
-    }
-
-    /// nil when a rate is missing. Only the amount shown is rounded, never a rate in between.
-    func convert(_ query: Converter.CurrencyQuery) -> Conversion? {
-        guard let from = table[query.from], let to = table[query.to] else { return nil }
-        // Multiplied first: 500 EUR at 0.8 and 40 is exact.
-        let amount = query.amount * to.value / from.value
-        let unit = to.value / from.value
-        guard amount.isFinite, unit.isFinite else { return nil }
-        let magnitude = Int(Foundation.floor(Foundation.log10(Calculator.double(unit))))
-        // The dollar is the base of the table and has no day of its own; a cross-rate is as old as its older half.
-        let days = [query.from, query.to].filter { $0 != Self.base }.compactMap { table[$0]?.date }
-        return Conversion(amount: Self.rounded(amount, 2), unitRate: Self.rounded(unit, max(2, 5 - magnitude)),
-                          date: days.min() ?? from.date)
-    }
-
-    private static func rounded(_ value: Decimal, _ places: Int) -> String {
-        var source = value
-        var result = Decimal()
-        NSDecimalRound(&result, &source, places, .plain)
-        return result.isZero ? "0" : result.description
+    /// The day of the rates of `query`. The dollar is the base of the table and has no day of its own; a cross-rate is
+    /// as old as its older half.
+    func day(of query: Converter.CurrencyQuery) -> String? {
+        [query.from, query.to].filter { $0 != Self.base }.compactMap { table[$0]?.date }.min() ?? table[Self.base]?.date
     }
 }
 
@@ -184,40 +239,178 @@ extension CurrencyRates: Codable {
     }
 }
 
-/// What launcha knows about the rates.
-public struct CurrencyRateState: Equatable, Sendable {
-    public var rates: CurrencyRates?
+/// A valid snapshot of CoinLore: the market price of each supported coin in US dollars. USDT and USDC have one too; they
+/// are never taken for a dollar.
+public struct CoinRates: Equatable, Sendable {
+    public enum Problem: Error, Equatable { case malformed, invalidPrice(String) }
+
+    static let sourceName = "CoinLore"
+
+    /// The supported coins with their fixed numbers in CoinLore, in the order of the request.
+    static let coins: [(code: String, id: String)] = [
+        ("BTC", "90"), ("ETH", "80"), ("USDT", "518"), ("USDC", "33285"), ("BNB", "2710"), ("SOL", "48543"),
+        ("XRP", "58"), ("TON", "54683"), ("DOGE", "2"), ("ADA", "257"), ("TRX", "2713"), ("LTC", "1"),
+    ]
+    private static let codes = Set(coins.map(\.code))
+
+    static func isCoin(_ code: String) -> Bool { codes.contains(code) }
+
+    /// US dollars for one coin.
+    let prices: [String: Decimal]
+    /// When CoinLore took the prices (`meta.synced_at`).
+    public let syncedAt: Date
+    public let fetchedAt: Date
+
+    /// Throws when any coin has no valid price: a snapshot is taken whole or not at all.
+    init(prices: [String: Decimal], syncedAt: Date, fetchedAt: Date) throws {
+        for (code, _) in Self.coins {
+            guard let price = prices[code], price.isFinite, price > 0 else { throw Problem.invalidPrice(code) }
+        }
+        self.prices = prices.filter { Self.isCoin($0.key) }
+        self.syncedAt = syncedAt
+        self.fetchedAt = fetchedAt
+    }
+
+    private struct Response: Decodable {
+        struct Coin: Decodable {
+            var id: String
+            /// Decimal text, so that no digit is lost; null when CoinLore has no price.
+            var prices: [String: String?]
+        }
+        struct Meta: Decodable {
+            var syncedAt: String
+            private enum CodingKeys: String, CodingKey { case syncedAt = "synced_at" }
+        }
+        var data: [String: Coin]
+        var meta: Meta
+    }
+
+    /// Reads a response of `endpoint`.
+    public static func decode(_ data: Data, fetchedAt: Date) throws -> CoinRates {
+        guard let response = try? JSONDecoder().decode(Response.self, from: data),
+              let syncedAt = try? Date(response.meta.syncedAt, strategy: .iso8601) else { throw Problem.malformed }
+        var prices: [String: Decimal] = [:]
+        for (code, id) in coins {
+            // The number names the coin; CoinLore may rename its symbol.
+            guard let coin = response.data[id], coin.id == id else { throw Problem.malformed }
+            guard let text = coin.prices[CurrencyRates.base] ?? nil, text.wholeMatch(of: #/[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/#) != nil,
+                  let price = Decimal(string: text, locale: Locale(identifier: "en_US_POSIX")) else { throw Problem.invalidPrice(code) }
+            prices[code] = price
+        }
+        return try CoinRates(prices: prices, syncedAt: syncedAt, fetchedAt: fetchedAt)
+    }
+}
+
+/// The saved file: the prices as text, checked again when they are read.
+extension CoinRates: Codable {
+    private enum CodingKeys: String, CodingKey { case fetchedAt, syncedAt, prices }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let prices = try container.decode([String: String].self, forKey: .prices)
+            .compactMapValues { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }
+        try self.init(prices: prices, syncedAt: container.decode(Date.self, forKey: .syncedAt),
+                      fetchedAt: container.decode(Date.self, forKey: .fetchedAt))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(fetchedAt, forKey: .fetchedAt)
+        try container.encode(syncedAt, forKey: .syncedAt)
+        try container.encode(prices.mapValues(\.description), forKey: .prices)
+    }
+}
+
+/// What launcha knows about one source.
+public struct RateState<Table: Equatable & Sendable>: Equatable, Sendable {
+    public var rates: Table?
     /// The last update did not work; `rates` are the ones from before, when there are any.
     public var failed: Bool
-    /// An update runs, or is due and `update()` starts it.
+    /// An update runs, or is due and `updated()` starts it.
     public var isLoading: Bool
 
-    public init(rates: CurrencyRates? = nil, failed: Bool = false, isLoading: Bool = true) {
+    public init(rates: Table? = nil, failed: Bool = false, isLoading: Bool = true) {
         self.rates = rates
         self.failed = failed
         self.isLoading = isLoading
     }
 }
 
-/// The last valid table, in memory and in one file. All disk access and requests start here, off the main actor.
-public actor CurrencyRateStore {
+public typealias CurrencyRateState = RateState<CurrencyRates>
+public typealias CoinRateState = RateState<CoinRates>
+
+/// What launcha knows about both sources. Neither changes the other.
+public struct ExchangeRateState: Equatable, Sendable {
+    public var currencies: CurrencyRateState
+    public var coins: CoinRateState
+
+    public init(currencies: CurrencyRateState = CurrencyRateState(), coins: CoinRateState = CoinRateState()) {
+        self.currencies = currencies
+        self.coins = coins
+    }
+}
+
+/// A source of rates: its one request, its times and how to read its answer.
+public protocol RateTable: Codable, Equatable, Sendable {
+    static var endpoint: URL { get }
+    /// A table older than this is fetched again by the next query that needs it.
+    static var maxAge: TimeInterval { get }
+    /// After a failure, typing on does not send a request for every key.
+    static var retryDelay: TimeInterval { get }
+    /// Whether an attempt without an answer is saved, so that `retryDelay` also holds after Ting starts again.
+    static var savesFailures: Bool { get }
+    static func decode(_ data: Data, fetchedAt: Date) throws -> Self
+    var fetchedAt: Date { get }
+}
+
+extension CurrencyRates: RateTable {
+    public static let endpoint = URL(string: "https://api.frankfurter.dev/v2/rates?base=USD")!
+    public static let maxAge: TimeInterval = 12 * 3_600
+    public static let retryDelay: TimeInterval = 30
+    public static let savesFailures = false
+}
+
+extension CoinRates: RateTable {
+    /// All the coins at once, whichever one is asked for.
+    public static let endpoint = URL(string: "https://api.coinlore.net/api/v2/price/?ids=" + coins.map(\.id).joined(separator: ","))!
+    /// At most one attempt in five minutes, whether it works or not.
+    public static let maxAge: TimeInterval = 5 * 60
+    public static let retryDelay: TimeInterval = 5 * 60
+    public static let savesFailures = true
+}
+
+public typealias CurrencyRateStore = RateStore<CurrencyRates>
+public typealias CoinRateStore = RateStore<CoinRates>
+
+/// The stores of both sources. Each has its own file, times and failures.
+public struct ExchangeRateStores: Sendable {
+    public let currencies: CurrencyRateStore
+    public let coins: CoinRateStore
+
+    public init(currencies: CurrencyRateStore, coins: CoinRateStore) {
+        self.currencies = currencies
+        self.coins = coins
+    }
+}
+
+/// The last valid table of one source, in memory and in one file. All disk access and requests start here, off the main
+/// actor.
+public actor RateStore<Table: RateTable> {
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
-    public static let endpoint = URL(string: "https://api.frankfurter.dev/v2/rates?base=USD")!
-    /// A table older than this is fetched again by the next currency query.
-    public static let maxAge: TimeInterval = 12 * 3_600
-    /// After a failure, typing on does not send a request for every key.
-    public static let retryDelay: TimeInterval = 30
-    /// The table is about 13 KB.
-    public static let maxResponseSize = 1 << 20
+    public static var endpoint: URL { Table.endpoint }
+    public static var maxAge: TimeInterval { Table.maxAge }
+    public static var retryDelay: TimeInterval { Table.retryDelay }
+    /// The table of Frankfurter is about 13 KB, that of CoinLore about 1 KB.
+    public static var maxResponseSize: Int { 1 << 20 }
 
     private let file: URL
     private let now: @Sendable () -> Date
     private let transport: Transport
-    private var rates: CurrencyRates?
+    private var rates: Table?
     private var failedAt: Date?
     private var hasReadFile = false
-    private var update: Task<CurrencyRateState, Never>?
+    private var update: Task<RateState<Table>, Never>?
 
     public init(file: URL, now: @escaping @Sendable () -> Date = { Date() }, transport: @escaping Transport) {
         self.file = file
@@ -235,20 +428,22 @@ public actor CurrencyRateStore {
     }
 
     /// What is known now, without a request: the table in memory, or else the saved one.
-    public func current() -> CurrencyRateState {
+    public func current() -> RateState<Table> {
         if !hasReadFile {
             hasReadFile = true
             // An unreadable file is only a lost cache: the next update replaces it.
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
-            rates = (try? Data(contentsOf: file)).flatMap { try? decoder.decode(CurrencyRates.self, from: $0) }
+            let saved = (try? Data(contentsOf: file)).flatMap { try? decoder.decode(SavedRates<Table>.self, from: $0) }
+            rates = saved?.rates
+            failedAt = saved?.failedAt
         }
-        return CurrencyRateState(rates: rates, failed: failedAt != nil, isLoading: update != nil || isDue)
+        return RateState(rates: rates, failed: failedAt != nil, isLoading: update != nil || isDue)
     }
 
     /// The state after an update, when one is due. Callers at the same time share one request; it goes on when a
     /// caller stops waiting.
-    public func updated() async -> CurrencyRateState {
+    public func updated() async -> RateState<Table> {
         let state = current()
         if let update { return await update.value }
         guard state.isLoading else { return state }
@@ -264,23 +459,53 @@ public actor CurrencyRateStore {
         return !(0..<Self.maxAge).contains(now().timeIntervalSince(rates.fetchedAt))
     }
 
-    private func fetch() async -> CurrencyRateState {
+    private func fetch() async -> RateState<Table> {
+        // Saved before the request: Ting may quit before the answer.
+        if Table.savesFailures { save(failedAt: now()) }
         do {
             let (data, response) = try await transport(Self.request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw CurrencyRates.Problem.badStatus }
             guard data.count <= Self.maxResponseSize else { throw CurrencyRates.Problem.tooLarge }
-            let fresh = try CurrencyRates.decode(data, fetchedAt: now())
-            rates = fresh
+            rates = try Table.decode(data, fetchedAt: now())
             failedAt = nil
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            encoder.outputFormatting = [.sortedKeys]
-            // Without the file the rates stay in memory until Ting quits.
-            if let saved = try? encoder.encode(fresh) { try? SafeFile.write(saved, to: file) }
+            save(failedAt: nil)
         } catch {
             failedAt = now()
+            if Table.savesFailures { save(failedAt: failedAt) }
         }
         update = nil
         return current()
+    }
+
+    /// Without the file the rates stay in memory until Ting quits.
+    private func save(failedAt: Date?) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        if let saved = try? encoder.encode(SavedRates(rates: rates, failedAt: failedAt)) { try? SafeFile.write(saved, to: file) }
+    }
+}
+
+/// The file of a store: the table itself, with the time of a failed attempt beside its fields.
+private struct SavedRates<Table: RateTable>: Codable {
+    var rates: Table?
+    var failedAt: Date?
+
+    private enum CodingKeys: String, CodingKey { case failedAt }
+
+    init(rates: Table?, failedAt: Date?) {
+        self.rates = rates
+        self.failedAt = failedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        rates = try? Table(from: decoder)
+        failedAt = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(Date.self, forKey: .failedAt)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        try rates?.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(failedAt, forKey: .failedAt)
     }
 }

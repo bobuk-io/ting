@@ -46,6 +46,7 @@ final class LaunchaReturnLayoutTests: XCTestCase {
     }
 
     private func launcha(scale: CGFloat, longName: String = longName, widgets: [String] = ["demo-dashboard"], sites: [LowkeySite] = [], apps: [URL] = [],
+                         rates: ExchangeRateStores? = nil,
                          micro: [(String, String)] = [("demo-broken.yaml", "format: ting.microapp/2\n")]) async throws -> (LaunchaController, LaunchaPanel) {
         PanelTextScale.ting.value = scale
         let home = home!
@@ -53,7 +54,7 @@ final class LaunchaReturnLayoutTests: XCTestCase {
             historyStore: LaunchaHistoryStore(url: home.appendingPathComponent("history.json")),
             consent: LaunchaConsentStore(url: home.appendingPathComponent("consent.json")), home: home, lowkeySites: { sites },
             shortcuts: { [AppleShortcut(id: "5F0E4C5C-0000-4000-8000-000000000001", name: "Demo Shortcut")] },
-            windows: Windows(), windowsAccess: { true }, makeServices: { policy in
+            windows: Windows(), windowsAccess: { true }, rates: rates, makeServices: { policy in
                 .init(index: LaunchaAppIndex(home: home, protectedFolders: policy, roots: apps),
                       spotlight: LaunchaSpotlight(home: home, protectedFolders: policy, debounce: .zero) { _ in [] })
             }, requestFolderAccess: { _ in })
@@ -254,6 +255,47 @@ final class LaunchaReturnLayoutTests: XCTestCase {
                     .write(to: URL(fileURLWithPath: folder).appendingPathComponent("launcha-icon-column-\(Int(scale * 100)).png"))
             }
             XCTAssertFalse(panel.isVisible)
+            controller.close()
+        }
+    }
+
+    /// The rate and the lines of both sources, also marked as cached, fit in their row without a cut.
+    func testAConversionShowsEverySourceInFull() async throws {
+        let ids = ["90", "80", "518", "33285", "2710", "48543", "58", "54683", "2", "257", "2713", "1"]
+        let coins = ids.map { #""\#($0)":{"id":"\#($0)","prices":{"USD":"47004.162631579"}}"# }.joined(separator: ",")
+        let coinTable = #"{"data":{\#(coins)},"meta":{"synced_at":"2027-01-02T13:07:02Z"}}"#
+        let table = #"[{"date":"2027-01-02","base":"USD","quote":"UAH","rate":42.356}]"#
+        // Saved a day ago; now neither source answers.
+        let saved = Date() - 86_400
+        let currencyFile = home.appendingPathComponent("currencies.json"), coinFile = home.appendingPathComponent("coins.json")
+        func answer(_ text: String) -> @Sendable (URLRequest) async throws -> (Data, URLResponse) {
+            { (Data(text.utf8), HTTPURLResponse(url: $0.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!) }
+        }
+        _ = await CurrencyRateStore(file: currencyFile, now: { saved }, transport: answer(table)).updated()
+        _ = await CoinRateStore(file: coinFile, now: { saved }, transport: answer(coinTable)).updated()
+        for scale in [CGFloat(0.8), 1, 2] {
+            let rates = ExchangeRateStores(
+                currencies: CurrencyRateStore(file: currencyFile) { _ in throw URLError(.notConnectedToInternet) },
+                coins: CoinRateStore(file: coinFile) { _ in throw URLError(.notConnectedToInternet) })
+            let (controller, panel) = try await launcha(scale: scale, rates: rates)
+            try await type("0.05 btc in uah", controller, panel) { $0.rows.first?.detail.components(separatedBy: "cached").count == 3 }
+            let row = try XCTUnwrap(controller.model.rows.first)
+            XCTAssertEqual(row.detailLines.count, 4)
+            let part = try XCTUnwrap(parts(panel)[row.id])
+            let frame = try XCTUnwrap(part[.row]), title = try XCTUnwrap(part[.title]), subtitle = try XCTUnwrap(part[.subtitle])
+            XCTAssertEqual(frame.height, LaunchaRow.listHeight([row], previews: [:]) * scale, accuracy: 0.5, "scale \(scale)")
+            XCTAssertTrue(frame.contains(title) && frame.contains(subtitle), "scale \(scale): \(title), \(subtitle) in \(frame)")
+            let font = NSFont.systemFont(ofSize: 10.5 * scale)
+            let natural = row.detailLines.map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            XCTAssertGreaterThanOrEqual(subtitle.width, natural - 1, "scale \(scale): no line is cut")
+            if let folder = ProcessInfo.processInfo.environment["BOBUKKIT_PREVIEW_DIR"] {
+                try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+                let content = try XCTUnwrap(panel.contentView)
+                let bitmap = try XCTUnwrap(content.bitmapImageRepForCachingDisplay(in: content.bounds))
+                content.cacheDisplay(in: content.bounds, to: bitmap)
+                try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                    .write(to: URL(fileURLWithPath: folder).appendingPathComponent("launcha-coin-\(Int(scale * 100)).png"))
+            }
             controller.close()
         }
     }

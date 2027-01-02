@@ -134,8 +134,8 @@ and approval to the user.
   "converter": true, "appSwitching": false, "runningApps": "any", "ignore": [],
   "respectGitignore": false, "fileLayoutSwap": false, "systemSettings": false, "shortcuts": false,
   "windows": true}`; `calculator` shows the value of a query such as `2*(3+4)` first in
-  launcha, `converter` that of `5 yd to m`, `255 to hex`, `now + 2 days` or `500 usd in uah`
-  (see [Currencies](#currencies)); `appSwitching` also ranks
+  launcha, `converter` that of `5 yd to m`, `255 to hex`, `now + 2 days`, `500 usd in uah`
+  or `0.05 btc in usd` (see [Currencies](#currencies)); `appSwitching` also ranks
   apps by how often you bring them to the front outside launcha, counted at most once per app every
   30 minutes; `runningApps` (`higher`, `lower` or `any`, used only with `appSwitching`) lists running
   apps first or last among equally good matches; `ignore` and `respectGitignore` (repository
@@ -257,20 +257,36 @@ and approval to the user.
 ### Currencies
 
 With `launcha.converter` on (**Settings › Keys & Launch › Convert in launcha**), launcha converts between
-currencies: an amount, a three-letter code, `in`, `to`, `into`, `as`, `=`, `->` or `→`, and another code, such as
-`500 usd in uah` or `12,5 EUR to UAH`. Capitals do not matter. A dot or a comma starts the decimals, so
-`1,000` is one, not a thousand. launcha shows the amount and its code, rounded to two decimal places, and below
-them the rate of one unit, the source and the date of the rate. `Return` copies only the number.
+currencies and cryptocurrencies: an amount, a code, `in`, `to`, `into`, `as`, `=`, `->` or `→`, and another code,
+such as `500 usd in uah`, `12,5 EUR to UAH`, `0.05 btc in usd`, `100usdt to uah` or `1 eth in btc`. Capitals do not
+matter. A dot or a comma starts the decimals, so `1,000` is one, not a thousand. launcha shows the amount and its code
+first, and below them the rate of one unit and each source with its time. `Return` copies only the number, as it is shown.
+
+- **Coins:** BTC, ETH, USDT, USDC, BNB, SOL, XRP, TON, DOGE, ADA, TRX and LTC, with any currency and with one another.
+  A unit wins over a coin of the same name: `1 ton in kg` is a weight, `1 ton in usd` a coin.
+- **Precision:** an amount of money has at most two decimal places, an amount of a coin at most eight significant digits,
+  so a very small one keeps its digits: `10 usd in btc` can be `0.0001`. Only the numbers shown are rounded.
 
 - **Rates:** the public table of [Frankfurter](https://frankfurter.dev), with about 160 currencies. They are daily
   reference rates: a bank, a card or an exchange office buys and sells at other rates. Currency symbols, rates of
-  past days, crypto and metals are not supported; for an unknown code launcha says that it has no rate.
-- **Network:** the first complete currency query downloads the whole table from `api.frankfurter.dev`. Ting
-  calculates on the Mac; the query, the amount and the chosen currencies are never sent.
-- **Cache:** the last valid table is kept in `~/Library/Application Support/Ting/currency-rates.json`, or in
-  `<config>.currency-rates.json` with `TING_CONFIG`. launcha shows its rates at once, and the next currency query
-  after 12 hours updates it. When that fails, the result stays and its date is marked `cached`.
-  Without a saved table launcha says that the rates are unavailable.
+  past days, other coins and metals are not supported; for an unknown three-letter code launcha says that it has no rate.
+- **Coin prices:** data provided by [CoinLore](https://www.coinlore.com/), for every coin. They are market prices in US
+  dollars and only a reference: an exchange or a wallet trades at its own price and takes a fee. USDT and USDC have
+  their market price too, not exactly one dollar.
+- **Network:** the first complete currency query downloads the whole table from `api.frankfurter.dev`, and the first
+  complete query with a coin the prices of all 12 coins from `api.coinlore.net`. Two coins, or a coin and USD, need only
+  CoinLore; a coin and another currency need both; currencies alone never ask CoinLore. Each request is always the same,
+  with no account, key or cookies. Ting calculates on the Mac, through the US dollar; the query, the amount and the chosen
+  currencies are never sent. Text that is not a complete query sends nothing, and nothing is updated in the background.
+- **Times:** the line of CoinLore has the date and time of its price snapshot; the first line of Frankfurter has
+  the day of the rate, the second, `retrieved`, the time of the download. Times are those of your Mac's time zone.
+- **Cache:** the last valid tables are kept in `~/Library/Application Support/Ting/`, in `currency-rates.json` and
+  `coin-rates.json`, or beside the configuration as `<config>.currency-rates.json` and `<config>.coin-rates.json` with
+  `TING_CONFIG`. launcha shows them at once, also after a restart. The next query that needs it updates the currencies
+  after 12 hours and the coins after 5 minutes. When that fails, the result stays and the line of that source is marked
+  `cached`; the other source is not affected. Ting tries Frankfurter again after 30 seconds and CoinLore after 5 minutes,
+  with the next query. Without a saved table that it needs, launcha says that the rates are loading or unavailable, and
+  there is nothing to copy.
 
 `"converter": false` turns this off together with the other conversions; `calculator` does not change it.
 
