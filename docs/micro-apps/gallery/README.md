@@ -46,8 +46,7 @@ review and run them from launcha. Both use Core Audio and require Xcode or
 Command Line Tools. Neither records audio, changes gain or controls a meeting
 app’s own mute button. Inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
 
-Ting 0.16.1 and older do not list them: they come with the next release, whose tag
-has these files.
+**App Gallery** lists them from Ting 0.17.0 on.
 
 Both need an input with a writable main mute switch. Many devices have none, or only
 per-channel controls. The automatic checks use a simulated microphone; no physical
