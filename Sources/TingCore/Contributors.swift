@@ -34,7 +34,8 @@ public enum Contributors {
         // Pull requests #1, #2, #4, #115 and #116.
         Contributor(name: "Андрей", login: "lost-illusion",
                     contributions: "Clipboard history (Clipbawd), the launcha converter, links in micro-app results, Chatta over an OpenAI-compatible API, local models in Configure Ting"),
-        Contributor(name: "Serhiy Zabolotnyy", login: "Disconnecter", contributions: "Window management, My Schedule, Micro-app Gallery, Calendar capture, Add Reminder"),
+        // The microphone tools are pull request #162.
+        Contributor(name: "Serhiy Zabolotnyy", login: "Disconnecter", contributions: "Window management, My Schedule, Micro-app Gallery, Calendar capture, Add Reminder, Toggle Microphone and Microphone Status in the Micro-app Gallery"),
         Contributor(name: "Aleksei Gurianov", login: "Guria", contributions: "Reopening windows of running apps"),
         Contributor(name: "Igor Kozlov", login: "i-kozlov", contributions: "Clipbawd image file previews, agterm window sizes"),
         Contributor(name: "Taras Martyniuk", login: "taras-mrtn", contributions: "⌘, opens Settings from the launchers"),

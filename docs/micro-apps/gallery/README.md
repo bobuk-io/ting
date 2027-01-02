@@ -28,6 +28,8 @@ not `main`. Gallery changes reach the app with the next Ting release.
 | [About the Active App](app-info.yaml) | Show the active app and its front window details. |
 | [Add Reminder](add-reminder.yaml) | Review and add an undated reminder to Apple Reminders’ default list. |
 | [Toggle macOS Theme](toggle-macos-theme.yaml) | Switch macOS between light and dark appearance. |
+| [Toggle Microphone](toggle-microphone.yaml) | Mute or unmute the default macOS input. |
+| [Microphone Status](microphone-status.yaml) | Check the default input’s mute state. [Optional menu bar indicator](#microphone-menu-bar-indicator). |
 | [Calendar capture](calendar-capture.yaml) | Review a one-off event and open it in Apple Calendar to import. |
 | [Quit Apps](quit-apps.yaml) | Mark running apps by name, memory or opening time, and quit them together. |
 | [Kill Process](kill-process.yaml) | Pick a running process by memory, CPU, name or start time, and stop it. |
@@ -36,6 +38,73 @@ not `main`. Gallery changes reach the app with the next Ting release.
 See [`catalog.json`](catalog.json) for what each tool reads or writes, any network
 use, and what permissions or tools it needs. Curated by Ting means reviewed for
 listing, not automatically approved to run. Local files are never overwritten.
+
+## Microphone tools
+
+Search for `microphone` in **App Gallery**. Install either tool or both, then
+review and run them from launcha. Both use Core Audio and require Xcode or
+Command Line Tools. Neither records audio, changes gain or controls a meeting
+app’s own mute button. Inspired by [MicStatusAI](https://github.com/Disconnecter/MicStatusAI).
+
+Ting 0.16.1 and older do not list them: they come with the next release, whose tag
+has these files.
+
+Both need an input with a writable main mute switch. Many devices have none, or only
+per-channel controls. The automatic checks use a simulated microphone; no physical
+device is confirmed yet. Try your built-in, USB or Bluetooth input outside a call first.
+
+- **Toggle Microphone** changes the default input’s mute switch once and waits a
+  moment to verify the result. Without a usable switch it changes nothing and shows
+  an error. If it reports that the change was rejected or not verified, check the
+  microphone yourself. Unmuting can make you audible to apps already using that
+  input. Assign a hotkey in **Settings → Micro-apps** if you want to toggle during
+  a call.
+- **Microphone Status** reads the current state once and exits. 🟢 means unmuted,
+  🔴 muted. Unmuted does not mean recording. `?` means no input, no usable main
+  mute switch, or an input that changed during the check.
+
+### Microphone menu bar indicator
+
+Gallery installs micro-apps, not widget layouts. For a persistent indicator,
+install **Microphone Status** and add the following `mic-state.yaml` to your
+[Widga folder](../../widgets/README.md#try-it). Use only the read-only status
+app here: a scheduled toggle would repeatedly mute and unmute your input.
+
+```yaml
+format: ting.widga.block/1
+id: mic-state
+description: Default microphone mute state
+source:
+  micro: microphone-status
+  interval: 1s
+  decode: text
+view:
+  text: "{value}"
+```
+
+Merge the `microphone` entry into the `widgets:` list in `layout.yaml`.
+Use this whole file only for a new layout:
+
+```yaml
+format: ting.widga.layer/1
+widgets:
+  - id: microphone
+    relativeTo: visibleFrame:top
+    anchor: top
+    desktop: false
+    content: [mic-state]
+    menuBar:
+      block: mic-state
+      icon: mic
+      text: "{value}"
+      tooltip: "Default microphone: {value}"
+```
+
+Enable **Use Widga** in **Settings → Widga**. If the item shows a lock, click
+it and choose **Review Approval…**. Widga runs the cached status program one
+second after each reading. The indicator can lag behind a device or mute change.
+Disable the widget to stop checks; hiding the icon alone keeps them running.
+Clicking the icon opens Widga’s menu, not the toggle.
 
 ## Swap Keyboard Layouts
 

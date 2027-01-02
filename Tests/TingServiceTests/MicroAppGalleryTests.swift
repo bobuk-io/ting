@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import XCTest
 import TingCore
+import TingWidga
 @testable import Ting
 
 @MainActor
@@ -119,6 +120,7 @@ final class MicroAppGalleryTests: XCTestCase {
         XCTAssertEqual(gallery.matching("markdown Automation").map(\.id), ["copy-page-link"])
         XCTAssertEqual(gallery.matching("bundle Accessibility").map(\.id), ["app-info"])
         XCTAssertEqual(gallery.matching("change-case").map(\.id), ["change-case"])
+        XCTAssertEqual(gallery.matching("microphone").map(\.id), ["toggle-microphone", "microphone-status"])
         XCTAssertTrue(gallery.matching("json zzz-not-a-listing").isEmpty)
     }
 
@@ -211,5 +213,234 @@ final class MicroAppGalleryTests: XCTestCase {
         }
         XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: destination.path), "missing.yaml")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.folderURL.path), [listing.fileName])
+    }
+
+    // MARK: Microphone tools
+
+    private struct MicrophoneToolError: Error { let message: String }
+
+    private struct Microphone {
+        /// The default input at each read, comma-separated; the last one repeats. `0` is no device, `x` an error.
+        var inputs = "7"
+        /// `x`: the switch cannot be read.
+        var mute = "0"
+        /// `x`: the device has no main mute switch.
+        var writable = "1"
+        var rejectsWrites = false
+        /// Reads of the switch after a write that still return the old value.
+        var staleReads = 0
+    }
+
+    private struct MicrophoneRun {
+        let status: ChildProcessOutcome.End
+        let output: String, error: String
+        let calls: [String]
+        var writes: [String] { calls.filter { $0.hasPrefix("set") } }
+    }
+
+    private func temporaryFolder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("ting-microphone-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        return folder
+    }
+
+    /// The one Swift step of a published listing, exactly as Ting compiles it.
+    private func publishedSwift(_ id: String) throws -> String {
+        let (listing, data) = try fixture(id)
+        let app = try MicroAppChecker.check(String(decoding: data, as: UTF8.self), fileName: listing.fileName).get()
+        XCTAssertEqual(app.steps.count, 1)
+        guard case .swift(let code) = app.steps.first?.action else { throw MicrophoneToolError(message: "\(id) has no Swift step") }
+        return code
+    }
+
+    private func child(_ executable: String, _ arguments: [String], environment: [String: String] = [:],
+                       in folder: URL, timeLimit: TimeInterval) async -> ChildProcessOutcome {
+        await ChildProcess.run(.init(executable: executable, arguments: arguments,
+                                     environment: environment.merging(["PATH": "/usr/bin:/bin", "HOME": folder.path,
+                                                                       "TMPDIR": folder.path]) { own, _ in own },
+                                     workingDirectory: folder.path, timeLimit: timeLimit))
+    }
+
+    /// Compile the published source with the flags of `SwiftProgram`. With `fake`, the functions of that file
+    /// take the place of the Core Audio ones, because a module's own declarations hide imported ones.
+    private func compile(_ id: String, fake: String?) async throws -> URL {
+        let folder = try temporaryFolder()
+        try publishedSwift(id).write(to: folder.appendingPathComponent("main.swift"), atomically: true, encoding: .utf8)
+        try fake?.write(to: folder.appendingPathComponent("FakeCoreAudio.swift"), atomically: true, encoding: .utf8)
+        let binary = folder.appendingPathComponent("tool")
+        let result = await child("/usr/bin/swiftc", ["-O", "-warnings-as-errors", "-module-name", "TingMicro", "main.swift"]
+            + (fake == nil ? [] : ["FakeCoreAudio.swift"]) + ["-o", binary.path], in: folder, timeLimit: 120)
+        guard result.end == .exited(0) else { throw MicrophoneToolError(message: "\(id): \(result.end) \(result.stderrText)") }
+        return binary
+    }
+
+    /// The published program over the fake. Refuses a binary that could still reach the real Core Audio.
+    private func fakeTool(_ id: String) async throws -> (Microphone) async throws -> MicrophoneRun {
+        let binary = try await compile(id, fake: Self.fakeCoreAudio)
+        let folder = binary.deletingLastPathComponent()
+        let symbols = await child("/usr/bin/nm", ["-u", binary.path], in: folder, timeLimit: 30)
+        guard symbols.end == .exited(0), !symbols.stdoutText.contains("_AudioObject") else {
+            throw MicrophoneToolError(message: "\(id) is not run, it links the real Core Audio: \(symbols.stdoutText)\(symbols.stderrText)")
+        }
+        return { microphone in
+            let log = folder.appendingPathComponent(UUID().uuidString)
+            try Data().write(to: log)
+            let result = await self.child(binary.path, [], environment: [
+                "FAKE_LOG": log.path, "FAKE_INPUTS": microphone.inputs, "FAKE_MUTE": microphone.mute,
+                "FAKE_WRITABLE": microphone.writable, "FAKE_REJECTS": microphone.rejectsWrites ? "1" : "0",
+                "FAKE_STALE_READS": String(microphone.staleReads),
+            ], in: folder, timeLimit: 10)
+            return MicrophoneRun(status: result.end, output: result.stdoutText, error: result.stderrText,
+                                 calls: try String(contentsOf: log, encoding: .utf8).split(separator: "\n").map(String.init))
+        }
+    }
+
+    /// Core Audio without hardware, in the module of the tool. It answers only for the main mute switch of the
+    /// input side of the current default input, and logs the reads and writes of that switch.
+    private static let fakeCoreAudio = """
+        import CoreAudio
+        import Foundation
+
+        /// A namespace, so that no name clashes with one of the tool.
+        private enum Fake {
+            static func setting(_ name: String) -> String { ProcessInfo.processInfo.environment["FAKE_" + name] ?? "" }
+            static var inputs = setting("INPUTS").split(separator: ",").map { UInt32($0) }
+            static var mute = UInt32(setting("MUTE"))
+            static var written: UInt32?
+            static var staleReads = Int(setting("STALE_READS")) ?? 0
+            static let log = fopen(setting("LOG"), "a")!
+            static let failure = OSStatus(kAudioHardwareUnspecifiedError)
+
+            static func record(_ line: String) { fputs(line + "\\n", log); fflush(log) }
+
+            static func isMute(_ object: AudioObjectID, _ address: AudioObjectPropertyAddress) -> Bool {
+                object != 0 && object != AudioObjectID(kAudioObjectSystemObject)
+                    && address.mSelector == kAudioDevicePropertyMute && address.mScope == kAudioDevicePropertyScopeInput
+                    && address.mElement == kAudioObjectPropertyElementMain
+            }
+        }
+
+        func AudioObjectGetPropertyData(_ object: AudioObjectID, _ address: UnsafePointer<AudioObjectPropertyAddress>,
+                                        _ qualifierSize: UInt32, _ qualifier: UnsafeRawPointer?,
+                                        _ size: UnsafeMutablePointer<UInt32>, _ data: UnsafeMutableRawPointer) -> OSStatus {
+            let value: UInt32?
+            if Fake.isMute(object, address.pointee) {
+                Fake.record("get \\(object)")
+                if let new = Fake.written {
+                    if Fake.staleReads == 0 { Fake.mute = new } else { Fake.staleReads -= 1 }
+                }
+                value = Fake.mute
+            } else if object == AudioObjectID(kAudioObjectSystemObject),
+                      address.pointee.mSelector == kAudioHardwarePropertyDefaultInputDevice {
+                value = Fake.inputs.count > 1 ? Fake.inputs.removeFirst() : Fake.inputs[0]
+            } else { value = nil }
+            guard let value else { return Fake.failure }
+            data.storeBytes(of: value, as: UInt32.self)
+            size.pointee = 4
+            return noErr
+        }
+
+        func AudioObjectIsPropertySettable(_ object: AudioObjectID, _ address: UnsafePointer<AudioObjectPropertyAddress>,
+                                           _ settable: UnsafeMutablePointer<DarwinBoolean>) -> OSStatus {
+            guard Fake.isMute(object, address.pointee), let writable = UInt32(Fake.setting("WRITABLE")) else { return Fake.failure }
+            settable.pointee = DarwinBoolean(writable == 1)
+            return noErr
+        }
+
+        func AudioObjectSetPropertyData(_ object: AudioObjectID, _ address: UnsafePointer<AudioObjectPropertyAddress>,
+                                        _ qualifierSize: UInt32, _ qualifier: UnsafeRawPointer?,
+                                        _ size: UInt32, _ data: UnsafeRawPointer) -> OSStatus {
+            let value = data.load(as: UInt32.self)
+            Fake.record("set \\(object) \\(value)" + (Fake.isMute(object, address.pointee) ? "" : " of another property"))
+            if Fake.setting("REJECTS") == "1" { return Fake.failure }
+            Fake.written = value
+            return noErr
+        }
+        """
+
+    func testToggleMicrophoneWritesOnceAndVerifies() async throws {
+        let toggle = try await fakeTool("toggle-microphone")
+        let cases: [(name: String, microphone: Microphone, writes: [String], error: String?)] = [
+            ("mutes", .init(mute: "0"), ["set 7 1"], nil),
+            ("unmutes", .init(mute: "1"), ["set 7 0"], nil),
+            ("applied late", .init(staleReads: 5), ["set 7 1"], nil),
+            ("never applied", .init(staleReads: .max), ["set 7 1"], "not verified"),
+            ("rejected", .init(rejectsWrites: true), ["set 7 1"], "rejected"),
+            ("input changed before the write", .init(inputs: "7,8"), [], "Try again"),
+            ("input changed after the write", .init(inputs: "7,7,8"), ["set 7 1"], "Check both inputs"),
+            ("input changed while waiting", .init(inputs: "7,7,7,8", staleReads: 5), ["set 7 1"], "Check both inputs"),
+            ("no input", .init(inputs: "0"), [], "No default microphone"),
+            ("input unreadable", .init(inputs: "x"), [], "No default microphone"),
+            ("mute read-only", .init(writable: "0"), [], "no usable main mute"),
+            ("no main mute", .init(writable: "x"), [], "no usable main mute"),
+            ("mute unreadable", .init(mute: "x"), [], "no usable main mute"),
+        ]
+        for (name, microphone, writes, error) in cases {
+            let run = try await toggle(microphone)
+            XCTAssertEqual(run.writes, writes, name)
+            XCTAssertEqual(run.status, .exited(error == nil ? 0 : 1), name)
+            XCTAssertTrue(error.map(run.error.contains) ?? run.error.isEmpty, "\(name): \(run.error)")
+            XCTAssertLessThanOrEqual(run.calls.count, 13, "\(name): one read, one write and at most 11 checks")
+        }
+    }
+
+    func testMicrophoneStatusOnlyReads() async throws {
+        let status = try await fakeTool("microphone-status")
+        let cases: [(name: String, microphone: Microphone, output: String)] = [
+            ("unmuted", .init(mute: "0"), "🟢 Unmuted"),
+            ("muted", .init(mute: "1"), "🔴 Muted"),
+            ("no input", .init(inputs: "0"), "? No input"),
+            ("input unreadable", .init(inputs: "x"), "? No input"),
+            ("mute read-only", .init(writable: "0"), "? Unavailable"),
+            ("no main mute", .init(writable: "x"), "? Unavailable"),
+            ("mute unreadable", .init(mute: "x"), "? Unavailable"),
+            ("input changed", .init(inputs: "7,8"), "? Unavailable"),
+        ]
+        for (name, microphone, output) in cases {
+            let run = try await status(microphone)
+            XCTAssertEqual(run.writes, [], name)
+            XCTAssertEqual(run.output, output + "\n", name)
+            XCTAssertEqual(run.status, .exited(0), name)
+        }
+    }
+
+    /// Only compiled: these two programs would use the real microphone.
+    func testMicrophoneToolsCompileAgainstCoreAudioWithoutWarnings() async throws {
+        for id in ["toggle-microphone", "microphone-status"] {
+            _ = try await compile(id, fake: nil)
+        }
+    }
+
+    func testMicrophoneToolsInstallAloneAndTheIndicatorRunsOnlyTheStatus() throws {
+        for id in ["toggle-microphone", "microphone-status"] {
+            let (listing, data) = try fixture(id)
+            XCTAssertEqual(listing.author, "@Disconnecter")
+            XCTAssertFalse(listing.supports(tingVersion: "0.10.9"), id)
+            let (apps, environment) = try store()
+            try apps.installFromGallery(data, listing: listing)
+            let installed = apps.load().apps
+            XCTAssertEqual(installed.map(\.id), [id])
+            guard id == "microphone-status", let status = installed.first else { continue }
+
+            // The README's two files beside the status tool alone, in the widget folder of the same temporary config.
+            let readme = try String(contentsOf: Self.folder.appendingPathComponent("README.md"), encoding: .utf8)
+            let section = try XCTUnwrap(readme.components(separatedBy: "\n### Microphone menu bar indicator\n").last?
+                .components(separatedBy: "\n## ").first)
+            let blocks = section.components(separatedBy: "```yaml\n").dropFirst().compactMap { $0.components(separatedBy: "```").first }
+            XCTAssertEqual(blocks.count, 2)
+            let config = URL(fileURLWithPath: try XCTUnwrap(environment["TING_CONFIG"]))
+            let widgets = WidgaStore.folderURL(configURL: config, environment: environment)
+            try FileManager.default.createDirectory(at: widgets, withIntermediateDirectories: true)
+            for (name, yaml) in zip(["mic-state.yaml", "layout.yaml"], blocks) {
+                try yaml.write(to: widgets.appendingPathComponent(name), atomically: true, encoding: .utf8)
+            }
+            let catalog = WidgetCatalog.load(folder: widgets, microIDs: [id])
+            XCTAssertEqual(catalog.issues, [])
+            XCTAssertEqual(catalog.entries.map(\.isPlaced), [true])
+            XCTAssertEqual(catalog.layout?.panelWarnings, [])
+            XCTAssertEqual(catalog.microSources(ofWidget: "microphone", disabled: []), [id])
+            XCTAssertNoThrow(try catalog.validDefinitions.first?.source.validate(status))
+        }
     }
 }

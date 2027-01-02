@@ -1,0 +1,66 @@
+format: ting.microapp/2
+id: toggle-microphone
+name: Toggle Microphone
+author: "@Disconnecter"
+description: Mute or unmute the default macOS microphone and verify the change.
+icon: mic.slash
+input: none
+running_panel: toast
+steps:
+  - swift: |
+      import CoreAudio
+      import Foundation
+
+      func fail(_ message: String) -> Never {
+          FileHandle.standardError.write(Data((message + "\n").utf8))
+          exit(1)
+      }
+
+      func read(_ object: AudioObjectID,
+                _ address: AudioObjectPropertyAddress) -> UInt32? {
+          var address = address, value: UInt32 = 0
+          var size = UInt32(MemoryLayout<UInt32>.size)
+          guard AudioObjectGetPropertyData(
+              object, &address, 0, nil, &size, &value) == noErr,
+                size == MemoryLayout<UInt32>.size else { return nil }
+          return value
+      }
+
+      func defaultInput() -> AudioObjectID? {
+          read(AudioObjectID(kAudioObjectSystemObject), .init(
+              mSelector: kAudioHardwarePropertyDefaultInputDevice,
+              mScope: kAudioObjectPropertyScopeGlobal,
+              mElement: kAudioObjectPropertyElementMain))
+      }
+
+      guard let device = defaultInput(), device != kAudioObjectUnknown else {
+          fail("No default microphone available.")
+      }
+      var mute = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute,
+          mScope: kAudioDevicePropertyScopeInput,
+          mElement: kAudioObjectPropertyElementMain)
+      var writable: DarwinBoolean = false
+      guard AudioObjectIsPropertySettable(device, &mute, &writable) == noErr,
+            writable.boolValue, let current = read(device, mute) else {
+          fail("This microphone has no usable main mute control.")
+      }
+      var target: UInt32 = current == 0 ? 1 : 0
+      guard defaultInput() == device else {
+          fail("Default microphone changed. Try again.")
+      }
+      let size = UInt32(MemoryLayout<UInt32>.size)
+      guard AudioObjectSetPropertyData(
+          device, &mute, 0, nil, size, &target) == noErr else {
+          fail("Microphone rejected the mute change. Check its current state.")
+      }
+
+      // Drivers can apply changes asynchronously. Never repeat the write.
+      for attempt in 0...10 {
+          if attempt > 0 { Thread.sleep(forTimeInterval: 0.02) }
+          let actual = read(device, mute)
+          guard defaultInput() == device else {
+              fail("Default microphone changed. Check both inputs.")
+          }
+          if actual == target { exit(0) }
+      }
+      fail("Mute change not verified. Check the microphone before speaking.")
