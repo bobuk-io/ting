@@ -266,11 +266,12 @@ final class AppReplacementMonitorTests: XCTestCase {
         let temp = try TemporaryDirectory(prefix: "ting relaunch")
         defer { temp.remove() }
         let app = try temp.appBundle("Ting.app", executable: "Ting", info: ["CFBundleIdentifier": "io.bobuk.ting"])
-        // The first call fails, as Launch Services may while the old process goes away.
+        // The first call fails, as Launch Services may while the old process goes away. `opened` appears with its
+        // text: a redirect alone makes an empty file first, and the wait below could read that.
         let opened = temp.url.appendingPathComponent("opened")
         let opener = try temp.executable("open", script: """
         [ -e "\(opened.path).first" ] || { : > "\(opened.path).first"; exit 1; }
-        printf '%s' "$1" > "\(opened.path)"
+        printf '%s' "$1" > "\(opened.path).new" && mv "\(opened.path).new" "\(opened.path)"
         """)
         let old = Process()
         old.executableURL = URL(fileURLWithPath: "/bin/sleep")

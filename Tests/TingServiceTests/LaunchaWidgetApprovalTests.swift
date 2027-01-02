@@ -297,7 +297,7 @@ import XCTest
         let f = try await fixture()
         defer { f.remove() }
         let helper = try f.temp.executable("resident", script: """
-        printf '%s\\n' "$@" > "$0.args"
+        printf '%s\\n' "$@" > "$0.new" && mv "$0.new" "$0.args"
         exec /bin/cat > "$0.commands"
         """)
         let controller = WidgaController(model: f.model, helper: helper)

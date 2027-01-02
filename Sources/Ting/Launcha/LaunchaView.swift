@@ -303,7 +303,7 @@ private struct ResultList: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(rows.contains { $0.isApp || $0.isMicro } || rows.allSatisfy(\.isCalculation) ? "Apps" : "Files")
+        .accessibilityLabel(rows.contains { $0.isApp || $0.isMicro } || rows.allSatisfy { $0.isCalculation || $0.isNotice } ? "Apps" : "Files")
     }
 }
 
@@ -356,7 +356,7 @@ private struct ResultRow: View {
 
     /// Files highlight the typed text, punctuation included; other rows the fuzzy match.
     private var title: AttributedString {
-        if row.isCalculation { return AttributedString(row.name) }
+        if row.isCalculation || row.isNotice { return AttributedString(row.name) }
         if case .file = row.kind, let positions = LaunchaRow.literalPositions(of: fileLayouts, in: row.name) {
             return .highlighting(row.name, positions: positions, color: .tingAmber)
         }
@@ -398,8 +398,8 @@ private struct ResultRow: View {
                         .accessibilityLabel("Global shortcut \(shortcut.display)")
                 }
                 ZStack(alignment: .trailing) {
-                    if selected {
-                        LaunchaReturnHint(action: row.kind.returnAction)
+                    if selected, let action = row.kind.returnAction {
+                        LaunchaReturnHint(action: action)
                             .background { marker(.hint) }
                     }
                 }
@@ -417,7 +417,7 @@ private struct ResultRow: View {
         .help(help)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(row.kind.returnAction.statement)
+        .accessibilityHint(row.kind.returnAction?.statement ?? "")
         .contextMenu {
             if row.shortcutTarget != nil {
                 Button(shortcut == nil ? "Set Global Shortcut…" : "Change Global Shortcut…",
@@ -461,7 +461,7 @@ private struct ResultRow: View {
             Image(systemName: "square.2.layers.3d").scaledFont(size: 16).frame(width: 24 * scale, height: 24 * scale)
         } else if row.isMicro {
             MicroRowIcon(isWorking: row.isWorking, icon: row.microIcon)
-        } else if row.isCalculation {
+        } else if row.isCalculation || row.isNotice {
             CalculationRowIcon()
         } else if let url = row.url {
             RowIcon(url: url, icons: icons)
@@ -488,6 +488,7 @@ private struct ResultRow: View {
         if case .widget = row.kind { return "Toggle widget \(row.name)" }
         if row.isMicro { return row.detail.isEmpty ? row.name : "\(row.name): \(row.detail)" }
         if row.isCalculation { return row.name }
+        if row.isNotice { return "\(row.name): \(row.detail)" }
         if row.isLowkeySite { return "\(row.name): \(row.detail)" }
         if row.isShortcut { return "Run the shortcut \(row.name)" }
         if case .quicklink(let link, _) = row.kind { return "\(row.name): \(link.link)" }
@@ -504,6 +505,7 @@ private struct ResultRow: View {
         case .micro(_, _, let isWorking):
             isWorking ? "\(row.name), micro-app" : "\(row.name), micro-app, not working. \(row.detail)"
         case .calculation: "Result \(row.name)"
+        case .notice: "\(row.name). \(row.detail)"
         case .widget: "\(row.name), Widga widget"
         case .builtin(let action): action.accessibilityLabel
         case .window(let window): window.isOnOtherSpace ? "\(window.appName), on another Space" : "\(row.name), window of \(row.detail)"

@@ -31,6 +31,9 @@ struct LaunchaRow: Identifiable, Equatable {
         /// The value of the query as a calculation or a conversion. Return copies it; the row
         /// name may show more, such as `4.572 m` for the value `4.572`.
         case calculation(value: String)
+        /// A currency conversion without a value: the rates are loading, are unavailable, or have no such currency.
+        /// Return does nothing.
+        case notice
         /// A quicklink from Settings and its index in `Config.quicklinks`: opens its link, with
         /// its app when it has one.
         case quicklink(Quicklink, index: Int)
@@ -45,7 +48,7 @@ struct LaunchaRow: Identifiable, Equatable {
     var url: URL? {
         switch kind {
         case .app(let url), .file(let url), .lowkeySite(let url), .micro(let url, _, _): url
-        case .widget, .builtin, .window, .calculation, .settingsPane, .shortcut, .quicklink: nil
+        case .widget, .builtin, .window, .calculation, .notice, .settingsPane, .shortcut, .quicklink: nil
         }
     }
     /// Only local apps, files and micro-apps can be revealed in Finder.
@@ -53,7 +56,7 @@ struct LaunchaRow: Identifiable, Equatable {
         switch kind {
         case .app(let url), .file(let url), .micro(let url, _, _): url
         case .quicklink(let link, _): link.url.flatMap { $0.isFileURL ? $0 : nil }
-        case .widget, .builtin, .window, .lowkeySite, .calculation, .settingsPane, .shortcut: nil
+        case .widget, .builtin, .window, .lowkeySite, .calculation, .notice, .settingsPane, .shortcut: nil
         }
     }
 
@@ -95,6 +98,8 @@ struct LaunchaRow: Identifiable, Equatable {
         return false
     }
 
+    var isNotice: Bool { kind == .notice }
+
     var isQuicklink: Bool {
         if case .quicklink = kind { return true }
         return false
@@ -107,7 +112,7 @@ struct LaunchaRow: Identifiable, Equatable {
         case .micro(_, .id(let micro), true): .micro(micro)
         case .builtin(let action): action.launcherHotkey.map(LaunchaShortcutTarget.launcher)
         case .quicklink(_, let index): .quicklink(index)
-        case .widget, .file, .window, .lowkeySite, .micro, .calculation, .settingsPane, .shortcut: nil
+        case .widget, .file, .window, .lowkeySite, .micro, .calculation, .notice, .settingsPane, .shortcut: nil
         }
     }
 
@@ -121,7 +126,8 @@ struct LaunchaRow: Identifiable, Equatable {
 extension LaunchaRow.Kind {
     /// What Return does: the one description that the row, the footer, the actions menu and the
     /// accessibility texts show. `LaunchaModel.activateSelection` does it. No `default`: a new kind needs its own.
-    var returnAction: LaunchaReturnAction {
+    /// nil when Return does nothing.
+    var returnAction: LaunchaReturnAction? {
         switch self {
         case .app: .init(.open, "the app")
         case .file: .init(.open, "the file with its usual app")
@@ -133,6 +139,7 @@ extension LaunchaRow.Kind {
         case .widget: .init(.toggle, "widget visibility")
         case .micro(_, _, let isWorking): isWorking ? .init(.run, "the micro-app") : .init(.showError, "the error of the file")
         case .calculation: .init(.copy, "the result")
+        case .notice: nil
         case .quicklink(let link, _): .init(.open, link.openWith == nil ? "the link" : "the link with its app")
         }
     }
@@ -291,7 +298,8 @@ final class LaunchaModel {
             if isOpen { recompute(keepSelection: true) }
         }
     }
-    /// A conversion such as `5 yd to m` or `now + 2 days` shows its value first (`launcha.converter`).
+    /// A conversion such as `5 yd to m`, `now + 2 days` or `500 usd in uah` shows its value first
+    /// (`launcha.converter`). Off, no currency rates are fetched.
     var converter = true {
         didSet { if converter != oldValue, isOpen { recompute(keepSelection: true) } }
     }
@@ -364,6 +372,12 @@ final class LaunchaModel {
     @ObservationIgnored private var shortcuts: [AppleShortcut] = []
     @ObservationIgnored private let loadShortcuts: @Sendable () async -> [AppleShortcut]
     @ObservationIgnored private var shortcutSerial = 0
+    /// nil: no currency conversions.
+    @ObservationIgnored private let currencyRates: CurrencyRateStore?
+    @ObservationIgnored private var currencyState = CurrencyRateState()
+    /// The currency query on screen that asked for rates, and its wait for them.
+    @ObservationIgnored private var currencyQuery: Converter.CurrencyQuery?
+    @ObservationIgnored private var currencyTask: Task<Void, Never>?
     @ObservationIgnored private var history = LaunchHistory()
     @ObservationIgnored private var spotlightQuery: String?
     /// The user put the selection on a file (⌘↓, arrows): it stays on files while the query changes.
@@ -413,6 +427,7 @@ final class LaunchaModel {
          runningAppIDs: @escaping () -> LaunchaRunningApps = { LaunchaRunningApps() },
          windows: OpenWindowsSource? = nil,
          windowsAccess: @escaping () -> Bool = { false },
+         currencyRates: CurrencyRateStore? = nil,
          makeServices: ServiceFactory? = nil,
          requestFolderAccess: @escaping FolderAccess = LaunchaModel.readFolders) {
         self.opener = opener
@@ -428,6 +443,7 @@ final class LaunchaModel {
         self.loadShortcuts = shortcuts
         self.windowSource = windows ?? NoOpenWindows()
         self.windowsAccess = windowsAccess
+        self.currencyRates = currencyRates
         let factory = makeServices ?? { policy in
             Services(index: LaunchaAppIndex(home: home, protectedFolders: policy),
                      spotlight: LaunchaSpotlight(home: home, protectedFolders: policy))
@@ -499,6 +515,7 @@ final class LaunchaModel {
         stopSpotlight()
         services.spotlight.forget()
         forgetWindows()
+        askForRates(nil)
         isExplainingConsent = false
         followsFiles = false
         query = ""
@@ -562,7 +579,7 @@ final class LaunchaModel {
     /// Only a successful app open or activation is counted, once.
     @discardableResult
     func activateSelection(reveal: Bool = false) async -> LaunchOutcome? {
-        guard isOpen, let row = selectedRow else { return nil }
+        guard isOpen, let row = selectedRow, row.kind.returnAction != nil else { return nil }
         let revealURL = row.revealURL
         if reveal, revealURL == nil { return nil }
         // Resolve a window switch before close(): it forgets the elements the switch needs.
@@ -577,6 +594,8 @@ final class LaunchaModel {
         switch row.kind {
         case .calculation(let value):
             onCopyValue?(value, expression)
+            return nil
+        case .notice:
             return nil
         case .widget(let id):
             onToggleWidget?(id)
@@ -791,13 +810,18 @@ final class LaunchaModel {
             stopSpotlight()
         }
         // A calculation or a conversion comes first, above the apps or files that match the same text.
+        var currency: Converter.CurrencyQuery?
         if calculator, let value = Calculator.evaluate(trimmed) {
             nextRows.insert(LaunchaRow(id: LaunchaRow.calculationID, kind: .calculation(value: value), name: value,
                                        detail: "Return copies the result"), at: 0)
         } else if converter, let result = Converter.evaluate(trimmed) {
             nextRows.insert(LaunchaRow(id: LaunchaRow.calculationID, kind: .calculation(value: result.value),
                                        name: result.display, detail: result.detail), at: 0)
+        } else if converter, currencyRates != nil, let query = Converter.currencyQuery(trimmed) {
+            currency = query
+            nextRows.insert(currencyRow(query), at: 0)
         }
+        askForRates(currency)
         if rows != nextRows {
             rows = nextRows
             rowsVersion += 1
@@ -818,6 +842,41 @@ final class LaunchaModel {
             nextSelection = 0
         }
         if selection != nextSelection { selection = nextSelection }
+    }
+
+    private func currencyRow(_ query: Converter.CurrencyQuery) -> LaunchaRow {
+        switch Converter.answer(query, currencyState) {
+        case .result(let result):
+            LaunchaRow(id: LaunchaRow.calculationID, kind: .calculation(value: result.value), name: result.display, detail: result.detail)
+        case .notice(let title, let detail):
+            LaunchaRow(id: LaunchaRow.calculationID, kind: .notice, name: title, detail: detail)
+        }
+    }
+
+    /// Gets the rates for a new currency query: the saved ones at once, then an update when it is due. Another
+    /// query, or none, stops the wait: a late answer never changes its rows. The request itself goes on and
+    /// serves the next currency query. A redraw of the same query asks for nothing.
+    private func askForRates(_ query: Converter.CurrencyQuery?) {
+        guard query != currencyQuery else { return }
+        currencyQuery = query
+        currencyTask?.cancel()
+        currencyTask = nil
+        guard let store = currencyRates, let query, query.unknownCodes.isEmpty else { return }
+        currencyTask = Task { [weak self] in
+            let known = await store.current()
+            guard !Task.isCancelled else { return }
+            self?.applyRates(known)
+            guard known.isLoading else { return }
+            let updated = await store.updated()
+            guard !Task.isCancelled else { return }
+            self?.applyRates(updated)
+        }
+    }
+
+    private func applyRates(_ state: CurrencyRateState) {
+        guard state != currencyState else { return }
+        currencyState = state
+        recompute(keepSelection: true)
     }
 
     /// The best open windows for the query, at most `WindowSwitch.launchaLimit`. The first query

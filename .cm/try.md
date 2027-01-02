@@ -25,12 +25,14 @@ printf 'format: ting.microapp/2\ndescription: Say hi.\ninput: none\ncommand: ech
 ## 2. What a person can see and do
 
 - Press the leader (chosen in the Welcome window): selecta, the menu of bindings. Double-tap it: launcha, the search.
+- In launcha, type `2*(3+4)`, `5 yd to m` or `500 usd in uah`: the value comes first and Return copies the number. `1 btc to usd` shows a
+  row that Return does not copy.
 - Menu-bar icon: Settings, pause, tools, and the panels (Clipbawd, My Schedule, Chatta, Lingva, Emojja, Scratchpad).
 - Pictures without starting the app (`ran`): tests draw panels off screen with demo data and save PNG files in the folder of a
   variable. My Schedule:
   `TING_SCHEDWEEK_DIR="$D/shots" swift test --no-parallel --filter SchedulePresentationTests/testHiddenTitlesKeepTheirLines`.
   launcha: `BOBUKKIT_PREVIEW_DIR="$D/shots" swift test --no-parallel --filter LaunchaReturnLayoutTests`.
-  Settings (`not run`): `TING_SETTINGS_PREVIEW_DIR` with `SettingsLayoutTests`.
+  Settings (`ran`): `TING_SETTINGS_PREVIEW_DIR="$D/shots" swift test --no-parallel --filter SettingsLayoutTests/testSettingsPagesRenderWithoutShowingWindows`.
 
 ## 3. What to expect, and the limits
 
@@ -40,5 +42,7 @@ printf 'format: ting.microapp/2\ndescription: Say hi.\ninput: none\ncommand: ech
   neither until a person allows it, and macOS may forget that after a rebuild.
 - From macOS 27.3 a person can allow only chosen apps (Choose Apps). Settings then says Accessibility is Limited, and its button
   opens the steps. Older macOS never shows this state; `AccessibilityWindowTests` checks it with a fake permission.
+- The first currency query in the app downloads the rates from `api.frankfurter.dev` and keeps them in `<config>.currency-rates.json`. Tests use
+  a fake transport.
 - lowkey sites need lowkey installed. Chatta and DeepL need accounts. Updates are off in a development build.
 - `TingPickerStyle` colours follow `ThemeStore.ting.appearance`, not only `NSApp.appearance`: a light picture needs both.

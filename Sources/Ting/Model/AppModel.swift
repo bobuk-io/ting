@@ -272,7 +272,9 @@ final class AppModel {
             shortcuts: listShortcuts,
             // Tests (no windows) never read the person's running apps.
             runningAppIDs: presentsWindows ? { LaunchaModel.runningAppIDs() } : { LaunchaRunningApps() },
-            windows: windowSource, windowsAccess: { !gate.check() && accessCheck() }, makeServices: launchaServices)
+            windows: windowSource, windowsAccess: { !gate.check() && accessCheck() },
+            // Tests (no windows) never ask for currency rates.
+            currencyRates: presentsWindows ? .live(environment: environment) : nil, makeServices: launchaServices)
         launcha = LaunchaController(model: launchaModel, presentsWindow: presentsWindows)
         launchaModel.onToggleWidget = { [weak self] id in self?.activateWidgetFromLauncha(id) }
         launcha.onBeginShortcutRecording = { [weak self] owner in self?.beginHotkeyRecording(owner) }

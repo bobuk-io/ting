@@ -211,8 +211,20 @@ latest published version.
   the hash detects a mismatch, but is not a signature. Installing saves the
   checked bytes without running or approving code, replacing a local micro-app,
   or updating an installed copy automatically.
+- Currency conversion in launcha is part of **Convert in launcha**, which is on by default. The first
+  complete currency query, such as `500 usd in uah`, sends one GET to
+  `https://api.frankfurter.dev/v2/rates?base=USD` and downloads the whole table of reference rates. The request
+  is the same for every query and every copy of Ting: the query, the amount and the chosen currencies are
+  never sent, and it has no cookies, no identifier and no version of Ting, and follows no redirect. Frankfurter and
+  its network provider learn your IP address and the time. Ting checks the table, takes it whole or not at
+  all, and calculates on the Mac. It keeps the last valid table and the time of the download in
+  `~/Library/Application Support/Ting/currency-rates.json`, which holds nothing you typed, and asks again only
+  with a currency query after 12 hours, or 30 seconds after a failure. Arithmetic, units, number bases, dates and
+  incomplete queries never start a request; with **Convert in launcha** off there is none at all. The rates have
+  no signature: whoever controls that service can change the numbers you see, so check an important amount with
+  your bank.
 - Ting has no accounts, analytics or project servers. Apart from what your
-  approved micro-apps do, the gallery, the link previews above, and Lingva with
+  approved micro-apps do, the gallery, the link previews above, the currency rates, and Lingva with
   DeepL or Google (off by default, see
   [Privacy and permissions](README.md#privacy-and-permissions)), its only network access is Sparkle's update
   check against the public feed `https://bobuk.io/apps/ting/appcast.xml`

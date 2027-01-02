@@ -182,9 +182,11 @@ final class LaunchaReturnActionTests: XCTestCase {
         case .widget: "widget"
         case .micro(_, _, let isWorking): isWorking ? "micro" : "brokenMicro"
         case .calculation: "calculation"
+        case .notice: "notice"
         case .quicklink: "quicklink"
         }
     }
+    /// Without `notice`: Return does nothing there (`LaunchaModelTests.testCurrencyNoticesCannotBeCopiedAndLateRatesAreIgnored`).
     private static let kindCount = 21
 
     // MARK: Return
@@ -224,7 +226,7 @@ final class LaunchaReturnActionTests: XCTestCase {
             seen.insert(Self.name(of: row.kind))
 
             // Row, footer, menu and accessibility say the same.
-            let action = row.kind.returnAction
+            let action = try XCTUnwrap(row.kind.returnAction, name)
             XCTAssertEqual(action.title, event.word, name)
             XCTAssertEqual(action.statement, statement, name)
             let command = try XCTUnwrap(footer(fixture.controller).first, name)
@@ -366,7 +368,7 @@ final class LaunchaReturnActionTests: XCTestCase {
             let row = try XCTUnwrap(nodes.first { $0.label == rowLabel }, "\(rowLabel): \(nodes)")
             XCTAssertEqual(row.help, statement, name)
             let returns = nodes.filter { $0.label.hasSuffix(", ↩") }
-            XCTAssertEqual(returns.map(\.label), [try XCTUnwrap(model.selectedRow).kind.returnAction.spoken + ", ↩"], name)
+            XCTAssertEqual(returns.map(\.label), [try XCTUnwrap(model.selectedRow?.kind.returnAction).spoken + ", ↩"], name)
             XCTAssertEqual(footer(controller).map(\.text), ["↩ \(word)", "esc pull up"], name)
             XCTAssertEqual(PanelActionMenu.title(of: menu(controller).menu.items[0]).lowercased(), word, name)
         }

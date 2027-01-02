@@ -141,7 +141,7 @@ final class LaunchaReturnLayoutTests: XCTestCase {
             var verbs: Set<LaunchaReturnAction.Verb> = []
             for (query, verb) in [("demo", LaunchaReturnAction.Verb.switchTo), ("poppa", .fire), ("2+2", .copy)] {
                 // The rows that come later than the query: the windows.
-                try await type(query, controller, panel) { $0.rows.contains { $0.kind.returnAction.verb == verb } }
+                try await type(query, controller, panel) { $0.rows.contains { $0.kind.returnAction?.verb == verb } }
                 let count = model.rows.count
                 model.moveSelection(by: -count)
                 try await settle(controller, panel)
@@ -150,7 +150,7 @@ final class LaunchaReturnLayoutTests: XCTestCase {
                 for index in 0..<count {
                     if index > 0 { model.moveSelection(by: 1); try await settle(controller, panel) }
                     let selected = try XCTUnwrap(model.selectedRow)
-                    let action = selected.kind.returnAction
+                    let action = try XCTUnwrap(selected.kind.returnAction)
                     verbs.insert(action.verb)
                     let name = "scale \(scale), \(query), \(selected.name.prefix(20)) selected"
                     let now = parts(panel)

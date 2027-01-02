@@ -8,6 +8,8 @@ import Foundation
 /// - Unix time: `1700000000 to date` (13 digits: milliseconds), `now to unix`, `2026-01-01 to iso`.
 /// - Dates: `now + 2 days`, `today - 3 weeks`, `in 90 min`, `2 days ago`, `2026-12-25 - today`.
 ///
+/// Currencies (`500 usd in uah`) need rates: see `CurrencyRates.swift`.
+///
 /// `to`, `in`, `as`, `into`, `=` and `->` join a value and its target. A query is a conversion
 /// only when one of these forms matches it in full.
 public enum Converter {

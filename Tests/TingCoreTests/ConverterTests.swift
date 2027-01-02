@@ -103,4 +103,210 @@ import Testing
     @Test func limits() {
         #expect(Converter.evaluate(String(repeating: "1", count: 115) + " to hex") == nil, "longer than 120 characters")
     }
+
+    // MARK: Currencies
+
+    /// USD 1, UAH 40 and EUR 0.8, with a small, a large and a missing rate, crypto and a metal beside them.
+    static let table = """
+        [{"date":"2027-01-02","base":"USD","quote":"USD","rate":1.0},
+         {"date":"2027-01-02","base":"USD","quote":"UAH","rate":40},
+         {"date":"2026-12-31","base":"USD","quote":"EUR","rate":0.8},
+         {"date":"2027-01-02","base":"USD","quote":"IDR","rate":18472},
+         {"date":"2027-01-02","base":"USD","quote":"KWD","rate":0.31166},
+         {"date":"2027-01-01","base":"USD","quote":"BTC","rate":0.0000113},
+         {"date":"2027-01-01","base":"USD","quote":"XAU","rate":0.000234}]
+        """
+    static let rates = try! CurrencyRates.decode(Data(table.utf8), fetchedAt: now)
+
+    func currency(_ query: String, _ state: CurrencyRateState = CurrencyRateState(rates: rates, isLoading: false)) -> Converter.CurrencyAnswer? {
+        Converter.currencyQuery(query).map { Converter.answer($0, state) }
+    }
+
+    func currencyText(_ query: String) -> String? {
+        guard case .result(let result)? = currency(query) else { return nil }
+        #expect(result.display.hasPrefix(result.value + " "), "the copied number is the one shown")
+        return result.display
+    }
+
+    @Test(arguments: [
+        ("500 usd in uah", "20000 UAH"),
+        ("20000 UAH to USD", "500 USD"),
+        ("12,5 EUR to UAH", "625 UAH"),
+        ("12.5 Eur into uah", "625 UAH"),
+        ("12.5eur as uah", "625 UAH"),
+        (".5 usd = uah", "20 UAH"),
+        ("1 usd -> eur", "0.8 EUR"),
+        ("-1 usd → eur", "-0.8 EUR"),
+        // Rounded once, at the end: 0.31166 / 0.8 is not cut before it is multiplied.
+        ("1000000 eur to kwd", "389575 KWD"),
+        ("1 kwd to usd", "3.21 USD"),
+        ("1 idr to usd", "0 USD"),
+        ("12.345 usd to usd", "12.35 USD"),
+        ("0.1 usd to usd", "0.1 USD"),
+        ("999999999999999999999.99 usd to usd", "999999999999999999999.99 USD"),
+    ] as [(String, String)])
+    func currencies(query: String, expected: String) {
+        #expect(currencyText(query) == expected, "\(query)")
+    }
+
+    @Test(arguments: [
+        // Incomplete or other text.
+        "500", "500 usd", "500 usd in", "500 usd in ua", "usd in uah", "500 usd uah", "500 usd to eur uah", "500 $ in uah",
+        "1,000.50 usd to uah", "5. usd to uah", "500 dollars in uah", "2 cat in hat", "1234567890123456789012345 usd to uah",
+        // The calculator, units, number bases and dates keep their queries; CUP is also a cup.
+        "2+2", "5 yd to m", "5 cup in cup", "255 to hex", "now + 2 days", "5 mph to kmh",
+    ])
+    func notCurrencies(query: String) {
+        #expect(Converter.currencyQuery(query) == nil, "\(query)")
+    }
+
+    @Test func currencyDetailsAndNotices() {
+        func detail(_ query: String, failed: Bool = false) -> String? {
+            guard case .result(let result)? = currency(query, CurrencyRateState(rates: Self.rates, failed: failed, isLoading: false)) else { return nil }
+            return result.detail
+        }
+        #expect(detail("500 usd in uah") == "1 USD = 40 UAH · Frankfurter · 2027-01-02")
+        #expect(detail("5 uah to eur") == "1 UAH = 0.02 EUR · Frankfurter · 2026-12-31", "the older day of the two")
+        #expect(detail("5 idr to usd") == "1 IDR = 0.000054136 USD · Frankfurter · 2027-01-02")
+        #expect(detail("500 usd in uah", failed: true) == "1 USD = 40 UAH · Frankfurter · cached 2027-01-02")
+
+        func notice(_ query: String, _ state: CurrencyRateState) -> [String] {
+            guard case .notice(let title, let detail)? = currency(query, state) else { return [] }
+            return [title, detail]
+        }
+        let known = CurrencyRateState(rates: Self.rates, isLoading: false)
+        #expect(notice("1 usd to uah", CurrencyRateState()).first == "Loading exchange rates…")
+        #expect(notice("1 usd to uah", CurrencyRateState(failed: true, isLoading: false)).first == "Exchange rates unavailable")
+        #expect(notice("1 usd to gbp", known) == ["No exchange rate for GBP", "Not in the current Frankfurter table"])
+        // In the table, but no currency; a typo. Both are known without rates.
+        for (query, code) in [("1 btc to usd", "BTC"), ("1 usd to xau", "XAU"), ("1 usd to zzz", "ZZZ")] {
+            for state in [known, CurrencyRateState()] {
+                #expect(notice(query, state) == ["No exchange rate for \(code)", "Not a supported currency code"])
+            }
+        }
+    }
+
+    @Test(arguments: [
+        "", "{}", "[]", "[1]", #"[{"date":"2027-01-02","base":"USD","quote":"USD","rate":1}]"#,
+        table.replacingOccurrences(of: "40}", with: "0}"), table.replacingOccurrences(of: "40}", with: "-40}"),
+        table.replacingOccurrences(of: "40}", with: "null}"), table.replacingOccurrences(of: "1.0}", with: "1.1}"),
+        table.replacingOccurrences(of: #""USD","quote":"UAH""#, with: #""EUR","quote":"UAH""#),
+        table.replacingOccurrences(of: "IDR", with: "UAH"), table.replacingOccurrences(of: "2026-12-31", with: "yesterday"),
+    ])
+    func invalidRateTablesAreRefused(table: String) {
+        #expect(throws: CurrencyRates.Problem.self) { try CurrencyRates.decode(Data(table.utf8), fetchedAt: Self.now) }
+    }
+
+    /// A fake Frankfurter, clock and file.
+    final class RateServer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _requests: [URLRequest] = []
+        private var _now = ConverterTests.now
+        private var _answer: (status: Int, body: String)? = (200, ConverterTests.table)
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+        private var held = false
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("ting-rates-\(UUID().uuidString)/rates.json")
+
+        var requests: [URLRequest] { lock.withLock { _requests } }
+        var now: Date { get { lock.withLock { _now } } set { lock.withLock { _now = newValue } } }
+        /// nil: no connection.
+        var answer: (status: Int, body: String)? { get { lock.withLock { _answer } } set { lock.withLock { _answer = newValue } } }
+
+        func hold() { lock.withLock { held = true } }
+        func release() {
+            let all = lock.withLock { held = false; defer { waiting = [] }; return waiting }
+            all.forEach { $0.resume() }
+        }
+
+        func store() -> CurrencyRateStore {
+            CurrencyRateStore(file: file, now: { self.now }) { request in
+                self.lock.withLock { self._requests.append(request) }
+                await withCheckedContinuation { continuation in
+                    let waits = self.lock.withLock { if self.held { self.waiting.append(continuation) }; return self.held }
+                    if !waits { continuation.resume() }
+                }
+                guard let answer = self.answer else { throw URLError(.notConnectedToInternet) }
+                return (Data(answer.body.utf8), HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: nil, headerFields: nil)!)
+            }
+        }
+
+        deinit { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+    }
+
+    @Test func rateStoreSharesOneFixedRequestAndKeepsTheTableAfterARestart() async {
+        let server = RateServer()
+        let store = server.store()
+        #expect(await store.current() == CurrencyRateState(), "no request on its own")
+        #expect(server.requests.isEmpty)
+
+        server.hold()
+        async let first = store.updated()
+        while server.requests.isEmpty { await Task.yield() }
+        async let second = store.updated()
+        for _ in 0..<50 { await Task.yield() }
+        server.release()
+        let both = await [first, second]
+        let loaded = CurrencyRateState(rates: Self.rates, isLoading: false)
+        #expect(both == [loaded, loaded])
+
+        // The request has the base and nothing of a query.
+        #expect(server.requests.count == 1)
+        let request = server.requests[0]
+        #expect(request.url?.absoluteString == "https://api.frankfurter.dev/v2/rates?base=USD")
+        #expect(request.httpMethod == "GET" && request.httpBody == nil)
+        #expect(request.allHTTPHeaderFields == ["Accept": "application/json", "Accept-Language": "en", "User-Agent": "Ting"])
+
+        // Ting starts again: the saved table with its time, exact, and no request.
+        let restarted = server.store()
+        #expect(await restarted.current() == loaded)
+        #expect(await restarted.updated() == loaded)
+        #expect(server.requests.count == 1)
+
+        // A broken file is only a lost cache.
+        try? Data("broken".utf8).write(to: server.file)
+        let repaired = server.store()
+        #expect(await repaired.current().rates == nil)
+        #expect(await repaired.updated() == loaded)
+        #expect(await server.store().current() == loaded)
+    }
+
+    @Test func rateStoreRefreshesAfterTwelveHoursAndKeepsGoodRatesOnFailure() async {
+        let server = RateServer()
+        let store = server.store()
+        // Nothing saved and no connection: unavailable, and no request for every key.
+        server.answer = nil
+        #expect(await store.updated() == CurrencyRateState(failed: true, isLoading: false))
+        #expect(await store.updated() == CurrencyRateState(failed: true, isLoading: false))
+        #expect(server.requests.count == 1)
+        server.now += CurrencyRateStore.retryDelay
+        #expect(await store.current() == CurrencyRateState(failed: true, isLoading: true))
+        server.answer = (200, Self.table)
+        let fetchedAt = server.now
+        #expect(await store.updated().rates?.fetchedAt == fetchedAt)
+
+        server.now = fetchedAt + CurrencyRateStore.maxAge - 1
+        #expect(await store.updated().isLoading == false)
+        #expect(server.requests.count == 2)
+
+        // Twelve hours later each kind of failure keeps the old table, also in the file.
+        server.now = fetchedAt + CurrencyRateStore.maxAge
+        let old = await store.current()
+        #expect(old.isLoading && old.rates?.fetchedAt == fetchedAt, "the old rates show at once")
+        for (index, answer) in [nil, (503, Self.table), (200, "<html>"), (200, Self.table.replacingOccurrences(of: "40}", with: "0}"))].enumerated() {
+            server.answer = answer
+            let state = await store.updated()
+            #expect(state.failed && !state.isLoading && state.rates?.fetchedAt == fetchedAt, "failure \(index)")
+            #expect(server.requests.count == 3 + index)
+            #expect(await server.store().current().rates?.fetchedAt == fetchedAt, "failure \(index)")
+            server.now += CurrencyRateStore.retryDelay
+        }
+
+        server.answer = (200, Self.table.replacingOccurrences(of: "40}", with: "41}"))
+        let fresh = await store.updated()
+        #expect(!fresh.failed)
+        #expect(fresh.rates?.table["UAH"]?.value == 41)
+        // A clock that was set back does not keep the table forever.
+        server.now = fetchedAt
+        #expect(await store.current().isLoading)
+    }
 }

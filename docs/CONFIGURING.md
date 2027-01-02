@@ -134,7 +134,8 @@ and approval to the user.
   "converter": true, "appSwitching": false, "runningApps": "any", "ignore": [],
   "respectGitignore": false, "fileLayoutSwap": false, "systemSettings": false, "shortcuts": false,
   "windows": true}`; `calculator` shows the value of a query such as `2*(3+4)` first in
-  launcha, `converter` that of `5 yd to m`, `255 to hex` or `now + 2 days`; `appSwitching` also ranks
+  launcha, `converter` that of `5 yd to m`, `255 to hex`, `now + 2 days` or `500 usd in uah`
+  (see [Currencies](#currencies)); `appSwitching` also ranks
   apps by how often you bring them to the front outside launcha, counted at most once per app every
   30 minutes; `runningApps` (`higher`, `lower` or `any`, used only with `appSwitching`) lists running
   apps first or last among equally good matches; `ignore` and `respectGitignore` (repository
@@ -252,6 +253,26 @@ and approval to the user.
   only when there is one, see [Window layouts](#window-layouts)). The Clipbawd, Chatta, Chatta Without History, Emojja, Scratchpad, Poppa and Switch Window hotkeys cannot match either
   leader or another launcher hotkey. Clipbawd (while enabled; also as `clipboard history`, `clipboard` or `pasteboard`), Lingva (while enabled; also as `translate`), My Schedule, Chatta, Chatta Without History, Emojja, Scratchpad and Poppa are also searchable by name in launcha. My Schedule has Schedule (`S`, the list), Day (`D`, the hour grid), Week, Month and Year views: left/right move the date (from event to event in Schedule), ⌘← and ⌘→ go back and forward by the view's period, `T` goes to today, ⌘R refreshes, and up/down select events. Space opens the details of an event, a double-click opens the event in Calendar (or joins its meeting, see `doubleClick`), no longer the details, and Return opens a recognized meeting link found in the EventKit URL, location or notes; in Month and Year, Return on a day first goes to its events. Year does not mark days with events. `H` hides or shows event titles; Ting remembers the choice, also after a restart, outside this file, and every view then shows a crossed-out eye beside its title. Return still joins the selected event's meeting while titles are hidden, and its messages name neither the event nor the service; ⌘O and a double-click set to Calendar, which would show the event there, do nothing then. Notes and people are read only for the event whose details are open; raw notes and event contents are not stored. Drag any edge or corner of the My Schedule panel to resize it, as any window, and the line beside its right pane to resize the pane (a double-click brings its own width back); Ting remembers both. ⌘+, ⌘− and ⌘0 there change the text, as in Chatta; the panel widens only when it is narrower than 600 points times the text scale.
 - Approved micro-app templates can read `${clipboard[-1]}` (newest history entry), `${clipboard[-2]}`, etc. The snapshot is fixed at run start. Pass history to shell through `env:`; never interpolate it into code. Disabled/unavailable history, images, videos and missing entries fail explicitly. Files yield newline-separated paths. The headless runner has no session history.
+
+### Currencies
+
+With `launcha.converter` on (**Settings › Keys & Launch › Convert in launcha**), launcha converts between
+currencies: an amount, a three-letter code, `in`, `to`, `into`, `as`, `=`, `->` or `→`, and another code, such as
+`500 usd in uah` or `12,5 EUR to UAH`. Capitals do not matter. A dot or a comma starts the decimals, so
+`1,000` is one, not a thousand. launcha shows the amount and its code, rounded to two decimal places, and below
+them the rate of one unit, the source and the date of the rate. `Return` copies only the number.
+
+- **Rates:** the public table of [Frankfurter](https://frankfurter.dev), with about 160 currencies. They are daily
+  reference rates: a bank, a card or an exchange office buys and sells at other rates. Currency symbols, rates of
+  past days, crypto and metals are not supported; for an unknown code launcha says that it has no rate.
+- **Network:** the first complete currency query downloads the whole table from `api.frankfurter.dev`. Ting
+  calculates on the Mac; the query, the amount and the chosen currencies are never sent.
+- **Cache:** the last valid table is kept in `~/Library/Application Support/Ting/currency-rates.json`, or in
+  `<config>.currency-rates.json` with `TING_CONFIG`. launcha shows its rates at once, and the next currency query
+  after 12 hours updates it. When that fails, the result stays and its date is marked `cached`.
+  Without a saved table launcha says that the rates are unavailable.
+
+`"converter": false` turns this off together with the other conversions; `calculator` does not change it.
 
 ### Ignored files
 
